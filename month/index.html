@@ -474,9 +474,11 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       return '<div class="ri' + (d ? ' done' : '') + '">' + body + btn + '</div>';
     };
     // 업무 메모 3판(유성 10-12): 예약 메시지 두 개 — 1 포스터와 안내문을 한 메시지로 / 2 공지 글은 다음 메시지로
+    // 되돌리기(유성 11-25 「2 … 복사 버튼을 잘못 눌러서 다시 … 복사 버튼으로 돌아오지 않아」) = 묶음마다, 그 묶음 표시만 지움(선생님 카드 되돌리기와 같은 모양)
+    var undo = function (g, idx) { return idx.some(function (k) { return SENT.notice[k]; }) ? '<button class="undo" data-a="rsvUndo" data-g="' + g + '">되돌리기</button>' : ''; };
     var rsv = '<div class="rsv">' +
-      '<div><p class="rgh"><span class="no">1</span>포스터와 안내문을 한 메시지로</p><p class="how">예약 메시지에는 붙여넣기가 안 돼서, 포스터는 저장한 뒤 사진 버튼으로 넣어주세요.</p><div class="rsv-items">' + item(0) + item(1) + '</div></div>' +
-      '<div><p class="rgh"><span class="no">2</span>공지 글은 다음 메시지로</p><div class="rsv-items">' + item(2) + '</div></div></div>';
+      '<div><p class="rgh"><span class="no">1</span>포스터와 안내문을 한 메시지로' + undo(1, [0, 1]) + '</p><p class="how">예약 메시지에는 붙여넣기가 안 돼서, 포스터는 저장한 뒤 사진 버튼으로 넣어주세요.</p><div class="rsv-items">' + item(0) + item(1) + '</div></div>' +
+      '<div><p class="rgh"><span class="no">2</span>공지 글은 다음 메시지로' + undo(2, [2]) + '</p><div class="rsv-items">' + item(2) + '</div></div></div>';
     var cards = D.teachers.map(function (t, ti) {
       var s = tSent(t), all = s.every(Boolean);
       return '<div class="tc' + (all ? ' sent' : '') + '" data-ti="' + ti + '"><div class="th"><b>' + esc(tname(t.name)) + ' 선생님</b>' +
@@ -783,6 +785,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       render(); loadPoster(); loadPosterH(); loadPosterV(); return;
     }
     if (a === 'rsvMore') { b.classList.toggle('open'); return; }
+    if (a === 'rsvUndo') { (b.dataset.g === '1' ? [0, 1] : [2]).forEach(function (k) { SENT.notice[k] = false; }); saveSent(); render(); return; }
     if (a === 'rsvCopy') {
       var i = +b.dataset.i, n = D.notice || {};
       var p = i === 0 ? savePoster(n.poster) : copyText(i === 1 ? n.text : n.pair);
