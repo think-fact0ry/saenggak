@@ -544,8 +544,10 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     });
     mine.forEach(function (a) {
       if (a.kind === '누락') {
-        if (a.st === 2) h += '<div class="sl"><span class="bd b-ok">1일에 받아요</span><b>' + esc(a.n) + '</b></div>';
-        else if (a.st === 1) h += '<div class="sl"><span class="bd b-act">신청 들어옴</span><b>' + esc(a.n) + '</b><span class="sm">지도에서 배정하면 1일에 받아요</span></div>';
+        // 상태(07 _maScreenCore_ nameSt, 11-26 유성 a2): 2 = 명단에 있음 / 1 = 06에 줄은 있는데 결제 전(처음 수업 아이 포함) / 4 = 안 보내는 까닭(종결 등)
+        if (a.st === 2) h += '<div class="sl"><span class="bd b-ok">1일에 발송돼요</span><b>' + esc(a.n) + '</b></div>';
+        else if (a.st === 1) h += '<div class="sl"><span class="bd b-act">결제 기다림</span><b>' + esc(a.n) + '</b><span class="sm">결제내역이 없어요. 결제내역이 생기면 1일에 발송돼요</span></div>';
+        else if (a.st === 4) h += '<div class="sl"><span class="bd b-wait">안 보내요</span><b>' + esc(a.n) + '</b></div>';
         else h += '<div class="sl"><span class="bd b-wait">등록 기다림</span><b>' + esc(a.n) + '</b><button class="rm" data-a="unmiss" data-n="' + esc(a.n) + '">잘못 적었으면 빼기</button></div>';
       } else {
         h += '<div class="sl"><span class="bd b-quit">' + esc(a.kind) + '</span><b>' + esc(a.n) + '</b><span class="sm">서류철에 적었어요</span></div>';
@@ -583,10 +585,10 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     var b = '<b>' + esc(jo(n, '은는')) + '</b> ';
     if (L.k === 'self') return [b + '이미 해당 제공인력 명단에 있어요.', ''];
     if (L.k === 'selfnp') return [b + '해당 제공인력 명단에 있고, ' + (L.soon ? esc(L.soon) : '아직 등록되지 않았어요.'), ''];
-    if (L.k === 'other') return [b + esc(tname(L.who)) + ' 선생님 명단에 있어요. 보호자님은 1일에 받아요. 담당이 바뀌었으면 지도에서 고쳐 주세요.', ''];
+    if (L.k === 'other') return [b + esc(tname(L.who)) + ' 선생님 명단에 있어요. 1일에 발송돼요. 담당이 바뀌었으면 지도에서 고쳐 주세요.', ''];
     if (L.k === 'othernp') return [b + esc(tname(L.who)) + ' 선생님 명단에 있고, ' + (L.soon ? esc(L.soon) : '아직 등록되지 않았어요.'), ''];
     if (L.k === 'ex') return [b + '이번 달에 안 보내는 아이예요. ' + esc(L.why) + '.', 'w'];
-    if (L.k === 'wait') return [b + '신청이 들어와 있어요' + (L.at ? '(' + esc(L.at) + ' 신청)' : '') + '. 지도에서 ' + esc(tname(t.name)) + ' 선생님께 배정하면 1일에 받아요. 링크는 안 보내도 돼요.', 'w'];
+    // 'wait'(06에 줄은 있는데 결제 전) = 안내 글 없음(11-26 유성 a2 「이 말은 굳이 안 써도」) — 「적어 두기」 뒤 상태 칸 「결제 기다림」이 말한다
     if (L.sim && L.sim.length) return ['혹시 ' + L.sim.map(function (o) { return '<b>' + esc(o.k) + '</b>' + (o.who ? ' (' + esc(o.who) + ' 선생님 명단)' : ' (신청만 들어옴)'); }).join(', ') + '? 같은 아이면 빼 주세요.', 'w'];
     return null;
   }
@@ -646,7 +648,8 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     if (!rows.length) return '';
     return '<h3>이번 달 처리한 것</h3><div class="log">' + rows.map(function (a) {
       var b = a.kind !== '누락' ? '<span class="bd b-quit">' + esc(a.kind) + '</span>'
-        : a.st === 2 ? '<span class="bd b-ok">1일에 받아요</span>' : a.st === 1 ? '<span class="bd b-act">신청 들어옴</span>' : '<span class="bd b-wait">등록 기다림</span>';
+        : a.st === 2 ? '<span class="bd b-ok">1일에 발송돼요</span>' : a.st === 1 ? '<span class="bd b-act">결제 기다림</span>'
+        : a.st === 4 ? '<span class="bd b-wait">안 보내요</span>' : '<span class="bd b-wait">등록 기다림</span>';
       return '<button class="lr" data-a="pick" data-t="' + esc(a.t) + '"><span class="who">' + esc(tname(a.t)) + '</span><b>' + esc(a.n) + '</b>' + b + '</button>';
     }).join('') + '</div>';
   }
