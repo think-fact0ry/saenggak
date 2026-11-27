@@ -892,6 +892,7 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
     <a href="#sec26"><i>§4.1-9</i><span>입력 관용 — 밖에서 읽어 온 표기를 그대로 받는다</span></a>
     <a href="#sec27"><i>§4.1-5</i><span>키보드 위 액션 버튼 📱 실기기</span></a>
     <a href="#sec28"><i>§4.2-10</i><span>OTP 인증번호 6칸</span></a>
+    <a href="#sec28b"><i>§4.2-10</i><span>6칸 시트 = 마지막 확인 시트</span></a>
     <a href="#sec29"><i>§4.2-4</i><span>보안 키패드 → 게이트 화면 표준</span></a>
     <a href="#sec30"><i>§4.3</i><span>바텀시트 — 드래그로 닫기</span></a>
     <a href="#sec31"><i>§4.16</i><span>동의 바텀시트</span></a>
@@ -1367,6 +1368,341 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
       <button class="btn" id="otpBtn" disabled style="min-width:160px;display:none">확인</button><!-- 폐지(07-27) — 데모 JS 참조 보존용으로 숨김만 -->
     </div>
   </div>
+
+  <!-- 2026-11-28 · 경위·전문 = docs/1 §4.2-10 「6칸이 바텀시트 안일 때」 · 데모 정본 = prototype/06_신청폼_문자인증_시트_4방향_프리뷰.html 1번 + 가(실코드 이식, 이름만 sh- 접두) · 키보드 흉내(ⓕ)는 뺌 -->
+  <h3 class="sec" id="sec28b"><span class="ref">§4.2-10</span>6칸 시트 = 마지막 확인 시트</h3>
+  <p class="desc">동의 시트가 그대로 인증 시트로 바뀐다. 번호는 제목에, 상태는 6칸 밑 한 줄에, 입구는 기다린 사람에게만 커진다. 123456=성공 ↓</p>
+  <style>
+    /* 전부 #d28b 안으로 좁힘 — 위 sec28(.otp-*)과 전역 .sheet(fixed), .sw(flex), .rip, .bl과 안 겹치게. 키프레임 otpCaret, otpPop, ldb, shakeX는 이 파일 것을 이름으로만 씀(다시 정의 X) */
+    #d28b{padding:22px 16px}
+    /* 폰 틀 = §3.8 목업 값(--mock-*), 폰틀.css와 같은 꼴 — 미러가 한 파일이라 link 안 함 */
+    #d28b .sh-pf{width:100%;max-width:calc(384px + 2 * var(--mock-gap));margin:0 auto;background:var(--mock-bezel);padding:var(--mock-gap);border-radius:var(--r-md)}
+    #d28b .sh-scr{position:relative;isolation:isolate;height:560px;overflow:hidden;overflow:clip;background:var(--g50);border-radius:var(--mock-r);corner-shape:superellipse(2.3);box-shadow:var(--mock-sh)}
+    @media(max-width:480px){#d28b{padding:16px 10px}#d28b .sh-pf{padding:8px}}
+    /* 뒤 신청서(흉내) */
+    #d28b .sh-view{position:absolute;inset:0;padding:22px 16px}
+    #d28b .sh-ft{font-size:20px;font-weight:800;letter-spacing:-.5px;margin:4px 0 14px 4px;color:var(--g900)}
+    #d28b .sh-card{background:#fff;border-radius:12px;padding:16px 14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    #d28b .sh-lb{font-size:14.5px;color:var(--g900);margin-bottom:8px}
+    #d28b .sh-ph{position:relative;padding:13px 14px;border:1.5px solid transparent;border-radius:12px;font-size:16px;color:var(--g900);background:var(--g100);transition:border-color .15s,background .15s}
+    #d28b .sh-ph.foc{background:#fff;border-color:var(--green)}
+    #d28b .sh-ph.foc::after{content:"";display:inline-block;width:2px;height:18px;margin-left:1px;vertical-align:-3px;background:var(--green);animation:otpCaret 1.06s step-end infinite}
+    #d28b .sh-bar{display:block;height:10px;border-radius:5px;background:var(--g100);margin:6px 0}
+    #d28b .sh-again{position:absolute;left:16px;right:16px;bottom:16px;width:auto}
+    /* 시트(§4.3) — 틀 안 absolute */
+    #d28b .sh-dim{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s;will-change:opacity}
+    #d28b .sh-dim.on{opacity:1;pointer-events:auto}
+    #d28b .sh-sheet{position:absolute;left:8px;right:8px;bottom:8px;z-index:41;background:#fff;border-radius:var(--r-lg);padding:14px 22px 20px;overflow:hidden;touch-action:none;
+      transform:translateY(calc(100% + 40px));will-change:transform;transition:transform .3s cubic-bezier(.2,.8,.3,1),height .35s cubic-bezier(.2,.8,.3,1)}
+    #d28b .sh-sheet.on{transform:translateY(0)}
+    #d28b .sh-sheet.on.grab{transform:translateY(0) scale(.97)}
+    #d28b .sh-sheet.drag{transition:none}
+    #d28b .sh-sheet::before{content:'';display:block;width:40px;height:4px;background:var(--g200);border-radius:99px;margin:0 auto 16px}
+    #d28b .sh-sc>*{animation:shIn .6s cubic-bezier(.22,.7,.25,1) backwards;will-change:transform,opacity}
+    #d28b .sh-sc>*:nth-child(1){animation-delay:.06s}#d28b .sh-sc>*:nth-child(2){animation-delay:.16s}#d28b .sh-sc>*:nth-child(3){animation-delay:.26s}#d28b .sh-sc>*:nth-child(4){animation-delay:.36s}
+    @keyframes shIn{from{opacity:0;transform:translateY(12px)}}
+    #d28b .sh-oh{font-size:var(--fs-sheet);font-weight:700;letter-spacing:-.5px;line-height:1.4;margin:0 0 18px;color:var(--g900)}
+    #d28b .sh-num{white-space:nowrap;font-variant-numeric:tabular-nums}
+    /* 6칸 = §4.2-10 표준, 폭에 맞춰 늘림(ⓑ) */
+    #d28b .sh-box{--okc:60px;position:relative;display:flex;gap:7px;width:100%;transition:transform .45s cubic-bezier(.4,0,.2,1)}
+    #d28b .sh-cell{flex:1;min-width:0;height:58px;border-radius:var(--r-md);background:var(--g100);display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:700;color:var(--green);transition:background .25s ease,box-shadow .25s ease}
+    #d28b .sh-cell.filled{background:#fff;box-shadow:inset 0 0 0 1px var(--g200)}
+    #d28b .sh-cell:not(.filled){animation:shWave 2.2s ease-in-out infinite}
+    #d28b .sh-cell:not(.filled):nth-child(2){animation-delay:.13s}#d28b .sh-cell:not(.filled):nth-child(3){animation-delay:.26s}
+    #d28b .sh-cell:not(.filled):nth-child(4){animation-delay:.39s}#d28b .sh-cell:not(.filled):nth-child(5){animation-delay:.52s}#d28b .sh-cell:not(.filled):nth-child(6){animation-delay:.65s}
+    @keyframes shWave{0%{background:var(--g100)}28%{background:var(--g50)}55%,100%{background:var(--g100)}}
+    #d28b .sh-cell.active::after{content:"";width:2px;height:28px;background:var(--green);border-radius:1px;animation:otpCaret 1.06s step-end infinite}
+    #d28b .sh-cell.pop{animation:otpPop .2s ease-out}
+    #d28b .sh-box.err .sh-cell{background:var(--danger-weak-bg);box-shadow:inset 0 0 0 1.5px var(--red);color:var(--red);animation:none}
+    #d28b .sh-box.done{transform:scale(.94)}
+    #d28b .sh-box.done .sh-cell{background:transparent!important;box-shadow:none!important}
+    #d28b .sh-box.filling .sh-cell{opacity:0;transition:opacity .28s ease}
+    #d28b .sh-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+    #d28b .sh-frame rect{fill:none;stroke:var(--green);stroke-width:2.5;stroke-dasharray:100;stroke-dashoffset:100;rx:var(--r-sm);transition:stroke-dashoffset .5s cubic-bezier(.4,0,.2,1)}
+    #d28b .sh-box.done .sh-frame rect{stroke-dashoffset:0}
+    #d28b .sh-box.filling .sh-frame{opacity:0;transition:opacity .3s ease}
+    #d28b .sh-morph{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;background:transparent;border-radius:var(--r-sm);opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;
+      transition:width .45s cubic-bezier(.5,0,.2,1),height .45s cubic-bezier(.5,0,.2,1),border-radius .45s cubic-bezier(.5,0,.2,1),background-color .3s ease,opacity .22s ease}
+    #d28b .sh-box.done .sh-morph{opacity:1}
+    #d28b .sh-morph.fill{background:var(--green)}
+    #d28b .sh-morph.circle{width:var(--okc);height:var(--okc);border-radius:50%}
+    #d28b .sh-ck{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+    #d28b .sh-morph.checked .sh-ck{stroke-dashoffset:0;transition:stroke-dashoffset .4s cubic-bezier(.5,0,.3,1)}
+    #d28b .sh-in{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:none;background:none;font-size:16px;cursor:pointer;color:transparent;caret-color:transparent}
+    /* 6칸 밑 한 줄(ⓒ) = 남은 시간, 확인 중, 틀림, 다시 보냄, 마침이 같은 자리에서 바뀜 */
+    #d28b .sh-slot{min-height:22px;margin-top:10px;font-size:var(--fs-sm);font-weight:600;color:var(--g600);font-variant-numeric:tabular-nums;line-height:22px;text-align:left}
+    #d28b .sh-slot.sh-sw{animation:shSlot .22s ease-out}
+    @keyframes shSlot{from{opacity:0;transform:translateY(4px)}}
+    #d28b .sh-slot.e{color:var(--red)}
+    #d28b .sh-slot.r{color:var(--green700)}
+    #d28b .sh-slot.ok{font-size:16px;font-weight:700;color:var(--g900);text-align:center}
+    #d28b .sh-sl{display:inline-flex;align-items:center;gap:5px;vertical-align:top}
+    #d28b .sh-eic{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-size:11px;font-weight:800;line-height:1;align-items:center;justify-content:center;flex-shrink:0}
+    #d28b .sh-okc{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--green);align-items:center;justify-content:center;flex-shrink:0}
+    #d28b .sh-okc svg{width:10px;height:10px}
+    #d28b .sh-dots{display:inline-flex;gap:3px;margin-left:4px;vertical-align:middle}
+    #d28b .sh-dots i{width:4px;height:4px;border-radius:50%;background:var(--green);animation:ldb 1s infinite}
+    #d28b .sh-dots i:nth-child(2){animation-delay:.16s}#d28b .sh-dots i:nth-child(3){animation-delay:.32s}
+    /* 인증을 마침(ⓖ): 제목과 입구는 투명, 자리는 그대로(체크가 안 움직임) */
+    #d28b .sh-sc.won .sh-oh,#d28b .sh-sc.won .sh-entry{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s linear .28s}
+    /* 「문자가 안 왔어요」(ⓓ): 옅은 글 → 5초 뒤 흰 단추 → 0:00 「문자 다시 받기」 + 초록 테두리 한 번. 글은 두 벌을 겹쳐 투명도와 크기만 바꿈(굵기 전환 X) */
+    #d28b .sh-e1{display:flex;justify-content:center;margin-top:6px;transition:margin-top .5s cubic-bezier(.2,.8,.3,1)}
+    #d28b .sh-e1.boxed{margin-top:14px}
+    #d28b .sh-nrb{position:relative;display:block;width:var(--w0,130px);height:44px;padding:0;border:none;background:none;font-family:inherit;cursor:pointer;transition:width .5s cubic-bezier(.2,.8,.3,1),height .5s cubic-bezier(.2,.8,.3,1),transform .12s}
+    #d28b .sh-nlb{position:absolute;left:50%;top:50%;z-index:2;white-space:nowrap;line-height:1.2;transform:translate(-50%,-50%);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.3,1)}
+    #d28b .sh-nlb.a{font-size:14px;font-weight:500;color:var(--g600)}
+    #d28b .sh-nlb.b{font-size:16px;font-weight:700;color:var(--g800);opacity:0;transform:translate(-50%,-50%) scale(.875)}
+    #d28b .sh-nrb.boxed .sh-nlb.a{opacity:0;transform:translate(-50%,-50%) scale(1.143)}
+    #d28b .sh-nrb.boxed .sh-nlb.b{opacity:1;transform:translate(-50%,-50%)}
+    #d28b .sh-nbx{position:absolute;inset:0;border-radius:15px;background:#fff;border:1px solid var(--g200);box-shadow:0 1px 3px rgba(25,31,40,.08);opacity:0;transform:scale(.92);transition:opacity .4s ease .08s,transform .5s cubic-bezier(.2,.8,.3,1),background .12s}
+    #d28b .sh-nrb:active,#d28b .sh-nrb.press{transform:scale(.93)}
+    #d28b .sh-nrb.boxed{width:100%;height:51px}
+    #d28b .sh-nrb.boxed .sh-nbx{opacity:1;transform:none}
+    #d28b .sh-nrb.boxed:active,#d28b .sh-nrb.boxed.press{transform:none}
+    #d28b .sh-nrb.boxed:active .sh-nbx,#d28b .sh-nrb.boxed.press .sh-nbx{background:var(--g50)}
+    #d28b .sh-ngl{position:absolute;inset:-1px;border-radius:16px;padding:2px;background:linear-gradient(100deg,var(--green300),var(--green600) 40%,var(--green400) 70%,var(--green300));background-size:220% 100%;background-position:0% 0;
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;pointer-events:none;z-index:1}
+    #d28b .sh-nrb.flash .sh-ngl{animation:shFlash 2.6s cubic-bezier(.4,0,.2,1)}
+    @keyframes shFlash{0%{opacity:0;background-position:0% 0}22%{opacity:1}45%{opacity:.9}100%{opacity:0;background-position:100% 0}}
+    #d28b .sh-noanim,#d28b .sh-noanim *{transition:none!important}
+    /* 번호 확인(ⓔ) */
+    #d28b .sh-nm{font-size:26px;font-weight:800;letter-spacing:.2px;line-height:1.25;color:var(--g900);font-variant-numeric:tabular-nums}
+    #d28b .sh-nq{font-size:20px;font-weight:700;letter-spacing:-.4px;line-height:1.35;color:var(--g800);margin:2px 0 0}
+    #d28b .sh-nb{font-size:15px;color:var(--g700);line-height:1.6;margin-top:12px}
+    #d28b .sh-nbtn{display:grid;gap:8px;margin-top:22px}
+    /* 단추(§4.14, §5.3) */
+    #d28b .sh-fill{position:relative;overflow:hidden;width:100%;padding:16px;background:var(--green);color:#fff;border:none;border-radius:15px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;transition:background .2s,transform .1s}
+    #d28b .sh-fill:active{background:var(--green700);transform:scale(.97)}
+    #d28b .sh-fill.gate{background:var(--p-disabled)}
+    #d28b .sh-fill.gate:active{background:var(--p-disabled);transform:none}
+    #d28b .sh-bl{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px}
+    #d28b .sh-rip{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(0,0,0,.18);transform:scale(0);pointer-events:none;z-index:0}
+    #d28b .sh-rip.go{transform:scale(var(--rs,16));opacity:0;transition:transform .46s ease-out,opacity .3s ease-out .2s}
+    #d28b .sh-cd{font-size:13px;font-weight:700;background:rgba(255,255,255,.28);border-radius:99px;padding:1px 8px;font-variant-numeric:tabular-nums}
+    #d28b .sh-line{width:100%;padding:15px;background:#fff;border:1px solid var(--g200);box-shadow:0 1px 3px rgba(25,31,40,.08);border-radius:15px;font-size:16px;font-weight:700;font-family:inherit;color:var(--g800);cursor:pointer;transition:background .12s}
+    #d28b .sh-line:active,#d28b .sh-line.press{background:var(--g50)}
+    #d28b .sh-shake{animation:shakeX .28s cubic-bezier(.36,.07,.19,.97)}
+    #d28b .sh-toast{position:absolute;left:50%;bottom:22px;z-index:90;transform:translateX(-50%) translateY(10px);max-width:calc(100% - 32px);width:max-content;background:var(--toast-bg);color:var(--toast-fg);font-size:14.5px;font-weight:600;line-height:1.5;text-align:center;padding:12px 19px;border-radius:var(--toast-r);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+    #d28b .sh-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+    #d28b .sh-ctl{display:flex;justify-content:center;margin-top:12px}
+    #d28b .sh-chip{border:1px solid var(--g200);background:#fff;color:var(--g700);border-radius:99px;padding:5px 12px;font-size:13px;font-family:inherit;cursor:pointer}
+  </style>
+  <div class="demo tight" id="d28b">
+    <div class="sh-pf"><div class="sh-scr">
+      <div class="sh-view">
+        <div class="sh-ft">신청서</div>
+        <div class="sh-card"><div class="sh-lb">연락 가능한 휴대폰 번호를 적어주세요.</div><div class="sh-ph" data-ph>010-1234-5678</div></div>
+        <div class="sh-card"><i class="sh-bar" style="width:62%"></i><i class="sh-bar" style="width:84%"></i><i class="sh-bar" style="width:46%"></i></div>
+        <button class="sh-line sh-again" data-again>다시 보기</button>
+      </div>
+      <div class="sh-dim"></div>
+      <div class="sh-sheet"></div>
+      <div class="sh-toast"></div>
+    </div></div>
+    <div class="sh-ctl"><button class="sh-chip" data-exp>0:00으로</button></div>
+  </div>
+  <script>(function(){
+    // §4.2-10 6칸 시트 — 시안 1번 + 가의 mountOtp, balanceWon, mountEntry1, nrInner 이식. 전역 이름 0(아래 메인 스크립트의 const sheet, box, tick, verify와 안 겹치게 IIFE)
+    const root = document.getElementById('d28b'); if (!root) return;
+    const scr = root.querySelector('.sh-scr'), sheet = root.querySelector('.sh-sheet'), dim = root.querySelector('.sh-dim'), toastEl = root.querySelector('.sh-toast'), ph = root.querySelector('[data-ph]');
+    const CODE = '123456', PHONE = '010-1234-5678';
+    const S = { sentAt: 0, deadline: 0, mode: 'idle', timers: [], otp: null, onExpire: null, started: false };
+    const q = s => sheet.querySelector(s);
+    function later(fn, ms) { const t = setTimeout(fn, ms); S.timers.push(t); return t; }
+    function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; if (S.otp) S.otp.stop(); S.otp = null; S.onExpire = null; }
+    function ro(num) { const d = num.replace(/\D/g, '').slice(-1); return '036'.includes(d) ? '으로' : '로'; }   // 끝자리 0, 3, 6 = 「으로」
+    function fmtT(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+    const IOKS = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+    // 누름(§5.3): 채움 단추 = 누른 자리부터 번지는 어두움
+    scr.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.sh-fill'); if (!b || b.classList.contains('gate')) return;
+      const r = b.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const s = document.createElement('span'); s.className = 'sh-rip'; s.style.left = x + 'px'; s.style.top = y + 'px';
+      s.style.setProperty('--rs', Math.ceil(Math.hypot(Math.max(x, r.width - x), r.height / 2) / 15) + 1);
+      b.appendChild(s); requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('go'))); setTimeout(() => s.remove(), 760);
+    });
+    function pressThen(el, fn) { el.classList.add('press'); setTimeout(() => { el.classList.remove('press'); fn(); }, 170); }
+    function shake(el) { el.classList.remove('sh-shake'); void el.offsetWidth; el.classList.add('sh-shake'); }
+    function toast(msg) {   // 열린 시트 위 12px(§5.5)
+      toastEl.textContent = msg;
+      const sr = scr.getBoundingClientRect();
+      toastEl.style.bottom = sheet.classList.contains('on') ? (sr.bottom - sheet.getBoundingClientRect().top + 12) + 'px' : '22px';
+      toastEl.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('on'), 2200);
+    }
+
+    // 시트 열고 닫기 + 내용이 바뀔 때 높이를 부드럽게
+    function setSheet(html) {
+      const open = sheet.classList.contains('on'), h0 = open ? sheet.offsetHeight : 0;
+      sheet.className = 'sh-sheet' + (open ? ' on' : ''); sheet.innerHTML = html;
+      if (open) {
+        sheet.style.height = 'auto'; const h1 = sheet.offsetHeight;
+        sheet.style.height = h0 + 'px'; void sheet.offsetHeight; sheet.style.height = h1 + 'px';
+        clearTimeout(sheet._ht); sheet._ht = setTimeout(() => { sheet.style.height = ''; }, 380);
+      } else { sheet.style.height = ''; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('on'))); }
+    }
+    function closeAll() { sheet.classList.remove('on', 'grab'); sheet.style.transform = ''; dim.classList.remove('on'); const a = document.activeElement; if (a && sheet.contains(a)) a.blur(); }
+    function dismiss() { if (S.mode === 'nr') { nrBack(); return; } clearTimers(); closeAll(); S.mode = 'closed'; }
+    dim.onclick = dismiss;
+    (function initDrag() {   // 손잡이 줄 끌어내려 닫기(§4.3-5): 위 52px, 아래로만, 80px 또는 빠르면
+      let y0 = 0, t0 = 0, dy = 0, on = false;
+      sheet.addEventListener('pointerdown', e => {
+        if (!sheet.classList.contains('on')) return; const r = sheet.getBoundingClientRect();
+        if (e.clientY - r.top > 52 || e.target.closest('button,input')) return;
+        on = true; y0 = e.clientY; t0 = performance.now(); dy = 0; sheet.classList.add('grab'); sheet.setPointerCapture(e.pointerId);
+      });
+      sheet.addEventListener('pointermove', e => { if (!on) return; dy = Math.max(0, e.clientY - y0); if (dy > 2) { sheet.classList.add('drag'); sheet.style.transform = 'translateY(' + dy + 'px) scale(.97)'; } });
+      const end = () => { if (!on) return; on = false; const v = dy / Math.max(1, performance.now() - t0); sheet.classList.remove('drag', 'grab'); sheet.style.transform = ''; if (dy > 80 || (v > .5 && dy > 24)) dismiss(); };
+      sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
+    })();
+
+    // 6칸(§4.2-10: 6자리 = 바로 확인, 틀리면 빨강 + 숫자 유지)
+    function otpBox() {
+      return '<div class="sh-box" data-box>' + '<div class="sh-cell"></div>'.repeat(6) +
+        '<input class="sh-in" data-in type="text" inputmode="numeric" autocomplete="one-time-code" aria-label="인증번호">' +
+        '<svg class="sh-frame" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="100%" height="100%" pathLength="100" vector-effect="non-scaling-stroke"/></svg>' +
+        '<div class="sh-morph" data-morph><svg class="sh-ck" viewBox="0 0 24 24"><polyline points="4 12 9 17 20 6" pathLength="1"/></svg></div></div>';
+    }
+    function otpHTML() {
+      const lab = '문자가 안 왔어요';
+      return '<div class="sh-sc"><div class="sh-oh"><span class="sh-num">' + PHONE + '</span>' + ro(PHONE) + ' 받은<br>인증번호 6자리를 알려주세요</div>' + otpBox() +
+        '<div class="sh-slot" data-slot></div>' +
+        '<div class="sh-entry sh-e1"><button class="sh-nrb" data-nr><span class="sh-nbx"></span><span class="sh-ngl"></span><span class="sh-nlb a">' + lab + '</span><span class="sh-nlb b" aria-hidden="true">' + lab + '</span></button></div></div>';
+    }
+    // 마친 모습을 시트 가운데로(ⓖ): 체크 위(제목 자리)만 위아래 여백이 같아질 만큼 접음 — 시트가 바닥에 붙어 있어 체크는 안 움직임
+    function balanceWon() {
+      const h = q('.sh-oh'), box = q('[data-box]'), slot = q('[data-slot]'); if (!h || !box || !slot) return;
+      const sr = sheet.getBoundingClientRect(), br = box.getBoundingClientRect(), R = (parseFloat(getComputedStyle(box).getPropertyValue('--okc')) || 60) / 2;
+      const top = br.top + br.height / 2 - R - sr.top, bottom = sr.bottom - slot.getBoundingClientRect().bottom;
+      const hH = h.offsetHeight, mb = parseFloat(getComputedStyle(h).marginBottom) || 0;
+      const d = Math.max(0, Math.min(hH + mb, top - bottom)); if (d < 1) return;
+      const ez = ' .4s cubic-bezier(.2,.8,.3,1)';
+      h.style.height = hH + 'px'; h.style.overflow = 'hidden'; void h.offsetHeight;
+      h.style.transition = 'height' + ez + ',margin-bottom' + ez + ',opacity .28s ease,visibility 0s linear .28s';
+      h.style.height = Math.max(0, hH - d) + 'px'; h.style.marginBottom = (mb - Math.max(0, d - hH)) + 'px';
+    }
+    function mountOtp() {
+      const box = q('[data-box]'), inp = q('[data-in]'), slot = q('[data-slot]');
+      const st = { err: false, prev: 0, busy: false, iv: 0, msgUntil: 0, fin: false, shown: false, expFired: false };
+      function setSlot(html, cls, state) { const first = !st.shown; st.shown = true; slot.className = 'sh-slot ' + (cls || ''); slot.innerHTML = html; slot.dataset.state = state; if (first) return; void slot.offsetWidth; slot.classList.add('sh-sw'); }   // 처음은 시트 순차 등장에 맡김
+      function paint() {
+        const v = inp.value, cells = box.querySelectorAll('.sh-cell');
+        cells.forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('filled', !!v[i] && !st.err); c.classList.toggle('active', !st.err && v.length < 6 && i === v.length && document.activeElement === inp); });
+        if (v.length > st.prev) { const nc = cells[v.length - 1]; if (nc) { nc.classList.remove('pop'); void nc.offsetWidth; nc.classList.add('pop'); } }
+        st.prev = v.length;
+      }
+      function tick() {
+        const left = Math.max(0, Math.round((S.deadline - Date.now()) / 1000));
+        if (left === 0 && !st.expFired && !st.fin) { st.expFired = true; S.onExpire && S.onExpire(); }
+        if (st.busy || st.err || st.fin || Date.now() < st.msgUntil) return;
+        const t = fmtT(left) + ' 남았어요';
+        if (slot.dataset.state === 't') slot.querySelector('.t').textContent = t; else setSlot('<span class="t">' + t + '</span>', '', 't');   // 초가 바뀔 땐 글자만(§5.6)
+      }
+      function clearErr() { if (!st.err) return; st.err = false; box.classList.remove('err'); slot.dataset.state = ''; tick(); }
+      function verify() {
+        if (st.busy) return; st.busy = true; box.classList.add('done');   // ① 테두리 = 서버 답 전에 바로
+        setSlot('확인하고 있어요<span class="sh-dots"><i></i><i></i><i></i></span>', '', 'v');
+        later(() => {
+          st.busy = false;
+          if (inp.value === CODE) {
+            st.fin = true; stop();
+            const m = q('[data-morph]'); m.classList.add('fill', 'circle'); box.classList.add('filling');
+            balanceWon(); q('.sh-sc').classList.add('won');   // 초록이 차는 순간 제목과 입구가 사라지기 시작
+            later(() => { m.classList.add('checked'); setSlot('인증을 마쳤어요!', 'ok', 'ok'); }, 400);
+            later(finish, 1500);   // 체크 뒤 1.1초 머물고 시트가 내려감
+          } else {
+            box.classList.remove('done'); st.err = true; box.classList.add('err'); paint();
+            setSlot('<span class="sh-sl"><span class="sh-eic">!</span>인증번호가 틀렸어요</span>', 'e', 'e');
+          }
+        }, 700);
+      }
+      inp.addEventListener('input', () => {
+        if (st.fin) return; let v = inp.value.replace(/\D/g, ''); if (st.err) { clearErr(); v = v.slice(-1); }
+        inp.value = v.slice(0, 6); paint();
+        if (inp.value.length === 6) { inp.blur(); verify(); }   // §3.7 다 채우면 키보드를 내림
+      });
+      inp.addEventListener('focus', () => { if (st.err) { clearErr(); inp.value = ''; } paint(); });
+      inp.addEventListener('blur', () => paint());
+      function stop() { clearInterval(st.iv); }
+      st.iv = setInterval(tick, 1000); tick(); paint();
+      S.otp = {
+        resent() { st.msgUntil = Date.now() + 2200; st.err = false; inp.value = ''; box.classList.remove('err', 'done'); paint(); setSlot('<span class="sh-sl"><span class="sh-okc">' + IOKS + '</span>다시 보냈어요</span>', 'r', 'r'); },
+        focus() { inp.focus({ preventScroll: true }); }, stop, inp
+      };
+      return S.otp;
+    }
+    function mountEntry() {   // 글자 → 보낸 지 5초 + 칸이 비어 있으면 흰 단추 → 0:00 「문자 다시 받기」
+      const b = q('[data-nr]'); if (!b) return;
+      b.onclick = () => pressThen(b, b.dataset.exp ? resendNow : openNr);   // 시간이 끝났으면 시트 없이 바로 새 문자
+      const la = b.querySelector('.sh-nlb.a'), lb = b.querySelector('.sh-nlb.b'), wrap = b.parentElement;
+      b.style.setProperty('--w0', Math.ceil(la.offsetWidth + 24) + 'px');   // 처음 누르는 칸 = 글자 + 좌우 12px
+      const empty = () => !S.otp || S.otp.inp.value === '';
+      function setBoxed(anim) {
+        if (b.classList.contains('boxed')) return;
+        if (!anim) { b.classList.add('sh-noanim'); wrap.classList.add('sh-noanim'); }
+        b.classList.add('boxed'); wrap.classList.add('boxed');
+        if (!anim) { void b.offsetWidth; b.classList.remove('sh-noanim'); wrap.classList.remove('sh-noanim'); }
+      }
+      function swapLabel(t) {   // 바뀌는 글만(§5.6): 옛 글이 위로 빠지고 새 글이 아래에서
+        const C = 'translate(-50%,-50%)';
+        lb.animate([{ opacity: 1, transform: C }, { opacity: 0, transform: C + ' translateY(-5px)' }], { duration: 170, easing: 'ease-in' }).onfinish = () => {
+          lb.textContent = t; lb.animate([{ opacity: 0, transform: C + ' translateY(5px)' }, { opacity: 1, transform: C }], { duration: 230, easing: 'ease-out' });
+        };
+      }
+      function expire(anim) {
+        const was = b.classList.contains('boxed'); setBoxed(anim); b.dataset.exp = '1';
+        la.textContent = '문자 다시 받기';
+        if (!anim) { lb.textContent = '문자 다시 받기'; return; }
+        later(() => { swapLabel('문자 다시 받기'); later(() => { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }, 240); }, was ? 0 : 480);   // 글 바꿈과 테두리 빛은 0.24초 떨어뜨림
+      }
+      S.onExpire = () => { if (root.contains(b)) expire(true); };
+      if (Date.now() >= S.deadline) expire(false);
+      else if (Date.now() - S.sentAt >= 5000 && empty()) setBoxed(false);
+      else later(function grow() { if (!root.contains(b) || b.dataset.exp) return; if (empty()) setBoxed(true); else later(grow, 400); }, Math.max(0, S.sentAt + 5000 - Date.now()));
+    }
+    function openOtp(focus) {
+      S.mode = 'otp'; dim.classList.add('on');
+      setSheet(otpHTML()); const api = mountOtp(); mountEntry();
+      if (focus) later(() => api.focus(), 120);
+      return api;
+    }
+    function send() { S.sentAt = Date.now(); S.deadline = S.sentAt + 300000; }
+    function resendNow() { if (S.otp) S.otp.stop(); send(); openOtp(true).resent(); }
+
+    // 「문자가 안 왔어요」 = 같은 시트가 번호 확인으로 바뀜(ⓔ, 시안 가)
+    function nrInner() {
+      const cool = Math.max(0, 60 - Math.round((Date.now() - S.sentAt) / 1000));
+      return '<div class="sh-nm">' + PHONE + '</div><div class="sh-nq">번호가 맞을까요?</div>' +
+        '<div class="sh-nb">위 번호로 문자를 보냈어요.<br>번호가 맞는데도 오지 않았다면 스팸함을 봐주세요.</div>' +
+        '<div class="sh-nbtn"><button class="sh-fill' + (cool ? ' gate' : '') + '" data-re><span class="sh-bl">다시 보내기' + (cool ? '<span class="sh-cd" data-cd>' + fmtT(cool) + '</span>' : '') + '</span></button>' +
+        '<button class="sh-line" data-fix>번호 고치기</button></div>';
+    }
+    function openNr() {
+      if (S.mode !== 'otp') return;
+      if (S.otp) { S.otp.inp.blur(); S.otp.stop(); }
+      S.mode = 'nr'; setSheet('<div class="sh-sc">' + nrInner() + '</div>');
+      q('[data-re]').onclick = e => {
+        const b = e.currentTarget;
+        if (b.classList.contains('gate')) { shake(b); toast(fmtT(Math.max(0, 60 - Math.round((Date.now() - S.sentAt) / 1000))) + ' 뒤에 다시 보낼 수 있어요'); return; }   // §4.1-5 게이트
+        send(); nrBack(api => api.resent());   // 「다시 보냈어요」는 6칸 밑 한 줄에
+      };
+      q('[data-fix]').onclick = e => pressThen(e.currentTarget, fixNumber);
+      const iv = setInterval(() => {   // 60초 지나면 옅은 단추가 채움 단추로
+        const cd = q('[data-cd]'); if (!cd) { clearInterval(iv); return; }
+        const left = Math.max(0, 60 - Math.round((Date.now() - S.sentAt) / 1000));
+        if (left) cd.textContent = fmtT(left); else { cd.remove(); q('[data-re]').classList.remove('gate'); clearInterval(iv); }
+      }, 1000);
+      S.timers.push(iv);
+    }
+    function nrBack(after) { S.mode = 'otp'; setSheet(otpHTML()); const api = mountOtp(); mountEntry(); later(() => { api.focus(); after && after(api); }, 120); }
+    function fixNumber() { clearTimers(); closeAll(); S.mode = 'closed'; later(() => ph.classList.add('foc'), 320); }   // 시트를 닫고 번호 칸으로 + 커서
+    function finish() { clearTimers(); closeAll(); S.mode = 'done'; }
+
+    function start() { S.started = true; clearTimers(); toastEl.classList.remove('on'); ph.classList.remove('foc'); send(); openOtp(false); }
+    root.querySelector('[data-again]').onclick = start;
+    root.querySelector('[data-exp]').onclick = () => { if (S.mode !== 'otp' || !S.otp) { toast('인증 시트가 열린 뒤에 눌러 주세요'); return; } S.deadline = Date.now() + 1200; };
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { if (!S.started) start(); io.disconnect(); } }), { threshold: .35 }); io.observe(scr); } else start();
+  })();</script>
 
   <!-- 2026-07-25 · 2026-07-26 · 2026-07-30 · 경위·전문 = docs/1 §4.2-4 -->
   <h3 class="sec" id="sec29"><span class="ref">§4.2-4</span>보안 키패드 → 게이트 화면 표준</h3>
