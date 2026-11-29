@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<script>
+// ── 예시 화면 심(2026-11-30, 유성 노란 메모 「아래 주소에서 예시를 확인해 주세요 … 12월 10일 링크마감」) ──
+//  진짜 월 계획안 화면 코드 그대로 + 가짜 07. 이름, 주민등록번호는 다 가짜. 누른 것은 이 탭 메모리에만(새로 고치면 처음으로).
+//  2026-12-10 0시(한국)부터 내용을 내린다(폴더 지우기 = .github/workflows/remove-month-example.yml).
+(function () {
+  var END = Date.UTC(2026, 11, 9, 15, 0, 0);   // 한국 12-10 0시
+  window.EX_GONE = function (now) { return (now || Date.now()) >= END; };
+  if (window.EX_GONE()) {
+    document.addEventListener('DOMContentLoaded', function () { document.body.innerHTML = '<p style="font:16px Pretendard,system-ui,sans-serif;padding:40px 20px;color:#4e5968">예시 화면은 내렸어요.</p>'; });
+    window.fetch = function () { return new Promise(function () {}); };
+    return;
+  }
+  if (!/^#[0-9a-f]{32}$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#' + '0'.repeat(32));
+  var MSG = function (M, names) { return '[' + M + '월 월 계획안 발송 명단]\n' + M + '월 1일에 아래 보호자님' + (names.length > 1 ? '들' : '') + '께 월 계획안이 자동으로 발송돼요.\n\n: ' + names.join(', ') + '\n\n빠진 아이나 그만둔 아이가 있으면 월 말일 전까지 사무실 카톡으로 꼭 알려주세요!'; };
+  var S0 = function () { return { sel: '', prov: '', ctr: '', late: false, add: false }; };
+  var rec = function (k, n, svc, t, pay) { return { k: k, n: n, svc: svc, end: '12월 31일', rec: '12/3', t: t, lastPay: pay, s: S0(), addText: MSG(1, [n]) }; };
+  var D = { ok: true, month: 1, ym: '2701', ledgerLatest: '12/28',
+    teachers: [{ name: '김예시', kids: [{ n: '흥부', b6: '', svc: '아청' }], np: [], msgs: [MSG(1, ['흥부'])] }, { name: '이예시', kids: [{ n: '장화', b6: '', svc: '아청' }], np: [], msgs: [MSG(1, ['장화'])] }],
+    excluded: [], wait06: [], bad: [], answers: [], regs: [], missText: '예시', notice: { when: '1월 1일(금) 12시', poster: null, text: null, pair: '', posterId: null, mat: 'ok', fwd: null },
+    recs: [rec('홍길동|150101', '홍길동', '아청심 2차 연장', '김예시', '김예시'), rec('성춘향|210202', '성춘향', '오감 → 아청', '이예시', '이예시'), rec('이몽룡|150303', '이몽룡', '아청심 2차 연장', '박예시', '최예시')],
+    locked: false, lat: [], provs: ['김예시', '박예시', '이예시', '최예시'] };
+  var fake = function (b) {
+    var a = b.action;
+    if (a === 'month') return JSON.parse(JSON.stringify(D));
+    if (a === 'rrn') return { ok: true, v: b.v === 'f' ? '000000' : '0000000' };
+    if (/^r(sel|prov|ctr|undo)$/.test(a)) {
+      var r = D.recs.filter(function (x) { return x.k === b.k; })[0]; if (!r) return { ok: false, error: 'k' };
+      var s = r.s;
+      if (a === 'rsel') s.sel = b.v; if (a === 'rprov') s.prov = b.v; if (a === 'rctr') s.ctr = b.v; if (a === 'rundo') { var z = S0(); for (var f in z) s[f] = z[f]; }
+      return { ok: true, s: { sel: s.sel, prov: s.prov, ctr: s.ctr, late: s.late, add: s.add } };
+    }
+    return { ok: true };
+  };
+  var real = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function (u, o) {
+    if (/^fake:\/\//.test(String(u))) {
+      var b = {}; try { b = JSON.parse((o && o.body) || '{}'); } catch (e) {}
+      var out = /07$/.test(String(u)) ? fake(b) : { ok: false, error: 'example' };
+      return new Promise(function (res) { setTimeout(function () { res(new Response(JSON.stringify(out), { status: 200, headers: { 'content-type': 'application/json' } })); }, 150); });
+    }
+    if (/script\.google\.com/.test(String(u))) return Promise.reject(new Error('example'));
+    return real(u, o);
+  };
+  document.addEventListener('DOMContentLoaded', function () {
+    var bar = document.createElement('div');
+    bar.setAttribute('style', 'position:sticky;top:0;z-index:50;background:#fef4e2;color:#8a5a00;font:600 14px Pretendard,system-ui,sans-serif;padding:10px 16px;text-align:center;word-break:keep-all');
+    bar.textContent = "예시 화면이에요. 아동 이름과 주민등록번호는 가짜이고, 눌러도 아무 데도 저장되지 않아요.";
+    document.body.insertBefore(bar, document.body.firstChild);
+    var n = 0, t = setInterval(function () {   // 첫 화면 = '아청심 선정 확인' 탭
+      var b = document.querySelector('.tabs [data-v="rec"]');
+      if (b) { b.click(); clearInterval(t); } else if (++n > 50) clearInterval(t);
+    }, 100);
+  });
+})();
+
+</script>
+<title>월 계획안 — 예시</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<!--
+  07 월 계획안 센터 발송 — 현아쌤 화면 (북마크 '월 계획안'). 1단계 2026-10-12: 발송 명단(25일) + 누락된 아이, 그만둔 아이(답 처리).
+  화면 모양과 글 = prototype/월계획안_25일_명단복사_프리뷰.html, 월계획안_답처리_프리뷰.html(유성 확정 10-12)을 그대로 옮김.
+  이 파일엔 데이터가 없다 — 아이 이름은 07 웹앱 doPost(scripts/07_아동서류화일관리/월안내화면.js)가 열쇠를 확인한 뒤에만 준다.
+  선생님께 갈 글(명단 글, 📌 등록 글, 누락 답장, 짝 공지)의 정본도 그 파일. 여기서 다시 만들지 않는다(24 feedback/과 같은 결).
+  열쇠 = 주소 # 뒤(서버로 안 감) → 이 브라우저에 저장 → 주소창에서 지움 → 다음부턴 짧은 주소로 열린다. 정본 = 07 Script Properties MP_SCREEN_KEY.
+  그만둔 아이 = 이 화면이 06 웹앱 ?action=terminate를 바로 부른다(관리자 열쇠 = 같은 Pages 출처의 지도 화면이 저장한 saenggak_admin_token).
+    06 terminate엔 되돌리기가 없다(06 종결.js) → 버튼에 아이 이름 + 창이 뜬 뒤 0.45초 누름 무시. 쓰기는 한 번만 보낸다(재시도 금지).
+  화면 글 = 현아쌤이 아는 말만(공지방 문체 §8-6): 「06」 「H열」 같은 내부 이름 대신 「신청폼」 「지도」 「서류철 종결 칸」.
+  열리는 날 = OPEN_FROM(첫 25일). 그 전엔 「준비됐어요」만. 미리 보려면 주소 끝에 ?rehearsal=1.
+  1일(2026-10-27 ⑤): 그 달분 발송이 시작된 뒤(1~15일) 07이 missed를 주면 셋째 탭 「못 받은 아이」가 생기고 첫 화면이 된다.
+    선생님 카드마다 복사 세 번 = 07이 준 안내 글 / 포스터 / 안내문(notice.fwd = kr /month와 같은 「[N월 계획안]」 + 본문). 복사 표시 = mp-sent-<달> m[선생님|아이들].
+    카드에 h가 있으면(2026-10-29, 07 _maMissedCards_ — 행복마음 아청 카드) 포스터 = 행복마음 판 그림(notice.posterHId → action poster h:true). 고르기와 글은 07이 한다.
+  촬영 비동의 안내(2026-10-28, 07 사진안내.js — 화면 이름은 10-28 밤 「사진 안내」에서 바꿈, 코드 이름 photo·사진안내.js는 그대로): 07이 photo를 주면 넷째 탭. 홍보활용 x 아이 담당께 1:1 글(정본 = 07 _ptMsg_). 정기 달(6, 10, 2월)엔 모두,
+    그 사이 달엔 알린 적 없는 짝만(카드 「새로」). 복사 표시는 이 브라우저가 아니라 07 기록(photo_sent → `_사진안내_알림` 탭) — 다음 달엔 이름만 남는다.
+-->
+<style>
+/* 현아쌤 화면 = 10-01 「선생님별 피드백 안내」 실물 값(카톡 흉내라 밝은 화면 고정이 의도) */
+:root{--bg:#f6f7f6;--card:#fff;--ink:#1d2321;--sub:#5d6662;--line:#e3e7e5;--g:#3a8a5f;--g7:#166841;--gbg:#f0f8f3;--gw:#f0f8f3;--chat:#b2c7da;--bub:#fef01b;--red:#c0392b;--redbg:#fdecee;--rdis:#f2cdce;--warn:#8a5a00;--warnbg:#fef4e2;--dark:#525966;--g100:#f2f4f6; --toast-bg:#333d4b; --toast-fg:#F9FBFA; --toast-r:23px; --toast-ck:18px; /* §5.5 토스트 — docs/1 §3.1 정본 사본(이 파일은 토큰동기 마커 밖, 정본 바꿀 땐 같이) */ }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer;color:inherit}
+svg{flex:none}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 120px}
+h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
+.card0{max-width:720px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.ok0{display:flex;gap:10px;align-items:flex-start;font-size:16px;font-weight:700;color:var(--g7)}
+.ok0 i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--gw);display:grid;place-items:center;margin-top:2px}
+.sub0{color:var(--sub);font-size:15px;margin:0}
+.retry{margin-top:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 16px}
+.rh{display:inline-block;margin:0 0 12px;font-size:12.5px;font-weight:700;color:var(--warn);background:var(--warnbg);border-radius:8px;padding:2px 10px}
+
+/* 위 탭 — 날짜로 첫 화면이 정해지고 여기서 바꾼다 */
+.tabs{display:inline-flex;gap:4px;background:#e6e9e8;border-radius:999px;padding:4px;margin:0 0 24px;max-width:100%;flex-wrap:wrap}
+.tabs button{border:0;background:none;border-radius:999px;padding:7px 16px;font-size:15px;font-weight:600;color:var(--sub)}
+.tabs button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tabs .nb{display:inline-block;min-width:19px;margin-left:6px;border-radius:99px;padding:0 6px;background:var(--warn);color:#fff;font-size:12px;font-weight:700;line-height:19px;text-align:center}
+
+/* ── 발송 명단: 헤더 둘, 사이에 선 ── */
+.sec+.sec{border-top:1px solid #d9dedb;margin-top:34px;padding-top:30px}
+.sec h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.sec h2 svg{color:var(--dark)}
+.how{color:var(--sub);margin:0 0 12px;font-size:15px}
+.cnt{font-size:15px;font-weight:700;color:var(--g);margin:0 0 14px}
+.later{margin:16px 0 0;font-size:14px;color:var(--sub)}
+.later button{border:0;background:none;padding:0;color:var(--g7);font-weight:700;text-decoration:underline}
+
+/* 공지방 예약 = 늘 펴진 회색 판, 예약 메시지 두 개(1 포스터와 안내문 / 2 공지 글 — 유성 10-12 업무 메모 3판). 노란 말풍선과 채운 버튼은 안 씀(지금 1:1로 보내는 일과 갈림) */
+.rsv{background:#eceff0;border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px 16px;align-items:start}
+/* 1 = 칸 둘이라 왼쪽 2몫, 2 = 칸 하나라 오른쪽 1몫(유성 10-12 「1을 왼쪽으로 2를 오른쪽으로 한 줄에」 — 세로로 쌓으면 오른쪽 여백이 남았다). 좁으면 위아래 */
+@media (max-width:860px){.rsv{grid-template-columns:minmax(0,1fr)}}
+.rgh{margin:0 0 8px;display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:700}
+.rgh .no{width:22px;height:22px;border-radius:50%;background:var(--dark);color:#fff;display:grid;place-items:center;font-size:12.5px;flex:none}
+.rsv-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:10px;align-items:start}
+.ri{background:#fff;border-radius:12px;padding:10px;display:flex;gap:10px;align-items:flex-end}
+.ri img{width:56px;aspect-ratio:3/4;border-radius:6px;flex:none;display:block;object-fit:cover}
+.ri .ph{width:56px;aspect-ratio:3/4;border-radius:6px;flex:none;background:var(--g100)}
+.ri .tx{flex:1;min-width:0;font:13px/1.55 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#333;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;align-self:flex-start}
+.ri .tx.open{display:block}
+.ri .tx.none{font-family:inherit;color:var(--sub);cursor:default}
+.ri .sp{flex:1}
+.ri.done img,.ri.done .tx{opacity:.5}
+
+/* 선생님 카드 = 10-01 카드 + 말풍선마다 복사 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:14px;align-items:start}
+.tc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:opacity .2s}
+.tc.sent{opacity:.45}
+.th{display:flex;gap:8px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}
+.th b{font-size:16px}
+.undo{border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline;margin-left:auto;padding:4px 2px}
+.chat{background:var(--chat);padding:12px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;justify-content:flex-end;align-items:flex-end;gap:8px}
+.bub{background:var(--bub);color:#111;border-radius:12px;padding:10px 12px;white-space:pre-wrap;font-size:14px;max-width:262px;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6;transition:opacity .2s}
+/* 복사 = 어디서나 같은 흰 버튼(유성 10-12 「굳이 나눌 이유가 없다」). 흰 판 위에서도 보이게 초록 테두리 */
+.cb{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:99px;height:30px;padding:0 11px 0 9px;font-size:13px;font-weight:700;background:#fff;color:var(--g);box-shadow:inset 0 0 0 1.5px rgba(58,138,95,.5),0 1px 2px rgba(0,0,0,.08);transition:transform .1s,box-shadow .15s}
+.cb:hover{box-shadow:inset 0 0 0 2px var(--g),0 1px 2px rgba(0,0,0,.08)}
+.cb:active{transform:scale(.96)}
+.cb.done{background:rgba(255,255,255,.6);color:var(--sub);box-shadow:none}
+.cb:disabled{opacity:.45;cursor:default;transform:none}
+.ri .cb.done{background:var(--g100)}
+.msg.done .bub{opacity:.5}
+/* ── 1일: 못 받은 아이 (prototype/월계획안_데모.html 1일 판 그대로) — 안내 글, 포스터, 안내문 = 복사 세 번 ── */
+.th .kn{font-size:13.5px;color:var(--sub)}
+.msg .col{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
+.bub.long{max-height:170px;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);cursor:pointer}
+.bub.long.open{max-height:none;-webkit-mask-image:none;mask-image:none}
+.more{border:0;background:none;padding:0 4px;font-size:12.5px;color:#2d3b48;text-decoration:underline}
+.pimg{width:150px;aspect-ratio:3/4;border-radius:8px;display:block;background:#F3B188;object-fit:cover;transition:opacity .2s}
+.msg.done .pimg{opacity:.5}
+.sum{margin:0 0 2px;font-size:15px;font-weight:700}
+.emptyc{grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:36px 16px;text-align:center;font-size:16px;font-weight:600}
+.sk{height:220px;border-radius:16px;background:linear-gradient(90deg,#eceeed 25%,#f6f7f6 50%,#eceeed 75%);background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* ── 누락된 아이, 그만둔 아이 ── */
+.ans{max-width:720px}
+.ans h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+/* 선생님 고르기 = 06 신청폼 선택 버튼 결(흰 바탕 + 연한 테두리, 고르면 초록 테두리와 옅은 초록) */
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.pk{position:relative;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font-size:15px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.pk:hover{border-color:var(--g);background:#f6faf6}
+.pk.on{border-color:var(--g);background:var(--gbg);color:var(--g7);font-weight:700}
+.pk .dot{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--bg)}
+.atc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.atc .th b{font-size:17px}
+.kids{padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;color:var(--sub)}
+.kids .k{background:var(--g100);color:var(--ink);border-radius:99px;padding:1px 10px;font-weight:600}
+.kids .k.q{background:var(--redbg);color:var(--red);text-decoration:line-through}
+.sts{padding:8px 14px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line)}
+.sl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px}
+.sl .sm{font-size:13px;color:var(--sub)}
+.sl .rm{border:0;background:none;padding:0 2px;font-size:12.5px;color:var(--sub);text-decoration:underline}
+.bd{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-wait{background:var(--warnbg);color:var(--warn)}
+.b-act{background:var(--dark);color:#fff}
+.b-ok{background:var(--gbg);color:var(--g7)}
+.b-quit{background:var(--redbg);color:var(--red)}
+/* 두 줄: 흰 바탕 + 위 초록 그림자 / 아래 빨강 그림자 (유성 10-12) */
+.ex{border-top:1px solid var(--line);padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.exh{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:var(--sub)}
+.info{position:relative;width:20px;height:20px;border-radius:50%;border:1px solid #c5ccc9;color:#9aa3a0;font-size:12px;font-weight:700;font-style:italic;font-family:Georgia,serif;display:flex;align-items:center;justify-content:center;cursor:help;outline:none}
+.info::after{content:attr(data-tip);position:absolute;right:-4px;top:26px;width:236px;background:#2b2f33;color:#fff;font:500 13px/1.55 "Pretendard Variable",Pretendard,sans-serif;font-style:normal;border-radius:10px;padding:9px 11px;opacity:0;pointer-events:none;transform:translateY(-4px);transition:.15s;z-index:5;text-align:left}
+.info:hover::after,.info:focus::after{opacity:1;transform:none}
+.tab{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#fff;border-radius:12px;padding:13px 12px 13px 14px;font-size:15px;font-weight:600;color:var(--ink);text-align:left;transition:box-shadow .15s,transform .1s}
+.tab.g{box-shadow:0 0 0 1.5px rgba(58,138,95,.5),0 4px 12px rgba(58,138,95,.18)}
+.tab.r{box-shadow:0 0 0 1.5px rgba(192,57,43,.45),0 4px 12px rgba(192,57,43,.15)}
+.tab.g:hover{box-shadow:0 0 0 2px rgba(58,138,95,.8),0 6px 16px rgba(58,138,95,.24)}
+.tab.r:hover{box-shadow:0 0 0 2px rgba(192,57,43,.75),0 6px 16px rgba(192,57,43,.22)}
+.tab:active{transform:scale(.985)}
+.tab .go{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:13.5px;font-weight:700}
+.tab.g .go{color:var(--g)}
+.tab.r .go{color:var(--red)}
+/* 카드 안 창 */
+.pn{border-top:1px solid var(--line);padding:14px 14px 16px;display:flex;flex-direction:column;gap:10px;position:relative;animation:pnIn .18s ease-out}
+@keyframes pnIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.pn h4{margin:0;font-size:16px;padding-right:36px}
+.pn .x{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;background:none;border-radius:8px;color:var(--sub);display:flex;align-items:center;justify-content:center}
+.pn .x:hover{background:var(--g100)}
+.lbl{font-size:13.5px;font-weight:600;color:var(--ink);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--g100);border-radius:12px;padding:6px 6px 6px 8px;box-shadow:inset 0 0 0 1.5px transparent;transition:.15s}
+.chips:focus-within{background:#fff;box-shadow:inset 0 0 0 1.5px var(--g)}
+.chip2{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:1px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 2px 1px 10px;font-size:14px;font-weight:600}
+.chip2.known{background:var(--warnbg);border-color:transparent;color:var(--warn)}
+.chip2 button{border:0;background:none;width:24px;height:24px;border-radius:50%;color:var(--sub);display:flex;align-items:center;justify-content:center}
+.chips input{flex:1;min-width:110px;border:0;background:none;font:inherit;font-size:15px;padding:5px 4px;outline:none}
+.add{border:0;background:var(--g);color:#fff;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:700}
+.look{margin:0;font-size:13px;line-height:1.55;border-radius:10px;padding:8px 10px;background:var(--g100);color:var(--sub)}
+.look.w{background:var(--warnbg);color:var(--warn)}
+.look.e{background:var(--redbg);color:var(--red)}
+.badn{margin:0 0 12px;font-size:14px}
+.pn .chat{border-radius:12px}
+.pn .bub{max-width:300px}
+.pact{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.rads{display:flex;flex-direction:column;gap:6px}
+.rad{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;font-size:15px;font-weight:600;text-align:left}
+.rad:hover{border-color:#cfd5d2}
+.rad .dt{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #c5ccc9;flex:none}
+.rad.on{border-color:var(--red);background:#fff8f7}
+.rad.off{opacity:.45;cursor:default}
+.rad.on .dt{box-shadow:inset 0 0 0 6px var(--red)}
+.rad.off{color:#9aa3a0;background:var(--g100);border-color:transparent;cursor:default;flex-wrap:wrap}
+.rad.off small{flex-basis:100%;padding-left:28px;font-size:12.5px;font-weight:500;color:var(--sub);margin-top:-2px}
+.hint{margin:0;font-size:13px;color:var(--sub)}
+.danger,.weak{border:0;border-radius:12px;padding:10px 16px;font-size:14.5px;font-weight:700;transition:transform .1s}
+.danger{background:var(--red);color:#fff}
+.danger:disabled{background:var(--rdis);cursor:default}
+.weak{background:var(--g100);color:var(--dark)}
+.weak:disabled{color:#b0b6bb;cursor:default}
+.danger:not(:disabled):active,.weak:not(:disabled):active{transform:scale(.97)}
+.pn.arming .pact button,.pn.arming .rad{pointer-events:none}
+.dots{display:inline-flex;gap:3px;margin-left:5px;vertical-align:middle}
+.dots i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:bob .9s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-3px);opacity:1}}
+.logw{margin-top:28px}
+.logw h3{font-size:17px;margin:0 0 8px}
+.log{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lr{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 14px;font-size:14px;text-align:left}
+.lr:last-child{border-bottom:0}
+.lr:hover{background:#fafbfa}
+.lr .who{color:var(--sub);min-width:70px}
+.lr.rg{flex-wrap:wrap;cursor:default}
+.lr.rg:hover{background:#fff}
+.lr .rn{flex-basis:100%;font-size:13px;color:var(--warn)}
+.look.nt{margin:8px 14px 0}
+.lr b{min-width:56px}
+
+/* 토스트 (§5.5) */
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--toast-bg);color:var(--toast-fg);border-radius:var(--toast-r);padding:12px 19px 12px 15px;display:flex;gap:11px;align-items:center;opacity:0;transition:.22s;z-index:40;font-size:14.5px;font-weight:600;pointer-events:none;max-width:calc(100% - 32px);line-height:1.5;width:max-content}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast .okc{width:var(--toast-ck);height:var(--toast-ck);border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center;flex:none}
+.toast.bad .okc{display:none}
+.toast.bad{padding-left:19px}
+.toast .okc svg{width:11px;height:11px;stroke-width:3}
+@media (max-width:600px){.sec h2,.ans h2{font-size:20px}}
+/* ── 아청심 선정 확인 카드, 끝낸 카드 흐림, 공지방 예약 줄 맞춤(2026-11-29 시안 14판 = 유성 확정 — 지금 화면 부품 .tc .th .pk .look .bd .chat 그대로) ── */
+.pk.sm{padding:6px 12px;font-size:14px;box-shadow:none}
+.rc .th .bd{margin-left:2px;line-height:1;padding:5px 9px 4px;margin-bottom:2px}   /* 10판: 뱃지 상자와 글을 이름, 서비스 글자 가운데에 맞춤(실측 — 그전엔 상자가 1.2px 아래, 글이 상자 안에서 1.6px 위) */
+.rb{padding:14px;display:flex;flex-direction:column;gap:10px}
+.rb+.rb{border-top:1px solid var(--line)}   /* 9판: 구분선 = 머리 줄 밑줄(.th)처럼 카드 끝에서 끝까지(§4.7 full) */
+.rinfo{margin:0;font-size:13.5px;color:var(--sub);line-height:1.55}
+.rinfo .more{color:var(--g7);font-weight:700;font-size:13.5px;padding:0}
+.rrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rrow .rl{font-size:13px;color:var(--sub);min-width:58px}
+.rrow .more{color:var(--g7);font-weight:600}
+.rall{padding:8px;background:var(--g100);border-radius:12px}
+.rto{padding:0 14px 8px}
+.band{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 20px;font-size:14.5px;padding:11px 14px}
+.band .more{color:var(--warn);font-weight:700;font-size:14px}
+
+/* 8판: 주민등록번호 줄, 선, 결제 인력, 결제 센터 칸(단추가 줄을 넘겨도 단추 열에 맞춤) */
+.pk.sm .ps{font-size:11px;font-weight:400;margin-left:4px;color:var(--sub)}
+.rrn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;color:var(--sub)}
+.rrn>span:first-child{font-weight:600}   /* 12판 */
+.rline{border-top:1px solid var(--line)}
+.rgd{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 10px;align-items:start}
+.rgd .rl{font-size:13px;color:var(--sub);padding-top:7px}
+.rgd .rbt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rgd .rall{padding:8px;background:var(--g100);border-radius:12px}
+.rgd .more{color:var(--g7);font-weight:600}
+.look.ok{background:var(--gbg);color:var(--g7)}
+/* 9판 */
+.rsel{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rsel .bts{display:flex;gap:6px;margin-left:auto}
+.pk.sm.sh{box-shadow:0 1px 3px rgba(25,31,40,.08),0 2px 8px rgba(25,31,40,.06)}
+.rc .lbl{font-weight:500}
+.rc .nw{white-space:nowrap}   /* 10판: 탭 이름 따옴표 안에서 줄이 안 꺾이게 */
+.rc .lbl .gr{color:var(--g)}   /* 10판: 대표님 「그린 브랜드 컬러」 */
+.look.ok .ctr{font-weight:600}   /* 12판: 더 진하게(굵기 사다리 강조어 600) */
+.rc .look.bx{min-height:calc(3.1em + 16px);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}   /* 12판: 초록, 주황 상자 같은 크기(두 줄 높이) */
+.tc.rc.sent{opacity:1}
+.tc.rc.sent .rb>:not(.look):not(.st):not(.rsel),.tc.rc.sent .rto,.tc.rc.sent .chat{opacity:.35;transition:opacity .2s}   /* 11판: .35(대표님) */
+.pk.sm.sh{display:inline-flex;align-items:center;gap:5px}
+.pk .ic{width:16px;height:16px;flex:none;display:block}
+.rc .rsel{min-height:36.4px}   /* 11판: 떨어짐 글 줄 = 선정됐나요? 단추 줄 높이(카드가 작아지지 않게) */
+/* 11판: 발송 명단, 못 받은 아이 카드도 끝내면 되돌리기만 안 흐림(머리 줄은 흐린 그대로), 흐림 .35 */
+.tc.sent:not(.rc){opacity:1}
+.tc.sent:not(.rc)>:not(.th),.tc.sent:not(.rc) .th>:not(.undo){opacity:.35;transition:opacity .2s}
+/* 11판: 공지방 예약 — 1번에만 있는 안내 글 때문에 2번 흰 상자가 위로 올라가던 것 = 세 상자 첫 줄을 같은 줄에(subgrid) */
+.rsv{grid-template-rows:auto auto auto}
+.rsv>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;align-content:start}
+.rsv>div>.rgh{grid-row:1}
+.rsv>div>.how{grid-row:2}
+.rsv>div>.rsv-items{grid-row:3}
+/* 13판: 검색 칸 = 다른 결제 인력 자리에 작게(닫기는 오른쪽), 찾은 이름 = 칸 아래 떠 있는 목록 */
+.rc.picked .th+.rb>*{opacity:.35;transition:opacity .2s}
+.rqw{position:relative;display:inline-block}
+.rqw input{width:84px;height:36px;box-sizing:border-box;border:0;background:var(--g100);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px;outline:none;box-shadow:inset 0 0 0 1.5px transparent}
+.rqw input:focus{background:#fff;box-shadow:inset 0 0 0 1.5px var(--g)}
+.rdd{position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:168px;overflow:hidden;background:#fff;border-radius:12px;box-shadow:0 2px 4px rgba(25,31,40,.06),0 8px 20px rgba(25,31,40,.12);padding:4px;display:flex;flex-direction:column}
+.rdd:has(.rddl:empty){display:none}
+.rddl{display:flex;flex-direction:column;max-height:176px;overflow-y:auto;scrollbar-width:none}
+.rddl::-webkit-scrollbar{width:0;height:0}
+/* 14판: 스크롤바 대신 그린 그라디언트(docs/1 §4.13-6 --sf-top / --sf-bot 값 그대로 — month 화면엔 그 토큰이 없어 여기 둠) */
+.rdd::before,.rdd::after{content:'';position:absolute;left:0;right:0;height:28px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:1}
+.rdd::before{top:0;background:linear-gradient(to top,rgba(22,104,65,0) 0%,rgba(22,104,65,.055) 100%),linear-gradient(to top,rgba(22,104,65,0) 58%,rgba(22,104,65,.115) 100%)}
+.rdd::after{bottom:0;background:linear-gradient(to bottom,rgba(22,104,65,0) 0%,rgba(22,104,65,.055) 100%),linear-gradient(to bottom,rgba(22,104,65,0) 58%,rgba(22,104,65,.115) 100%)}
+.rdd.sf-t::before,.rdd.sf-b::after{opacity:1}
+.rdi{border:0;background:none;text-align:left;border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap}
+.rdi:hover{background:var(--g100)}
+.rdi.on{color:var(--g7);font-weight:600}
+.rdi .ps{font-size:11px;font-weight:400;margin-left:4px;color:var(--sub)}
+.rdd .none{padding:7px 10px;font-size:13px;color:var(--sub);white-space:nowrap}
+.tc.rc{overflow:visible}
+.grid.rgrid{grid-template-columns:repeat(auto-fill,minmax(min(344px,100%),1fr))}   /* 14판: 안내 글 한 줄(글 폭 307px + 칸 안쪽 28px + 여유) */
+.rc .chat{border-radius:0 0 15px 15px}
+</style></head><body><div class="wrap" id="app">
+<h1>월 계획안</h1>
+<div class="card0"><p class="sub0">불러오는 중이에요…</p></div>
+</div>
+<div class="toast" id="toast" role="status"><span class="okc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span id="toastTx"></span></div>
+<script>
+(function () {
+  'use strict';
+  var GAS07 = 'fake://07';   // 07 웹앱(새 배포 금지, clasp deploy -i)
+  var GAS06 = 'fake://06';   // 06 웹앱(지도와 같은 주소)
+  var KEY_STORE = 'mp-key', ADMIN_TOKEN_KEY = 'saenggak_admin_token';
+  var OPEN_FROM = '2026-10-25';                     // 첫 25일 — 그 전엔 「준비됐어요」만(현아쌤이 일찍 명단을 보내지 않게)
+  var app = document.getElementById('app');
+  var ICON = {
+    save: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
+    copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>',
+    check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    clock: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    x: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    xs: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+    chev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
+  };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s/g, ''); }
+  function jo(w, pair) { var c = w.charCodeAt(w.length - 1); var has = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; return w + (has ? pair[0] : pair[1]); }
+  var EX_LS = {}; function lsGet(k) { return Object.prototype.hasOwnProperty.call(EX_LS, k) ? EX_LS[k] : null; }   // 예시 = 메모리만(진짜 화면 저장소 안 건드림)
+  function lsSet(k, v) { EX_LS[k] = String(v); }
+  function title(t) { return '<h1>' + esc(t) + '</h1>'; }
+  function msg(t, retry) { app.innerHTML = title('월 계획안') + '<div class="card0"><p class="sub0">' + t + '</p>' + (retry ? '<button class="retry" data-a="retry">다시 불러오기</button>' : '') + '</div>'; }
+
+  // ── 열쇠: 주소 # 뒤 새 열쇠 → 서버가 받아 준 뒤에만 저장 → 주소창에서 지움. 저장된 열쇠는 지우지 않는다 ──
+  //  (2026-11-02, 24 feedback과 같은 꼴 — 메모리 pages-key-gate-keep-saved-key) 옛 판은 # 열쇠를 먼저 덮어쓰고 「열쇠 틀림」 답에
+  //  저장값을 지웠다 → 다른 열쇠 링크를 한 번 열면 쓰던 크롬이 「처음이라」로 막혔다. 이제 새 열쇠가 안 맞으면 저장된 열쇠로 한 번 더(load).
+  var saved = lsGet(KEY_STORE) || '';
+  var h = location.hash.replace(/^#/, ''), hashKey = /^[0-9a-f]{32}$/.test(h) ? h : '';
+  if (hashKey) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+  var keys = [];
+  if (hashKey) keys.push(hashKey);
+  if (saved && saved !== hashKey) keys.push(saved);
+  var key = keys[0] || '';   // post07이 쓰는 열쇠 — load가 서버 답을 보고 다음 후보로 바꾼다
+  if (!key) { msg('이 컴퓨터에서는 처음이라 열 수 없어요. 대표님께 받은 링크로 한 번만 열어주세요. 그 다음부터는 이 주소로 바로 열려요.'); return; }
+
+  var today = new Date(), ymd = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+  var rehearsal = /[?&]rehearsal=1\b/.test(location.search);
+  if (ymd < OPEN_FROM && !rehearsal) {
+    app.innerHTML = title('월 계획안') + '<div class="card0"><div class="ok0"><i><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#166841" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>준비됐어요</div></div>';
+    return;
+  }
+
+  // ── 07 창구 ──
+  function post07(body) {
+    return fetch(GAS07, { method: 'POST', body: JSON.stringify(Object.assign({ k: key }, body)) }).then(function (r) {
+      return r.text().then(function (t) { if (!r.ok) throw new Error('HTTP ' + r.status); try { return JSON.parse(t); } catch (e) { throw new Error('BAD_JSON'); } });
+    });
+  }
+  function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  function readMonth(fresh) {   // 읽기만 = 재시도(구글 HTML·404). fresh = 서버 10분 캐시 건너뜀(그만둔 아이 처리 뒤 다시 확인할 때)
+    // hv = 행복 판 카드를 아는 화면(07이 hv 없는 옛 탭엔 1일 카드 대신 「다시 열어 주세요」를 준다 — 10-31)
+    var go = function () { return post07(fresh ? { action: 'month', fresh: true, hv: 1 } : { action: 'month', hv: 1 }); };
+    return go().catch(function () { return wait(700).then(go); }).catch(function () { return wait(1600).then(go); });
+  }
+
+  var D = null;                 // 서버 데이터
+  var view = '';                // 'list' | 'ans' | 'miss'(1일) | 'photo'(촬영 비동의 안내)
+  var MORE = {};                // 1일 카드 안내문 펼침
+  var SENT = null, SENT_KEY = '';
+  var sel = null;               // 고른 선생님 이름
+  var S = {};                   // 선생님별 답 처리 창 상태
+  var hasAdmin = !!lsGet(ADMIN_TOKEN_KEY);
+
+  function load(first, fresh) {
+    if (first) app.innerHTML = title('월 계획안') + '<div class="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>';
+    var tryKey = function (d) {   // 「열쇠 틀림」이면 남은 후보 열쇠로 한 번 더(새 링크가 틀려도 쓰던 열쇠로 열린다)
+      var i = keys.indexOf(key);
+      if (d && !d.ok && d.error === 'key' && i >= 0 && i + 1 < keys.length) { key = keys[i + 1]; return readMonth(fresh).then(tryKey); }
+      return d;
+    };
+    return readMonth(fresh).then(tryKey).then(function (d) {
+      if (!d || !d.ok) {
+        if (d && d.error === 'key') msg('링크가 바뀌었어요. 대표님께 새 링크를 받아 한 번만 열어주세요.');
+        else msg('불러오지 못했어요.', true);
+        return false;
+      }
+      if (key !== saved) { lsSet(KEY_STORE, key); saved = key; }
+      D = d;
+      // 다른 판 카드(07 vcards, 10-31 — 선생님 판 「(권선화, 지미영)」 등) = 같은 목록에, 선생님 가나다(같은 선생님 카드는 이웃 — 기본 판이 먼저)
+      if (D.missed && D.missed.vcards && D.missed.vcards.length) D.missed.cards = (D.missed.cards || []).concat(D.missed.vcards).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); });
+      if (POSTER.id && D.notice && D.notice.posterId === POSTER.id) D.notice.poster = POSTER.src;   // 같은 그림이면 다시 안 받는다
+      if (POSTER_H.id && D.notice && D.notice.posterHId === POSTER_H.id) D.notice.posterH = POSTER_H.src;
+      SENT_KEY = 'mp-sent-' + d.ym;
+      try { SENT = JSON.parse(lsGet(SENT_KEY) || 'null'); } catch (e) { SENT = null; }
+      if (!SENT || !SENT.t) SENT = { notice: [false, false, false], t: {} };
+      if (!SENT.m) SENT.m = {};
+      var missFirst = D.missed && !(D.missed.month && D.missed.month !== D.month);   // 16일 뒤 「N월 못 받은 아이」는 첫 화면으로 안 띄움(11-29)
+      if (!view || (view === 'miss' && !D.missed) || (view === 'photo' && !D.photo)) view = missFirst ? 'miss' : allSent() ? 'ans' : 'list';
+      render();
+      loadPoster();
+      loadPosterH();
+      loadPosterV();
+      loadPosterM();
+      return true;
+    }).catch(function () { msg('불러오지 못했어요. 인터넷 연결을 확인해주세요.', true); return false; });
+  }
+  // 포스터 그림은 무거워 명단과 따로 받는다(07 action poster = data URL — 캔버스로 PNG를 만들어 복사하려면 남의 주소 그림은 못 쓴다)
+  //  세 번(바로, 1.2초, 3초) 받아 보고 안 되면 그 그림 칸에 「불러오지 못했어요」 + 다시 불러오기(posterErr / posterHErr) — 10-31 리뷰:
+  //  예전엔 조용히 멈춰 「불러오고 있어요」가 계속 떠 있었다(행복 카드에서 옆 카드의 기본 그림을 대신 쓸 수 있었다)
+  var POSTER = { id: '', src: '' }, posterBusy = false;
+  function posterGet(body) {
+    var go = function () { return post07(body).then(function (r) { if (!r || !r.ok || !r.src) throw new Error('NO_SRC'); return r; }); };
+    return go().catch(function () { return wait(1200).then(go); }).catch(function () { return wait(3000).then(go); });
+  }
+  function posterFail(k) { if (D && D.notice) { D.notice[k] = true; if (view === 'list' || view === 'miss') render(); } }
+  function loadPoster() {
+    var n = D && D.notice;
+    if (!n || !n.posterId || n.poster || n.posterErr || posterBusy) return;
+    posterBusy = true;
+    posterGet({ action: 'poster', ym: D.ym }).then(function (r) {
+      posterBusy = false;
+      POSTER = { id: r.id, src: r.src };
+      if (D.notice.posterId === r.id) { D.notice.poster = r.src; if (view === 'list' || view === 'miss') render(); }
+      else posterFail('posterErr');   // 받는 사이 그림이 바뀜(새 D와 다른 판) = 멈추지 말고 다시 불러오기를 띄움(저절로 다시 받으면 캐시가 어긋난 10분 동안 되풀이)
+    }, function () { posterBusy = false; posterFail('posterErr'); });
+  }
+  // 행복마음 판 그림 = 1일 카드에 행복 판(h)이 있을 때만 받는다(그 달 원드라이브에 (행복) 그림이 있을 때 — 11월, 12월 폴더에 있음. 옛 「12월부터 없음」 주석은 틀렸음)
+  var POSTER_H = { id: '', src: '' }, posterHBusy = false;
+  function loadPosterH() {
+    var n = D && D.notice, C = D && D.missed && D.missed.cards;
+    if (!n || !n.posterHId || n.posterH || n.posterHErr || posterHBusy || !C || !C.some(function (c) { return c.h && !c.v; })) return;   // 다른 판 행복 카드는 그 판 그림(loadPosterV)
+    posterHBusy = true;
+    posterGet({ action: 'poster', ym: D.ym, h: true }).then(function (r) {
+      posterHBusy = false;
+      POSTER_H = { id: r.id, src: r.src };
+      if (D.notice.posterHId === r.id) { D.notice.posterH = r.src; if (view === 'miss') render(); }
+      else posterFail('posterHErr');
+    }, function () { posterHBusy = false; posterFail('posterHErr'); });
+  }
+  // 다른 판 카드 그림(10-31) = 판 + 행복마다 한 장, 07 action vposter {v, h}. pid(그림 id@고친 시각)가 같을 때만 그 그림을 쓴다
+  //  (받는 사이 판이 바뀌면 다시 받음 — 옆 카드 그림이나 기본 그림으로 넘어가지 않는다). 못 받으면 그 칸에 「불러오지 못했어요」 + 다시 불러오기.
+  var VPOST = {};   // 'v|h' → { id, src, busy, err }
+  function vpKey(c) { return c.v + (c.h ? '|h' : ''); }
+  function vpOf(c) { var p = VPOST[vpKey(c)]; return p && p.id === c.pid ? p : null; }
+  function loadPosterV() {
+    var C = D && D.missed && D.missed.cards;
+    if (!C) return;
+    C.forEach(function (c) {
+      if (!c.v || !c.pid) return;
+      var k = vpKey(c), p = VPOST[k];
+      if (p && (p.busy || (p.id === c.pid && (p.src || p.err)))) return;
+      VPOST[k] = { id: c.pid, src: '', busy: true, err: false };
+      posterGet({ action: 'vposter', ym: (D.missed && D.missed.ym) || D.ym, v: c.v, h: !!c.h }).then(function (r) {   // 16일 뒤 「N월 못 받은 아이」 = 그 달 판(11-29)
+        var q = VPOST[k]; q.busy = false;
+        if (r.id === q.id) q.src = r.src; else q.err = true;
+        if (view === 'miss') render();
+        loadPosterV();   // 받는 사이 새 명단(D)의 그림이 바뀌었으면 그것을 받는다
+      }, function () { VPOST[k].busy = false; VPOST[k].err = true; if (view === 'miss') render(); loadPosterV(); });   // 받는 사이 판이 바뀌었으면 새 판을 받는다(같은 판이면 err라 다시 안 감 — 다시 불러오기 단추)
+    });
+  }
+  // 카드 그림, 넘길 안내문 = 다른 판 카드는 그 판 것(c.pid, c.fwd), 아니면 기본 판(행복 카드는 행복 그림)
+  function mPoster(c) {
+    var n = nM();
+    if (c.v) { var vp = vpOf(c), q = VPOST[vpKey(c)]; return { src: vp && vp.src, id: c.pid, err: !!(q && q.id === c.pid && q.err), tag: '(' + c.v.slice(2) + ')' + (c.h ? '(행복)' : '') }; }
+    return c.h ? { src: n.posterH, id: n.posterHId, err: n.posterHErr, tag: '(행복)' } : { src: n.poster, id: n.posterId, err: n.posterErr, tag: '' };
+  }
+  function mFwd(c) { return c.v ? c.fwd : nM().fwd; }
+  function saveSent() { lsSet(SENT_KEY, JSON.stringify(SENT)); }
+  function tSent(t) { var s = SENT.t[t.name]; return t.msgs.map(function (_, i) { return !!(s && s[i]); }); }
+  function allSent() { return D.teachers.length > 0 && D.teachers.every(function (t) { return tSent(t).every(Boolean); }); }
+  function tname(n) { return n || '담당 확인 필요'; }
+
+  // ── 그리기 ──
+  function render_old() {
+    var M = D.month;
+    app.innerHTML = (rehearsal && ymd < OPEN_FROM ? '<span class="rh">미리보기 — 현아쌤 화면엔 ' + OPEN_FROM.slice(5).replace('-', '/') + '부터 나와요</span>' : '') +
+      title(M + '월 월 계획안') +
+      '<div class="tabs" role="tablist"><button role="tab" data-a="view" data-v="list" class="' + (view === 'list' ? 'on' : '') + '">발송 명단</button>' +
+      '<button role="tab" data-a="view" data-v="ans" class="' + (view === 'ans' ? 'on' : '') + '">누락된 아이, 그만둔 아이</button>' +
+      (D.missed ? '<button role="tab" data-a="view" data-v="miss" class="' + (view === 'miss' ? 'on' : '') + '">' + (D.missed.month && D.missed.month !== D.month ? D.missed.month + '월 ' : '') + '못 받은 아이</button>' : '') +
+      (D.photo ? '<button role="tab" data-a="view" data-v="photo" class="' + (view === 'photo' ? 'on' : '') + '">촬영 비동의 안내' + (pLeft() ? '<span class="nb">' + pLeft() + '</span>' : '') + '</button>' : '') + '</div>' +
+      '<div id="vbody"></div>';
+    if (view === 'list') renderList(); else if (view === 'miss' && D.missed) renderMissed(); else if (view === 'photo' && D.photo) renderPhoto(); else renderAns();
+  }
+
+  // ── 촬영 비동의 안내(photo) — 글과 고를 짝은 07(_ptBuild_)이 정한다. 화면은 보여 주고 복사, 복사하면 07에 적는다(photo_sent) ──
+  function pLeft() { return D.photo && D.photo.cards ? D.photo.cards.filter(function (c) { return c.msgs.some(function (m) { return !m.done; }); }).length : 0; }
+  function renderPhoto() {
+    var P = D.photo, vb = document.getElementById('vbody'), h = '<section class="sec"><h2>촬영 비동의 안내</h2>';
+    if (P.error) { vb.innerHTML = h + '<div class="grid"><div class="emptyc">촬영 비동의 안내를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div></div></section>'; return; }
+    var C = P.cards || [], R = P.rest || [];
+    var wait = (P.wait || []).map(function (w) { return '<p class="look w badn">' + esc(w.text) + '</p>'; }).join('');
+    var nextL = P.next ? '다음 안내는 ' + P.next + '월이에요.' : '';
+    if (!C.length) h += wait + '<div class="grid"><div class="emptyc">지금 보낼 안내가 없어요. ' + nextL + '</div></div>';
+    else {
+      var cards = C.map(function (c, ci) {
+        var all = c.msgs.every(function (m) { return m.done; }), any = c.msgs.some(function (m) { return m.done && !m.busy; });   // 적는 중엔 되돌리기 안 띄움(적기와 지우기가 엇갈리지 않게)
+        return '<div class="tc' + (all ? ' sent' : '') + '" data-pi="' + ci + '"><div class="th"><b>' + esc(c.name) + ' 선생님</b>' +
+          (c.fresh && !all ? '<span class="bd b-wait">새로</span>' : '') + '<span class="kn">' + esc(c.kids.join(', ')) + '</span>' +
+          (any ? '<button class="undo" data-a="pundo">되돌리기</button>' : '') + '</div><div class="chat">' +
+          c.msgs.map(function (m, i) {
+            return '<div class="msg' + (m.done ? ' done' : '') + '"><button class="cb' + (m.done ? ' done' : '') + '" data-a="pcopy" data-i="' + i + '"' + (m.busy ? ' disabled' : '') + '>' +
+              (m.done ? ICON.check + '복사됨' : ICON.copy + '복사') + '</button><div class="bub">' + esc(m.text) + '</div></div>';
+          }).join('') + '</div></div>';
+      }).join('');
+      var nDone = C.length - pLeft();
+      h += '<p class="how">제공인력마다 복사해서 개별 카톡으로 보내주세요.</p>' + wait + '<p class="cnt">' + nDone + ' / ' + C.length + '명 복사함</p><div class="grid">' + cards + '</div>';
+    }
+    if (R.length) h += '<div class="logw"><h3>이미 알려 드린 아이</h3><p class="how">' + (P.cycle ? '지난 2달 안에 알려 드려서 이번엔 안 보내요.' : nextL) + '</p><div class="log">' +
+      R.map(function (r) { return '<div class="lr rg"><span class="who">' + esc(r.name) + '</span><b>' + esc(r.kids.join(', ')) + '</b></div>'; }).join('') + '</div></div>';
+    vb.innerHTML = h + '</section>';
+  }
+
+  // ── 1일: 못 받은 아이 — 안내 글은 07이 만든다(_maMissedMsg_). 복사 표시 키 = 선생님 + 아이들(아이가 늘면 다시 안 누른 카드) ──
+  //  + 행복 판이면 「|h」(같은 아이들 카드가 기본 판 ↔ 행복 판으로 바뀌면 다시 할 카드 — 10-31 리뷰. 기본 판 키는 옛 판 그대로)
+  //  + 다른 판이면 「|판 표시」(10-31 — 같은 아이들 카드가 기본 판 ↔ 다른 판으로 바뀌면 다시 할 카드)
+  // 16일 뒤 「N월 못 받은 아이」 카드 = 그 달 표시를 앞에(이 화면 표시 칸은 다음 달분 키라, 다음 달 1일 카드와 같은 키가 되지 않게 — 11-29 재리뷰 M1)
+  function mPre() { var X = D && D.missed; return X && X.ym && X.ym !== D.ym ? X.ym + '#' : ''; }
+  function mKey(c) { var pre = mPre(); return pre + c.name + '|' + c.kids.map(function (k) { return k.n; }).join(',') + (c.h ? '|h' : '') + (c.v ? '|' + c.v : ''); }
+  // 현아쌤만 보는 까닭 한 줄(복사되는 글엔 안 들어감 — 유성 11-04 현아쌤 메모 「모두 전화번호가 다르다는 게 이상해서」 → 다른 판이라 뺀 걸 화면이 말 안 해 줬다).
+  //  다른 판 카드 = 그 판을 이번 달 다른 계획안 알림톡(틀 C)으로 못 보냈을 때만 「다른 계획안이라」(c.cv 없음) / 틀 C로 보낸 판(c.cv)의 카드와 기본 카드 =
+  //  남은 아이의 까닭(nd = 알림톡이 보호자님께 안 감, late = 번호 있는데 기록 없음 = 1일 발송 뒤에 명단에 들어옴). reg, num은 복사 글이 이미 까닭을 말한다
+  function mWhy(c) {
+    var t, of = function (f) { return c.kids.filter(f).map(function (k) { return k.n; }); };
+    if (c.v && !c.cv && !c.kids.some(function (k) { return k.r === 'fix' || k.r === 'cont'; })) t = (String(c.v).indexOf('t:') === 0 ? tname(c.name) + ' 선생님 아이는' : '이 아이는') + ' 이번 달 다른 계획안이라, 센터 알림톡 대신 이 카드로 보내요.';
+    else {
+      var vOnly = c.v && !c.cv, cf = function (k) { return k.r === 'cont' || k.r === 'fix'; };   // 다른 판 카드에 계약 끝 아이가 섞임 = 나머지 아이는 「다른 계획안이라」(4차 리뷰 1)
+      var nd = of(function (k) { return k.nd && !(vOnly && !cf(k)); }), late = of(function (k) { return k.r === 'late' && !k.nd && !vOnly; }), L = [];
+      var cont = of(function (k) { return k.r === 'cont'; }), fix = of(function (k) { return k.r === 'fix'; });
+      if (cont.length) L.push(cont.join(', ') + ' 아이는 계약이 끝나고 이어서 수업을 시작해서, 첫 결제를 보고 이 카드로 보내요.');
+      if (fix.length) L.push(fix.join(', ') + ' 아이는 미리 누른 결제 센터와 첫 결제 센터가 달라서, 맞는 계좌의 계획안으로 다시 보내요.');
+      var vk2 = vOnly ? of(function (k) { return !cf(k); }) : [];
+      if (vk2.length) L.push(vk2.join(', ') + ' 아이는 이번 달 다른 계획안이라, 센터 알림톡 대신 이 카드로 보내요.');
+      if (nd.length) L.push(nd.join(', ') + ' 아이는 센터 알림톡이 보호자님께 가지 않아서, 이 카드로 보내요.');
+      if (late.length) L.push(late.join(', ') + ' 아이는 1일 센터 발송 뒤에 명단에 들어와서, 이 카드로 보내요.');
+      t = L.join(' ');
+    }
+    return t ? '<p class="look nt">' + esc(t) + '</p>' : '';
+  }
+  // 아이 단위 복사 표시(SENT.c) — 카드를 다 복사하면 그 카드 아이마다 「이 선생님이 이 판으로 받음」을 적는다. 다음 화면에서 카드가 다시 나뉘거나 합쳐져
+  //  키가 바뀌어도(계약 끝 아이가 기록으로 빠짐, 같은 이름 꼬리 빠짐, 행복 카드와 합쳐짐) 아이가 다 적혀 있으면 보낸 카드(11-29 3차 리뷰 1~3).
+  //  판이 다르면(다른 판 v, 아청 아이의 행복 판 h) 다시 할 카드 — 오감 아이는 행복 판 그림도 같은 글이라 h는 안 봄(행복 카드에 오감 형제가 같이 든다).
+  //  아이가 늘면 새 아이는 표시가 없어 다시 할 카드(옛 규칙 그대로).
+  function cKey(c, k) { return mPre() + c.name + '|' + String(k.n).replace(/\(\d\d\.\d\d\.\d\d\)$/, '') + '|' + (k.b6 || ''); }
+  function carry(c, on) { var C = SENT.c || (SENT.c = {}); c.kids.forEach(function (k) { if (on) C[cKey(c, k)] = { h: c.h ? 1 : 0, v: c.v || '', r: k.r || '' }; else delete C[cKey(c, k)]; }); }
+  function carried(c) {
+    var C = SENT.c || {};
+    return c.kids.length > 0 && c.kids.every(function (k) { var e = C[cKey(c, k)]; return !!e && e.v === (c.v || '') && (k.g === 'o' || e.h === (c.h ? 1 : 0)) && !((k.r === 'num' || k.r === 'reg') && e.r !== k.r); });   // 연락처가 맞지 않음, 등록 전으로 바뀐 아이 = 글이 달라 다시(4차 리뷰 4, 5차 리뷰 6)
+  }
+  function mSent(c) { var s = SENT.m[mKey(c)], r = [0, 1, 2].map(function (i) { return !!(s && s[i]); }); return r.every(Boolean) || !carried(c) ? r : [true, true, true]; }
+  function renderMissed() {
+    var X = D.missed, M = X.month || D.month, h = '<section class="sec"><h2>' + M + '월 월 계획안 못 받은 아이</h2>';
+    var top = X.ingest ? '<div class="look w band"><span>결제내역을 넣는 중이에요. 몇 분 뒤 다시 열면 카드가 더 나올 수 있어요.</span><button class="more" data-a="retry">다시 불러오기</button></div>' : '', log = sentLogHTML(X);
+    var vb = document.getElementById('vbody');
+    if (X.sending) { vb.innerHTML = top + h + '<div class="grid"><div class="emptyc">센터 발송이 아직 끝나지 않았어요. 잠시 뒤 다시 열어 주세요.</div></div></section>'; return; }
+    var varLine = X.varN && !(X.vcards && X.vcards.length) ? '<p class="look w badn">다른 판 월 계획안을 받는 아이 ' + X.varN + '명은 여기 안 나와요.</p>' : '';   // vcards가 오면 그 아이들은 카드로 나온다(10-31)
+    var C = X.cards || [];
+    if (!C.length) { vb.innerHTML = top + h + varLine + '<div class="grid"><div class="emptyc">' + (X.ingest ? '아직 나온 카드가 없어요.' : M + '월은 모두 받았어요.') + '</div></div>' + log + '</section>'; return; }
+    var kidsN = C.reduce(function (a, c) { return a + c.kids.length; }, 0);
+    var cards = C.map(function (c, ci) {
+      var s = mSent(c), all = s.every(Boolean), open = !!MORE[mKey(c)];
+      var btn = function (i, off) { return '<button class="cb' + (s[i] ? ' done' : '') + '" data-a="mcopy" data-i="' + i + '"' + (off ? ' disabled' : '') + '>' + (s[i] ? ICON.check + '복사됨' : ICON.copy + '복사') + '</button>'; };
+      var mp = mPoster(c), ps = mp.src, psId = mp.id, psErr = mp.err, fwd = mFwd(c);   // h = 행복마음 판 그림, v = 다른 판(그 판 그림, 글 — 10-31)
+      var pw = c.h ? '행복마음 포스터' : '포스터';   // 행복 카드는 그림 이름부터 다르게(옆 카드 기본 그림과 같은 것으로 보지 않게)
+      var pst = ps ? '<img class="pimg" src="' + esc(ps) + '" alt="' + M + '월 ' + pw + '">'
+        : !psId ? '<div class="bub">포스터는 대표님이 올리면 여기 나와요</div>'
+        : psErr ? '<div class="col"><div class="bub">' + pw + '를 불러오지 못했어요</div><button class="more" data-a="pretry">다시 불러오기</button></div>'
+        : '<div class="bub">' + pw + '를 불러오고 있어요</div>';
+      return '<div class="tc' + (all ? ' sent' : '') + '" data-ci="' + ci + '"><div class="th"><b>' + esc(tname(c.name)) + ' 선생님</b><span class="kn">' + c.kids.map(function (k) { return esc(k.n); }).join(', ') + '</span>' +
+        (all ? '<button class="undo" data-a="mundo">되돌리기</button>' : '') + '</div>' + mWhy(c) + '<div class="chat">' +
+        '<div class="msg' + (s[0] ? ' done' : '') + '">' + btn(0) + '<div class="bub">' + esc(c.text) + '</div></div>' +
+        '<div class="msg' + (s[1] ? ' done' : '') + '">' + btn(1, !ps) + pst + '</div>' +
+        '<div class="msg' + (s[2] ? ' done' : '') + '">' + btn(2, !fwd) + '<div class="col"><div class="bub long' + (open ? ' open' : '') + '" data-a="mmore">' + esc(fwd || '안내문은 대표님이 올리면 여기 나와요') + '</div>' +
+          (fwd ? '<button class="more" data-a="mmore">' + (open ? '접기' : '전체 보기') + '</button>' : '') + '</div></div>' +
+        '</div></div>';
+    }).join('');
+    // 복사 수 = 제공인력 수(행복 판으로 한 분이 카드 두 장일 수 있다 — 두 장 다 복사해야 1명)
+    var byName = {};
+    C.forEach(function (c) { (byName[c.name] = byName[c.name] || []).push(c); });
+    var tNames = Object.keys(byName), nDone = tNames.filter(function (t) { return byName[t].every(function (c) { return mSent(c).every(Boolean); }); }).length;
+    vb.innerHTML = top + h + '<p class="how">제공인력마다 위에서부터 차례로 <b>복사</b>해서 개별 카톡으로 보내주세요.</p>' + varLine +
+      '<p class="sum">못 받은 아이 ' + kidsN + '명</p><p class="cnt">' + nDone + ' / ' + tNames.length + '명 복사함</p><div class="grid">' + cards + '</div>' + log + '</section>';
+  }
+
+  function renderList() {
+    var M = D.month, n = D.notice || {};
+    var item = function (i) {      // 0 = 포스터, 1 = 안내문, 2 = 공지 글(SENT.notice 칸 번호는 옛 판 그대로 — 저장된 복사 표시 유지)
+      var d = SENT.notice[i], it = i === 0 ? { img: true } : { text: i === 1 ? n.text : n.pair };
+      var has = it.img ? !!n.poster : !!it.text;
+      // 포스터 = 저장(10-27 유성 실측: 카톡 PC 예약 메시지 창은 Ctrl+V를 안 받고 사진 버튼만 받는다 — 사진 한 장 + 글 한 예약은 됨)
+      var btn = '<button class="cb' + (d ? ' done' : '') + '" data-a="rsvCopy" data-i="' + i + '"' + (has ? '' : ' disabled') + '>' +
+        (it.img ? (d ? ICON.check + '저장됨' : ICON.save + '저장') : (d ? ICON.check + '복사됨' : ICON.copy + '복사')) + '</button>';
+      var body = it.img
+        ? (n.poster ? '<img src="' + esc(n.poster) + '" alt="' + M + '월 포스터"><span class="sp"></span>' : '<span class="ph"></span><div class="tx none">' + (!n.posterId ? '포스터는 대표님이 올리면 여기 나와요' : n.posterErr ? '포스터를 불러오지 못했어요 <button class="more" data-a="pretry">다시 불러오기</button>' : '포스터를 불러오고 있어요') + '</div>')
+        : (it.text ? '<div class="tx" data-a="rsvMore">' + esc(it.text) + '</div>' : '<div class="tx none">안내문은 대표님이 올리면 여기 나와요</div>');
+      return '<div class="ri' + (d ? ' done' : '') + '">' + body + btn + '</div>';
+    };
+    // 업무 메모 3판(유성 10-12): 예약 메시지 두 개 — 1 포스터와 안내문을 한 메시지로 / 2 공지 글은 다음 메시지로
+    // 되돌리기(유성 11-25 「2 … 복사 버튼을 잘못 눌러서 다시 … 복사 버튼으로 돌아오지 않아」) = 묶음마다, 그 묶음 표시만 지움(선생님 카드 되돌리기와 같은 모양)
+    var undo = function (g, idx) { return idx.some(function (k) { return SENT.notice[k]; }) ? '<button class="undo" data-a="rsvUndo" data-g="' + g + '">되돌리기</button>' : ''; };
+    var rsv = '<div class="rsv">' +
+      '<div><p class="rgh"><span class="no">1</span>포스터와 안내문을 한 메시지로' + undo(1, [0, 1]) + '</p><p class="how">예약 메시지에는 붙여넣기가 안 돼서, 포스터는 저장한 뒤 사진 버튼으로 넣어주세요.</p><div class="rsv-items">' + item(0) + item(1) + '</div></div>' +
+      '<div><p class="rgh"><span class="no">2</span>공지 글은 다음 메시지로' + undo(2, [2]) + '</p><div class="rsv-items">' + item(2) + '</div></div></div>';
+    var cards = D.teachers.map(function (t, ti) {
+      var s = tSent(t), all = s.every(Boolean);
+      return '<div class="tc' + (all ? ' sent' : '') + '" data-ti="' + ti + '"><div class="th"><b>' + esc(tname(t.name)) + ' 선생님</b>' +
+        (all ? '<button class="undo" data-a="undo">되돌리기</button>' : '') + '</div><div class="chat">' +
+        t.msgs.map(function (text, i) {
+          return '<div class="msg' + (s[i] ? ' done' : '') + '"><button class="cb' + (s[i] ? ' done' : '') + '" data-a="copy" data-i="' + i + '">' + (s[i] ? ICON.check + '복사됨' : ICON.copy + '복사') + '</button><div class="bub">' + esc(text) + '</div></div>';
+        }).join('') + '</div></div>';
+    }).join('');
+    var nDone = D.teachers.filter(function (t) { return tSent(t).every(Boolean); }).length;
+    document.getElementById('vbody').innerHTML =
+      '<section class="sec"><h2>' + ICON.clock + '공지방 예약</h2><p class="how">' + esc(n.when || '') + '에 올라가게 예약 메시지 두 개로 걸어 주세요.</p>' + rsv + '</section>' +
+      '<section class="sec"><h2>' + M + '월 월 계획안 발송 명단</h2><p class="how">제공인력마다 위에서부터 차례로 <b>복사</b>해서 개별 카톡으로 보내주세요.</p>' +
+      (D.bad || []).map(function (m) { return '<p class="look w badn">' + esc(m) + '</p>'; }).join('') +   // 07 _maBadNameMsg_ — 이름 칸에 글자 없는 줄(10-23)
+      '<p class="cnt">' + nDone + ' / ' + D.teachers.length + '명 복사함</p><div class="grid">' + cards + '</div>' +
+      '<p class="later">제공인력분이 누락된 아이나 그만둔 아이를 알려 주시면 → <button data-a="view" data-v="ans">누락된 아이, 그만둔 아이</button> 화면에서 처리해요.</p></section>';
+  }
+
+  // ── 누락된 아이, 그만둔 아이 ──
+  function st(name) { return S[name] || (S[name] = { open: null, chips: [], inp: '', pick: null, busy: null, openedAt: 0, err: '' }); }
+  function teacher(name) { return D.teachers.filter(function (t) { return t.name === name; })[0]; }
+  function answersOf(name) { return D.answers.filter(function (a) { return a.t === name; }); }
+  function quitSet(name) { var s = {}; answersOf(name).forEach(function (a) { if (a.kind !== '누락') s[norm(a.n)] = a.kind; }); return s; }
+
+  function renderAns() {
+    var M = D.month;
+    var pick = D.teachers.map(function (t) {
+      return '<button class="pk' + (sel === t.name ? ' on' : '') + '" data-a="pick" data-t="' + esc(t.name) + '">' + esc(tname(t.name)) +
+        (answersOf(t.name).length ? '<span class="dot" aria-label="처리한 것 있음"></span>' : '') + '</button>';
+    }).join('');
+    var t = sel != null ? teacher(sel) : null;
+    document.getElementById('vbody').innerHTML = '<div class="ans"><h2>누락된 아이, 그만둔 아이</h2>' +
+      '<p class="how">' + M + '월 1일 월 계획안 자동발송 명단에 누락되거나, 그만둔 아이가 있다면 해당 제공인력 이름을 골라 처리해 주세요.</p>' +   // 유성 10-12 문장(「익월」 = 보낼 달)
+      '<div class="pick">' + pick + '</div><div id="sel">' + (t ? cardHTML(t) : '') + '</div>' + regHTML() + '<div class="logw">' + logHTML() + '</div></div>';
+  }
+
+  function cardHTML(t) {
+    var s = st(t.name), q = quitSet(t.name);
+    var h = '<div class="atc" data-t="' + esc(t.name) + '"><div class="th"><b>' + esc(tname(t.name)) + ' 선생님</b></div>';
+    var names = uniqNames(t.kids.concat(t.np));
+    h += '<div class="kids">' + D.month + '월 월 계획안 발송 명단 ' + names.map(function (n) { return '<span class="k' + (q[norm(n)] ? ' q' : '') + '">' + esc(n) + '</span>'; }).join('') + '</div>';
+    h += statusHTML(t);
+    if (s.note && !s.open) h += '<p class="look w nt">' + esc(s.note) + '</p>';
+    if (s.open === 'miss') h += missHTML(t);
+    else if (s.open === 'quit') h += quitHTML(t);
+    else h += '<div class="ex"><div class="exh"><span>제공인력분이 알려 주신 것</span><span class="info" tabindex="0" role="note" aria-label="중도포기 설명" data-tip="중도포기를 누르면 서류철 시트에 중도포기가 적히고, 지도 배정과 월 스케줄에서도 빠져요.">i</span></div>' +
+      '<button class="tab g" data-a="openMiss"><span>누락된 아이가 있다면</span><span class="go">이름 넣기' + ICON.chev + '</span></button>' +
+      '<button class="tab r" data-a="openQuit"><span>그만둔 아이가 있다면</span><span class="go">중도포기' + ICON.chev + '</span></button></div>';
+    return h + '</div>';
+  }
+  function uniqNames(arr) { var s = {}, o = []; arr.forEach(function (k) { if (!s[k.n]) { s[k.n] = 1; o.push(k.n); } }); return o; }
+  function soonOf(arr, n) { return arr.filter(function (x) { return x.n === n && x.soon; })[0] || null; }   // {soon: '11월 종결', past} 또는 null
+
+  function statusHTML(t) {
+    var mine = answersOf(t.name), pendN = {};
+    mine.forEach(function (a) { if (a.kind === '누락') pendN[norm(a.n)] = 1; });
+    var np = uniqNames(t.np).filter(function (n) { return !pendN[norm(n)]; });
+    if (!mine.length && !np.length) return '';
+    var h = '<div class="sts">';
+    np.forEach(function (n) {
+      var soon = soonOf(t.np, n);   // 곧 끝나는 아이(07 _maRoster_, 유성 10-24) = 등록 링크 글에서 빠짐. 번호는 대표님이 / past = 종료 칸이 이미 지남
+      h += soon ? '<div class="sl"><span class="bd b-wait">' + esc(soon.soon) + '</span><b>' + esc(n) + '</b><span class="sm">' + (soon.past ? '종료 칸이 지났어요' : '번호는 대표님이 따로 받아요') + '</span></div>'
+                : '<div class="sl"><span class="bd b-wait">등록 기다림</span><b>' + esc(n) + '</b><span class="sm">아직 등록되지 않았어요</span></div>';
+    });
+    mine.forEach(function (a) {
+      if (a.kind === '누락') {
+        // 상태(07 _maScreenCore_ nameSt, 11-26 유성 a2): 2 = 명단에 있음 / 1 = 06에 줄은 있는데 결제 전(처음 수업 아이 포함) / 4 = 안 보내는 까닭(종결 등)
+        if (a.st === 2) h += '<div class="sl"><span class="bd b-ok">1일에 발송돼요</span><b>' + esc(a.n) + '</b></div>';
+        else if (a.st === 1) h += '<div class="sl"><span class="bd b-act">결제 기다림</span><b>' + esc(a.n) + '</b><span class="sm">결제내역이 없어요. 결제내역이 생기면 1일에 발송돼요</span></div>';
+        else if (a.st === 4) h += '<div class="sl"><span class="bd b-wait">안 보내요</span><b>' + esc(a.n) + '</b></div>';
+        else h += '<div class="sl"><span class="bd b-wait">등록 기다림</span><b>' + esc(a.n) + '</b><button class="rm" data-a="unmiss" data-n="' + esc(a.n) + '">잘못 적었으면 빼기</button></div>';
+      } else {
+        h += '<div class="sl"><span class="bd b-quit">' + esc(a.kind) + '</span><b>' + esc(a.n) + '</b><span class="sm">서류철 시트에 적었어요</span></div>';
+      }
+    });
+    return h + '</div>';
+  }
+
+  // 이름 대조 — 명단(이 선생님 / 다른 선생님) → 안 보내는 아이 → 신청만 들어온 아이 → 이름 끝이 같은 아이
+  function lookup_old(n, tn) {
+    var nn = norm(n), i, t;
+    var has = function (arr) { return arr.some(function (k) { return norm(k.n) === nn; }); };
+    var me = teacher(tn);                              // 이 선생님 명단 먼저 — 같은 이름 다른 아이가 다른 선생님께 있을 수 있다(이나율)
+    if (me && has(me.kids)) return { k: 'self' };
+    var soonN = function (arr) { var k = arr.filter(function (x) { return norm(x.n) === nn && x.soon; })[0]; return k ? (k.past ? k.soon + '인데 종료 칸이 지났어요.' : k.soon + '이라 번호는 대표님이 따로 받아요.') : ''; };
+    if (me && has(me.np)) return { k: 'selfnp', soon: soonN(me.np) };
+    for (i = 0; i < D.teachers.length; i++) {
+      t = D.teachers[i];
+      if (t.name === tn) continue;
+      if (has(t.kids)) return { k: 'other', who: t.name };
+      if (has(t.np)) return { k: 'othernp', who: t.name, soon: soonN(t.np) };
+    }
+    var ex = D.excluded.filter(function (x) { return norm(x.n) === nn; })[0];
+    if (ex) return { k: 'ex', why: ex.why };
+    var w = D.wait06.filter(function (x) { return norm(x.n) === nn; })[0];
+    if (w) return { k: 'wait', at: w.at };
+    var sim = [];
+    if (nn.length >= 2) {
+      D.teachers.forEach(function (t2) { uniqNames(t2.kids.concat(t2.np)).forEach(function (k) { if (norm(k) !== nn && norm(k).slice(-nn.length) === nn) sim.push({ k: k, who: t2.name }); }); });
+      D.wait06.forEach(function (x) { if (norm(x.n) !== nn && norm(x.n).slice(-nn.length) === nn) sim.push({ k: x.n, who: '' }); });
+    }
+    return { k: 'new', sim: sim.slice(0, 4) };
+  }
+  function lookNote_old(n, L, t) {
+    var b = '<b>' + esc(jo(n, '은는')) + '</b> ';
+    if (L.k === 'self') return [b + '이미 해당 제공인력 명단에 있어요.', ''];
+    if (L.k === 'selfnp') return [b + '해당 제공인력 명단에 있고, ' + (L.soon ? esc(L.soon) : '아직 등록되지 않았어요.'), ''];
+    if (L.k === 'other') return [b + esc(tname(L.who)) + ' 선생님 명단에 있어요. 1일에 발송돼요. 담당이 바뀌었으면 지도에서 고쳐 주세요.', ''];
+    if (L.k === 'othernp') return [b + esc(tname(L.who)) + ' 선생님 명단에 있고, ' + (L.soon ? esc(L.soon) : '아직 등록되지 않았어요.'), ''];
+    if (L.k === 'ex') return [b + '이번 달에 안 보내는 아이예요. ' + esc(L.why) + '.', 'w'];
+    // 'wait'(06에 줄은 있는데 결제 전) = 안내 글 없음(11-26 유성 a2 「이 말은 굳이 안 써도」) — 「적어 두기」 뒤 상태 칸 「결제 기다림」이 말한다
+    if (L.sim && L.sim.length) return ['혹시 ' + L.sim.map(function (o) { return '<b>' + esc(o.k) + '</b>' + (o.who ? ' (' + esc(o.who) + ' 선생님 명단)' : ' (신청만 들어옴)'); }).join(', ') + '? 같은 아이면 빼 주세요.', 'w'];
+    return null;
+  }
+
+  function missHTML(t) {
+    var s = st(t.name);
+    var items = s.chips.map(function (n) { return { n: n, L: lookup(n, t.name) }; });
+    var news = items.filter(function (o) { return o.L.k === 'new'; }), waits = items.filter(function (o) { return o.L.k === 'wait'; });
+    var h = '<div class="pn"><button class="x" data-a="close" aria-label="닫기">' + ICON.x + '</button><h4>누락된 아이</h4>';
+    h += '<div class="chips">' + items.map(function (o, i) {
+      return '<span class="chip2' + (o.L.k === 'new' ? '' : ' known') + '">' + esc(o.n) + '<button data-a="rmChip" data-i="' + i + '" aria-label="' + esc(o.n) + ' 빼기">' + ICON.xs + '</button></span>';
+    }).join('') + '<input id="chipIn" data-in="chip" placeholder="누락된 아이 이름을 넣어주세요" aria-label="누락된 아이 이름" value="' + esc(s.inp) + '" autocomplete="off"><button class="add" data-a="addChip">Enter</button></div>';
+    items.forEach(function (o) { var m = lookNote(o.n, o.L, t); if (m) h += '<p class="look ' + m[1] + '">' + m[0] + '</p>'; });
+    if (s.err) h += '<p class="look e">' + esc(s.err) + '</p>';
+    if (news.length) h += '<div class="chat"><div class="msg"><button class="cb" data-a="copyMiss"' + (s.busy ? ' disabled' : '') + '>' + ICON.copy + '복사</button><div class="bub">' + esc(D.missText) + '</div></div></div>';
+    else if (waits.length) h += '<div class="pact"><button class="weak" data-a="saveWait"' + (s.busy ? ' disabled' : '') + '>' + (s.busy ? '적고 있어요<span class="dots"><i></i><i></i><i></i></span>' : '적어 두기') + '</button></div>';
+    return h + '</div>';
+  }
+
+  function quitHTML(t) {
+    var s = st(t.name), q = quitSet(t.name);
+    var arming = Date.now() - s.openedAt < 450;
+    var all = t.kids.concat(t.np).filter(function (k) { return !q[norm(k.n)]; });
+    var dup = {}; all.forEach(function (k) { dup[k.n] = (dup[k.n] || 0) + 1; });
+    var h = '<div class="pn' + (arming ? ' arming' : '') + '"><button class="x" data-a="close" aria-label="닫기">' + ICON.x + '</button><h4>그만둔 아이</h4>';
+    // 신청폼(06)에 배정 줄이 있는 아이 = 06이 서류철까지 같이 적는다(지도 행정 열쇠 필요) / 없는 아이 = 07이 서류철에 바로 적는다(열쇠 불필요)
+    if (!hasAdmin && all.some(function (k) { return k.t06; })) h += '<p class="look e">이 컴퓨터에서는 지도 화면에 행정으로 들어간 적이 없어 흐린 아이는 여기서 못 적어요. 지도 화면에 한 번 들어간 뒤 이 화면을 다시 열어 주세요.</p>';
+    h += '<p class="lbl">누가 그만뒀나요?</p><div class="rads" role="radiogroup">';
+    var lab0 = function (k) { return esc(k.n) + (dup[k.n] > 1 ? ' (' + esc(k.svc) + ')' : ''); };
+    all.forEach(function (k, i) {
+      if (!k.t06 || hasAdmin) h += '<button class="rad' + (s.pick === i ? ' on' : '') + '" role="radio" aria-checked="' + (s.pick === i) + '" data-a="sel" data-i="' + i + '"><span class="dt"></span>' + lab0(k) + '</button>';
+      else h += '<div class="rad off"><span class="dt"></span>' + lab0(k) + '</div>';
+    });
+    h += '</div><p class="hint">이번 달만 쉬는 아이는 고르지 마세요. 쉬는 달에도 받아요.</p>';
+    if (s.err) h += '<p class="look e">' + esc(s.err) + '</p>';
+    var k = s.pick != null ? all[s.pick] : null, nm = k ? esc(k.n) + ' ' : '', dis = (!k || s.busy) ? ' disabled' : '';
+    var lab = function (kind) { return s.busy === kind ? '적고 있어요<span class="dots"><i></i><i></i><i></i></span>' : nm + kind; };
+    h += '<div class="pact"><button class="weak" data-a="term" data-kind="계약종료"' + dis + '>' + lab('계약종료') + '</button><button class="danger" data-a="term" data-kind="중도포기"' + dis + '>' + lab('중도포기') + '</button></div>';
+    s._all = all;
+    return h + '</div>';
+  }
+
+  // 등록 링크로 들어왔는데 누가 알려 준 아이인지 모르는 등록(07 _maRegsFree_) — 지도에서 담당을 골라 배정하면 1일에 받는다
+  function regHTML() {
+    var r = D.regs || [];
+    if (!r.length) return '';
+    var svcName = function (v) { return v === '아청' ? '아청심' : v; };   // 현아쌤 글 = 풀어 쓰지 않음(유성 11-27 밤)
+    return '<div class="logw"><h3>등록했지만 명단에 없는 아이</h3><p class="how">보호자님이 등록 링크로 아이 정보를 남겼는데, 어느 제공인력 아이인지 아직 몰라요. 지도에서 해당 제공인력께 배정해 주세요. 배정하면 1일에 받아요.</p><div class="log">' +
+      r.map(function (g) {
+        return '<div class="lr rg"><span class="who">' + esc(svcName(g.svc)) + '</span><b>' + esc(g.n) + '</b>' + (g.at ? '<span class="bd b-act">' + esc(g.at) + ' 등록</span>' : '') +
+          (g.note ? '<span class="rn">' + esc(g.note) + '</span>' : '') + '</div>';
+      }).join('') + '</div></div>';
+  }
+
+  function logHTML() {
+    var rows = D.answers.slice().sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+    if (!rows.length) return '';
+    return '<h3>이번 달 처리한 것</h3><div class="log">' + rows.map(function (a) {
+      var b = a.kind !== '누락' ? '<span class="bd b-quit">' + esc(a.kind) + '</span>'
+        : a.st === 2 ? '<span class="bd b-ok">1일에 발송돼요</span>' : a.st === 1 ? '<span class="bd b-act">결제 기다림</span>'
+        : a.st === 4 ? '<span class="bd b-wait">안 보내요</span>' : '<span class="bd b-wait">등록 기다림</span>';
+      return '<button class="lr" data-a="pick" data-t="' + esc(a.t) + '"><span class="who">' + esc(tname(a.t)) + '</span><b>' + esc(a.n) + '</b>' + b + '</button>';
+    }).join('') + '</div>';
+  }
+
+  // ── 복사 (진짜 클립보드) ──
+  function fbCopy(t) { var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok; }
+  function copyText(t) {
+    try { return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return fbCopy(t); }); } catch (e) { return Promise.resolve(fbCopy(t)); }
+  }
+  function savePoster(src) {   // 공지방 예약용 — 파일로 내려받기(예약 창은 붙여넣기를 안 받음)
+    if (!src) return Promise.resolve(false);
+    var a = document.createElement('a'); a.href = src; a.download = D.month + '월_계획안.png'; document.body.appendChild(a); a.click(); a.remove();
+    return Promise.resolve('file');
+  }
+  function copyImage(src, tag) {   // 그림 = PNG로(카톡 PC 붙여넣기는 PNG만 받는다). 막히면 파일로 내려받기(tag = 파일 이름 꼬리 — 행복마음 판은 「(행복)」, 10-31)
+    return new Promise(function (res) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+        c.toBlob(function (blob) {
+          try { navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { res(true); }, function () { dl(); }); } catch (e) { dl(); }
+        }, 'image/png');
+      };
+      img.onerror = function () { res(false); };
+      img.src = src;
+      function dl() { var a = document.createElement('a'); a.href = src; a.download = D.month + '월_계획안' + (tag || '') + '.png'; a.click(); res('file'); }
+    });
+  }
+  function toast(t, bad) {
+    var el = document.getElementById('toast'); document.getElementById('toastTx').textContent = t;
+    el.classList.toggle('bad', !!bad); el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(function () { el.classList.remove('on'); }, 2400);
+  }
+
+  // ── 07에 적기(한 번만 보냄) ──
+  function write07(body) { return post07(Object.assign({ ym: D.ym }, body)); }
+  function writeFailText(d) { return d && d.error === 'busy' ? '센터 발송이 돌고 있어요. 잠시 뒤 다시 눌러 주세요.' : '적지 못했어요. 다시 눌러 주세요.'; }
+
+  function recordMiss(t, names, after) {
+    var s = st(t.name);
+    s.busy = 'miss'; s.err = ''; render();
+    write07({ action: 'miss', teacher: t.name, names: names }).then(function (d) {
+      s.busy = null;
+      if (!d || !d.ok) { s.err = writeFailText(d); render(); return; }
+      names.forEach(function (n) {
+        if (D.answers.some(function (a) { return a.t === t.name && a.kind === '누락' && norm(a.n) === norm(n); })) return;
+        var L = lookup(n, t.name);
+        D.answers.push({ at: d.at || '', t: t.name, kind: '누락', n: n, st: L.k === 'wait' ? 1 : 0 });
+      });
+      s.open = null; s.chips = []; s.inp = '';
+      render();
+      if (after) toast(after);
+    }, function () { s.busy = null; s.err = '적지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; render(); });
+  }
+
+  // ── 그만둔 아이 = 06 terminate(한 번만). 행이 밀렸으면(stale) 명단을 다시 받아 같은 아이로 한 번 더 ──
+  function call06Terminate(k, kind) {
+    var tok = lsGet(ADMIN_TOKEN_KEY) || '';
+    var u = GAS06 + '?action=terminate&row=' + encodeURIComponent(k.t06.row) + '&kind=' + encodeURIComponent(kind) +
+      '&service=' + encodeURIComponent(k.t06.tab) + '&name=' + encodeURIComponent(k.t06.name) + '&t=' + encodeURIComponent(tok);
+    return fetch(u, { redirect: 'follow', cache: 'no-store' }).then(function (r) {
+      return r.text().then(function (txt) { try { return JSON.parse(txt); } catch (e) { return { unknown: true }; } });
+    }, function () { return { unknown: true }; });
+  }
+  function findKid(tn, k) {
+    var t = teacher(tn); if (!t) return null;
+    return t.kids.concat(t.np).filter(function (x) { return x.n === k.n && x.b6 === k.b6 && x.svc === k.svc; })[0] || null;
+  }
+  function terminate(t, k, kind, retried) {
+    var s = st(t.name);
+    s.busy = kind; s.err = ''; render();
+    call06Terminate(k, kind).then(function (r) {
+      if (r && r.success) return done();
+      if (r && r.error === 'Unauthorized') { hasAdmin = false; fail('지도 화면 행정 열쇠가 맞지 않아요. 지도 화면에 다시 들어간 뒤 이 화면을 새로 열어 주세요.'); return; }
+      if (r && r.stale && !retried) {   // 신청폼 줄이 밀렸다 → 새 명단에서 같은 아이를 찾아 한 번 더
+        return load(false, true).then(function () {
+          var k2 = findKid(t.name, k);
+          if (k2 && k2.t06) return terminate(teacher(t.name), k2, kind, true);
+          fail('신청폼 줄이 바뀌어서 이 아이를 다시 못 찾았어요. 지도 화면에서 처리해 주세요.');
+        });
+      }
+      if (r && r.unknown) {             // 응답을 못 읽었다 — 적혔는지 명단을 다시 받아 확인(두 번 보내지 않는다)
+        return load(false, true).then(function () {
+          var still = findKid(t.name, k);
+          if (!still) return done();
+          fail('적혔는지 확인하지 못했어요. 지도 화면에서 이 아이를 한 번 확인해 주세요.');
+        });
+      }
+      fail((r && r.error) || '적지 못했어요.');
+    });
+    function done() {
+      write07({ action: 'quit', teacher: t.name, name: k.n, kind: kind }).catch(function () {});   // 「처리한 것」 목록용(서류철은 이미 적힘)
+      D.answers.push({ at: new Date().toISOString().slice(0, 19).replace('T', ' '), t: t.name, kind: kind, n: k.n });
+      s.busy = null; s.pick = null; s.open = null; s.err = '';
+      render();
+      toast(jo(k.n, '을를') + ' ' + kind + '로 적었어요');
+    }
+    function fail(m) { s.busy = null; s.err = m; render(); }
+  }
+
+  // ── 그만둔 아이 = 07이 서류철에 바로(신청폼에 배정 줄이 없는 아이). 쓰기라 한 번만 보낸다 ──
+  function terminate07(t, k, kind) {
+    var s = st(t.name);
+    s.busy = kind; s.err = ''; render();
+    write07({ action: 'quit07', teacher: t.name, name: k.n, b6: k.b6, svc: k.svc, kind: kind }).then(function (d) {
+      s.busy = null;
+      if (!d || !d.ok) { s.err = d && d.error === 'msg' ? d.msg : writeFailText(d); render(); return; }
+      D.answers.push({ at: d.at || '', t: t.name, kind: kind, n: k.n });
+      s.pick = null; s.open = null; s.err = ''; s.note = d.warn || '';
+      render();
+      toast(jo(k.n, '을를') + ' ' + kind + '로 적었어요');
+    }, function () {
+      s.busy = null;   // 응답을 못 읽었다 — 적혔는지 명단을 다시 받아 「처리한 것」으로 확인(두 번 보내지 않는다)
+      load(false, true).then(function () {
+        var done = D.answers.some(function (a) { return a.t === t.name && a.kind === kind && norm(a.n) === norm(k.n); });
+        if (!done) { st(t.name).err = '적혔는지 확인하지 못했어요. 서류철 시트 종결 칸을 한 번 확인해 주세요.'; render(); }
+      });
+    });
+  }
+
+  // ── 누름 ──
+  function addChips(s) {
+    s.inp.split(/[,，\s]+/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (p) { if (s.chips.indexOf(p) < 0) s.chips.push(p); });
+    s.inp = ''; s.err = '';
+  }
+  function focusInput() { var el = document.getElementById('chipIn'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+    var a = b.dataset.a;
+    if (a === 'retry') { msg('불러오는 중이에요…'); load(true); return; }
+    if (!D) return;
+    if (recClick(a, b)) return;   // 아청심 선정 확인 탭(11-29)
+    if (a === 'view') { view = b.dataset.v; render(); window.scrollTo({ top: 0 }); return; }
+    if (a === 'pretry') {   // 포스터 다시 불러오기(기본, 행복, 다른 판 다 — 받은 그림은 안 다시 받음)
+      var nr = D.notice || {}; nr.posterErr = nr.posterHErr = false;
+      Object.keys(VPOST).forEach(function (k) { if (VPOST[k].err) delete VPOST[k]; });
+      var nmr = D.missed && D.missed.notice; if (nmr) nmr.posterErr = nmr.posterHErr = false;
+      render(); loadPoster(); loadPosterH(); loadPosterV(); loadPosterM(); return;
+    }
+    if (a === 'rsvMore') { b.classList.toggle('open'); return; }
+    if (a === 'rsvUndo') { (b.dataset.g === '1' ? [0, 1] : [2]).forEach(function (k) { SENT.notice[k] = false; }); saveSent(); render(); return; }
+    if (a === 'rsvCopy') {
+      var i = +b.dataset.i, n = D.notice || {};
+      var p = i === 0 ? savePoster(n.poster) : copyText(i === 1 ? n.text : n.pair);
+      p.then(function (ok) {
+        if (!ok) { toast('복사하지 못했어요', true); return; }
+        SENT.notice[i] = true; saveSent(); render();
+        toast(ok === 'file' ? '그림 파일을 내려받았어요' : '복사했어요');
+      });
+      return;
+    }
+    var mc = b.closest('[data-ci]');
+    if (mc && D.missed && D.missed.cards) {
+      var c = D.missed.cards[+mc.dataset.ci]; if (!c) return;
+      var mk = mKey(c), ms = SENT.m[mk] || (SENT.m[mk] = []), n2 = D.notice || {};
+      if (a === 'mcopy') {
+        var ci = +b.dataset.i;
+        var mpc = mPoster(c);
+        var pp = ci === 0 ? copyText(c.text) : ci === 1 ? copyImage(mpc.src, mpc.tag) : copyText(mFwd(c));
+        pp.then(function (ok) {
+          if (!ok) { toast('복사하지 못했어요', true); return; }
+          var was3 = mSent(c).every(Boolean);
+          var ms2 = SENT.m[mKey(c)] || (SENT.m[mKey(c)] = []); ms2[ci] = true; saveSent(); render();   // 그 사이 화면을 다시 받았으면 새 SENT에(4차 리뷰 6)
+          toast(ok === 'file' ? '그림 파일을 내려받았어요' : '복사했어요');
+          if (!was3 && mSent(c).every(Boolean)) { carry(c, true); saveSent(); cardMark(c, true); }   // 아이 표시는 07 기록 전에(응답만 실패해도 보낸 아이 — 3차 리뷰 3)
+        });
+      } else if (a === 'mundo') { SENT.m[mk] = []; carry(c, false); saveSent(); render(); cardMark(c, false); }
+      else if (a === 'mmore') { MORE[mk] = !MORE[mk]; render(); }   // 카드 키(한 선생님이 두 장일 수 있다 — 행복 판)
+      return;
+    }
+    var pc = b.closest('[data-pi]');
+    if (pc && D.photo && D.photo.cards) {
+      var pcard = D.photo.cards[+pc.dataset.pi]; if (!pcard) return;
+      if (a === 'pcopy') {
+        var pm = pcard.msgs[+b.dataset.i]; if (!pm || pm.busy) return;
+        copyText(pm.text).then(function (ok) {
+          if (!ok) { toast('복사하지 못했어요', true); return; }
+          toast('복사했어요');
+          if (pm.done) return;                     // 다시 복사만(기록은 이미 있다)
+          pm.done = true; pm.busy = true; render();  // 바로 흐리게 — 07에 적는 건 뒤에서(같은 달, 선생님, 아이는 한 줄이라 다시 눌러도 된다)
+          var undoMark = function (m) { pm.done = false; pm.busy = false; render(); toast(m, true); };
+          write07({ action: 'photo_sent', teacher: pcard.name, kind: pm.kind, kids: pm.kids }).then(function (d) {
+            if (!d || !d.ok) return undoMark(d && d.error === 'busy' ? '센터 발송이 돌고 있어요. 잠시 뒤 다시 눌러 주세요.' : '복사는 했는데 기록을 못 남겼어요. 한 번 더 눌러 주세요.');
+            pm.busy = false; render();
+          }, function () { undoMark('복사는 했는데 기록을 못 남겼어요. 한 번 더 눌러 주세요.'); });
+        });
+      } else if (a === 'pundo') {
+        var pms = pcard.msgs.filter(function (m) { return m.done && !m.busy; }), pk = [];   // 적는 중인 글은 그대로(적기가 늦게 끝나면 기록과 어긋난다)
+        pms.forEach(function (m) { pk = pk.concat(m.kids); });
+        if (!pk.length) return;
+        write07({ action: 'photo_unsent', teacher: pcard.name, kids: pk }).then(function (d) {
+          if (!d || !d.ok) { toast(writeFailText(d), true); return; }
+          pms.forEach(function (m) { m.done = false; }); render();
+        }, function () { toast('되돌리지 못했어요. 다시 눌러 주세요.', true); });
+      }
+      return;
+    }
+    var tc = b.closest('[data-ti]');
+    if (tc) {
+      var t = D.teachers[+tc.dataset.ti], cur = SENT.t[t.name] || (SENT.t[t.name] = []);
+      if (a === 'copy') {
+        var mi = +b.dataset.i;
+        copyText(t.msgs[mi]).then(function (ok) {
+          if (!ok) { toast('복사하지 못했어요', true); return; }
+          var wasAny = cur.some(Boolean);
+          cur[mi] = true; saveSent(); render(); toast('복사했어요');
+          if (!wasAny) listMark(t.name, true);
+        });
+      } else if (a === 'undo') { SENT.t[t.name] = []; saveSent(); render(); listMark(t.name, false); }
+      return;
+    }
+    if (a === 'pick') { sel = b.dataset.t; view = 'ans'; render(); var el = document.getElementById('sel'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    var card = b.closest('[data-t]'); if (!card) return;
+    var tt = teacher(card.dataset.t); if (!tt) return;
+    var s = st(tt.name);
+    if (a === 'openMiss') { s.open = 'miss'; s.err = ''; s.note = ''; render(); focusInput(); }
+    else if (a === 'openQuit') { s.open = 'quit'; s.pick = null; s.err = ''; s.note = ''; s.openedAt = Date.now(); render(); setTimeout(function () { if (s.open === 'quit') render(); }, 460); }
+    else if (a === 'close') { s.open = null; s.chips = []; s.inp = ''; s.pick = null; s.err = ''; render(); }
+    else if (a === 'addChip') { addChips(s); render(); focusInput(); }
+    else if (a === 'rmChip') { s.chips.splice(+b.dataset.i, 1); render(); focusInput(); }
+    else if (a === 'copyMiss' || a === 'saveWait') {
+      var rec = s.chips.filter(function (n) { var k = lookup(n, tt.name).k; return k === 'new' || k === 'wait'; });
+      if (a === 'copyMiss') copyText(D.missText).then(function (ok) { if (!ok) toast('복사하지 못했어요', true); });
+      recordMiss(tt, rec, a === 'saveWait' ? '적어 뒀어요. 지도에서 배정해 주세요' : '복사했어요');
+    }
+    else if (a === 'unmiss') {
+      var nm = b.dataset.n;
+      write07({ action: 'unmiss', teacher: tt.name, name: nm }).then(function (d) {
+        if (!d || !d.ok) { toast(writeFailText(d), true); return; }
+        D.answers = D.answers.filter(function (x) { return !(x.t === tt.name && x.kind === '누락' && norm(x.n) === norm(nm)); });
+        render(); toast(jo(nm, '을를') + ' 뺐어요');
+      }, function () { toast('빼지 못했어요. 다시 눌러 주세요.', true); });
+    }
+    else if (a === 'sel') { if (Date.now() - s.openedAt < 450) return; s.pick = +b.dataset.i; render(); }
+    else if (a === 'term') {
+      if (Date.now() - s.openedAt < 450 || s.pick == null || s.busy) return;
+      var k = (s._all || [])[s.pick];
+      if (k && k.t06) terminate(tt, k, b.dataset.kind, false);
+      else if (k) terminate07(tt, k, b.dataset.kind);
+    }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.dataset && e.target.dataset.in === 'chip' && sel != null) st(sel).inp = e.target.value;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.dataset && e.target.dataset.in === 'chip' && sel != null) {
+      var s = st(sel);
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); s.inp = e.target.value; addChips(s); render(); focusInput(); }
+      else if (e.key === 'Backspace' && !e.target.value && s.chips.length) { s.chips.pop(); render(); focusInput(); }
+    }
+    if (e.key === 'Escape' && sel != null && S[sel] && S[sel].open && !S[sel].busy) { S[sel].open = null; S[sel].chips = []; render(); }
+  });
+
+  // ════════ 아청심 선정 확인 + 계약 끝 뒤 첫 결제 카드 (2026-11-29 — 07 월안내선정.js, 시안 = prototype/07_계약끝난뒤첫달_화면시안_프리뷰.html 14판) ════════
+  //  recs = 07이 다음 달분 화면(16일 ~ 1일 12시)에 주는 선정 확인할 아이 + 누른 것(s). 누를 때마다 07에 적고(서류철 시트 숨긴 탭) 07 답(s)으로 그린다.
+  //  주민등록번호 = recs에 없음. 「앞자리」, 「뒷자리」를 누를 때만 07 rrn으로 그 한 자리를 받아 바로 복사하고 버린다(화면, 저장소에 안 남김 — 클립보드가
+  //   막히면 30초만 메모리에 두고 「한 번 더 누르면 복사돼요」). 명단 글 복사 = 07 listcopy(다른 PC에서도 추가 글 길을 맞게 — 12판 고침 A).
+  //  화면에만 있는 것(다른 결제 인력 검색 열림 more, 검색 글 q, 치는 중 comp)은 기록에 안 싣는다(12판 F).
+  var REC_T = '아청심 선정 확인';   // 유성 11-29 확정
+  var IC_YES = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#3a8a5f"/><path d="M5.8 10.3l2.9 2.9 5.5-5.9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var IC_NO = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#f5a623"/><path d="M7 7l6 6M13 7l-6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  // 못 받은 아이 탭 그림, 안내문 = 16일 뒤엔 이번 달 것(missed.notice — 화면은 다음 달분)
+  function nM() { return (D.missed && D.missed.notice) || D.notice || {}; }
+  function ready(r) { return r.s.sel === 'yes' && !!r.s.prov && (r.s.ctr === 'm' || r.s.ctr === 'h'); }
+  function PROV() { return (D && D.provs) || []; }
+  function pk2(a, v, label, on, small, cls, ic) { return '<button class="pk sm' + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" data-a="' + a + '" data-v="' + esc(v) + '">' + (ic || '') + esc(label) + (small ? '<span class="ps">' + esc(small) + '</span>' : '') + '</button>'; }
+  // 다른 결제 인력 = 이름 검색. 한글 입력 중(ㄱ → 기 → 김)에도 좁혀 감: 덜 친 마지막 글자 = 자음만이면 그 초성, 받침 전이면 초성 + 모음, 입력 중 받침도 초성 + 모음
+  function hd(c) { var k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? { cho: Math.floor(k / 588), jung: Math.floor(k % 588 / 28), jong: k % 28 } : null; }
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function lastOk(n, q, composing) {
+    if (n === q) return true;
+    var a = hd(n); if (!a) return false;
+    var ci = CHO.indexOf(q); if (ci >= 0) return a.cho === ci;
+    var b = hd(q); if (!b || !(composing || b.jong === 0)) return false;
+    return a.cho === b.cho && a.jung === b.jung;
+  }
+  function nameHit(p, q, composing) {
+    var head = q.slice(0, -1), last = q.slice(-1);
+    for (var i = 0; i + q.length <= p.length; i++) if (p.substr(i, head.length) === head && lastOk(p.charAt(i + head.length), last, composing)) return true;
+    return false;
+  }
+  function rqHits(r) { var q = (r.s.q || '').replace(/\s/g, ''); return q ? PROV().filter(function (p) { return nameHit(p, q, !!r.s.comp); }) : []; }
+  function rqList(r) {
+    if (!(r.s.q || '').trim()) return '';
+    var H = rqHits(r);
+    return H.length ? H.map(function (p) { return '<button class="rdi' + (r.s.prov === p ? ' on' : '') + '" role="option" data-a="rprov" data-v="' + esc(p) + '">' + esc(p) + (p === r.lastPay ? '<span class="ps">(지난 결제)</span>' : '') + '</button>'; }).join('') : (r.s.comp ? '' : '<span class="none">찾는 이름이 없어요</span>');
+  }
+  function rqUpd(e, comp) {
+    var el = e.target; if (!el.dataset || el.dataset.in !== 'rq') return;
+    var rc = el.closest('[data-ri]'), r = rc && D && D.recs && D.recs[+rc.dataset.ri]; if (!r) return;
+    r.s.q = el.value; r.s.comp = comp; var box = document.getElementById('rres' + rc.dataset.ri); if (box) { box.innerHTML = rqList(r); box.scrollTop = 0; sfDD(box); }   // 결과만 다시 그림(칸에서 커서가 안 빠지게)
+  }
+  // 목록 그라디언트(docs/1 §4.13-6 A안) = 맨 위 = 아래만 / 중간 = 위아래 / 맨 끝 = 위만, 안 넘치면 둘 다 끔
+  function sfDD(list) {
+    var o = list.parentNode, over = list.scrollHeight > list.clientHeight + 1;
+    o.classList.toggle('sf-t', over && list.scrollTop > 1);
+    o.classList.toggle('sf-b', over && list.scrollTop + list.clientHeight < list.scrollHeight - 1);
+  }
+  function sfAll() { [].forEach.call(document.querySelectorAll('.rddl'), sfDD); }
+  document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rddl')) sfDD(e.target); }, true);
+  document.addEventListener('input', function (e) { rqUpd(e, !!e.isComposing); });
+  document.addEventListener('compositionend', function (e) { rqUpd(e, false); });
+  document.addEventListener('keydown', function (e) {
+    var el = e.target; if (!el.dataset || el.dataset.in !== 'rq' || e.isComposing) return;
+    var rc = el.closest('[data-ri]'), r = rc && D && D.recs && D.recs[+rc.dataset.ri]; if (!r) return;
+    if (e.key === 'Enter') { e.preventDefault(); r.s.q = el.value; var H = rqHits(r); if (H.length === 1) { var b = rc.querySelector('#rres' + rc.dataset.ri + ' [data-a="rprov"]'); if (b) b.click(); } }
+    else if (e.key === 'Escape') { r.s.more = false; r.s.q = ''; render(); }
+  });
+  // 이 선생님 명단 글을 이미 복사했나 = 07 기록(D.lat — 다른 PC 포함) 또는 이 브라우저 표시. 둘 중 하나면 「이미 보냄」(빠뜨리지 않게)
+  function tCopied(n) { if (D.lat && D.lat.indexOf(n) >= 0) return true; var s = SENT && SENT.t && SENT.t[n]; return !!(s && s.some(Boolean)); }
+  function rDone(r) {
+    var s = r.s;
+    if (s.sel === 'not' || (s.sel === 'yes' && s.ctr === 'x')) return true;
+    if (!ready(r)) return false;
+    return !s.late || !!s.add;
+  }
+  function rShow() { return (D.recs || []).filter(function (r) { return !D.locked || (ready(r) && r.s.late); }); }   // 1일 12시 뒤 = 추가 글 아이만(다 복사하면 탭이 없어짐)
+  function rLeft() { return rShow().filter(function (r) { return !rDone(r); }).length; }
+  function recCard(r, ri, M) {
+    var s = r.s, done = rDone(r), ctrName = s.ctr === 'h' ? '행복아청' : '미추아청';
+    var badge = s.sel === 'yes' ? '<span class="bd b-ok">선정</span>' : s.sel === 'not' ? '<span class="bd b-wait">떨어짐</span>' : '';
+    // 구분선 = 머리 줄 밑줄처럼 카드 끝에서 끝까지(.rb + .rb), 끝낸 카드는 머리 줄(이름, 뱃지, 되돌리기)과 결과 글은 흐리지 않음
+    var h = '<div class="tc rc' + (done && !s.more ? ' sent' : '') + (s.sel === 'yes' ? ' picked' : '') + '" data-ri="' + ri + '"><div class="th"><b>' + esc(r.n) + '</b><span class="kn">' + esc(r.svc) + '</span>' + badge +
+      '<button class="undo"' + (s.sel && !D.locked ? ' data-a="rundo"' : ' tabindex="-1" aria-hidden="true" style="visibility:hidden"') + '>되돌리기</button></div>' + (D.locked ? '<div class="rb">' : '<div class="rb">' +
+      '<p class="rinfo">' + esc(r.end) + '에 계약이 끝나요. (추천서 발송 ' + esc(r.rec) + ')<br>전자바우처에서 선정됐는지 확인해 주세요.</p>' +
+      (r.rrnNo ? '<p class="rinfo">주민등록번호는 추천서 시트에서 이름으로 찾아 주세요.</p>'
+        : '<div class="rrn"><span>주민등록번호 복사 :</span>' + pk2('rrn', 'f', '앞자리', false) + '<span class="dash">-</span>' + pk2('rrn', 'b', '뒷자리', false) + '</div>') +
+      '</div><div class="rb">');
+    if (D.locked) { }
+    else if (!s.sel) h += '<div class="rsel"><p class="lbl">선정됐나요?</p><div class="bts">' + pk2('rsel', 'yes', '선정됐어요', false, '', 'sh', IC_YES) + pk2('rsel', 'not', '떨어졌어요', false, '', 'sh', IC_NO) + '</div></div>';
+    else if (s.sel === 'not') h += '<div class="rsel"><p class="rinfo st">' + M + '월 계획안이 발송되지 않아요.</p></div>';
+    else {
+      h += '<p class="lbl">소장님께 <span class="gr">어떤 이름, 어느 센터</span>로 결제하는지 여쭤봐주세요.</p>';   // 14판 대표님 글(한 줄)
+      var other = s.prov && s.prov !== r.lastPay;
+      h += '<div class="rgd"><span class="rl">결제 인력</span><div class="rbt">' + pk2('rprov', r.lastPay, r.lastPay, s.prov === r.lastPay, '(지난 결제)') + (other && !s.more ? pk2('rprov', s.prov, s.prov, true) : '') +   /* 13판: 찾는 동안엔 고른 분 단추를 빼서 한 줄 유지(목록에 고른 분 표시) */
+        (s.more ? '<span class="rqw"><input id="rqIn' + ri + '" data-in="rq" placeholder="이름" aria-label="결제 인력 이름으로 찾기" value="' + esc(s.q || '') + '" autocomplete="off">' +
+          '<span class="rdd"><span class="rddl" role="listbox" id="rres' + ri + '">' + rqList(r) + '</span></span></span><button class="more" data-a="rmore">닫기</button>'
+          : '<button class="more" data-a="rmore">다른 결제 인력</button>') + '</div>';
+      h += '<span class="rl">결제 센터</span><div class="rbt">' + pk2('rctr', 'm', '미추아청', s.ctr === 'm') + pk2('rctr', 'h', '행복아청', s.ctr === 'h') + pk2('rctr', 'x', '모름', s.ctr === 'x') + '</div></div>';
+      if (s.ctr === 'x') h += '<p class="look w bx"><span>' + M + '월 1일엔 보내지 않아요.<br>첫 결제가 들어오면 \'못 받은 아이\' 탭에 나와요.</span></p>';   // 14판 대표님 글(줄바꿈)
+    }
+    if (ready(r)) h += '<p class="look ok bx"><span>' + M + '월 1일부터 <span class="ctr">' + ctrName + '</span> 계좌가 적힌 월 계획안이 발송돼요.' + (s.late ? '' : ' ' + esc(tname(r.t)) + ' 선생님 발송 명단에 들어갔어요.') + '</span></p>';
+    h += '</div>';
+    if (ready(r) && s.late) {
+      var cp = !!s.add;
+      h += '<p class="lbl rto">' + esc(tname(r.t)) + ' 선생님께는 발송 명단을 이미 보냈어요. 아래 글을 개별 카톡으로 보내 주세요.</p><div class="chat">' +
+        '<div class="msg' + (cp ? ' done' : '') + '"><button class="cb' + (cp ? ' done' : '') + '" data-a="radd">' + (cp ? ICON.check + '복사됨' : ICON.copy + '복사') + '</button><div class="bub">' + esc(r.addText || '') + '</div></div></div>';
+    }
+    return h + '</div>';
+  }
+  function renderRec() {
+    var M = D.month, R = rShow(), vb = document.getElementById('vbody');
+    var nDone = R.filter(rDone).length;
+    var how = D.locked ? M + '월 1일 발송은 끝났어요. 아래 아이는 제공인력께 그 아이 이름이 든 발송 명단 글을 아직 안 보냈어요. 개별 카톡으로 보내 주세요.' : '곧 기존 계약이 종료되는데, 최근 추천서를 발송한 아이예요. 전자바우처에서 선정됐는지 확인해 주세요.';
+    vb.innerHTML = '<section class="sec"><h2>' + esc(REC_T) + '</h2><p class="how">' + how + '</p>' +
+      '<p class="cnt">' + nDone + ' / ' + R.length + '명 ' + (D.locked ? '보냄' : '확인함') + '</p><div class="grid rgrid">' + R.map(function (r) { return recCard(r, D.recs.indexOf(r), M); }).join('') + '</div></section>';
+  }
+  function recTab() { return !!(D.recs && D.recs.length && !(D.locked && !rLeft())); }
+  function render() {
+    if (view === 'rec' && !recTab()) view = 'ans';
+    render_old();
+    if (!recTab()) return;
+    var tabs = app.querySelector('.tabs'), ans = tabs && tabs.querySelector('[data-v="ans"]');
+    if (!ans) return;
+    var b = document.createElement('button');
+    b.setAttribute('role', 'tab'); b.dataset.a = 'view'; b.dataset.v = 'rec'; if (view === 'rec') b.className = 'on';
+    b.innerHTML = esc(REC_T) + (rLeft() ? '<span class="nb">' + rLeft() + '</span>' : '');
+    ans.parentNode.insertBefore(b, ans.nextSibling);
+    if (view === 'rec') { ans.classList.remove('on'); renderRec(); sfAll(); }
+  }
+  // ── 누락된 아이 대조 = 선정 확인할 아이도 알아봄 ──
+  function recOf(n) { return (D.recs || []).filter(function (r) { return norm(r.n) === norm(n); })[0]; }
+  function lookup(n, tn) {
+    var r = recOf(n);
+    if (r && !(ready(r) && !r.s.late)) {
+      if (r.s.sel === 'not') return { k: 'ex', why: '선정되지 않았어요' };
+      if (r.s.sel === 'yes' && r.s.ctr === 'x') return { k: 'ex', why: '결제 센터를 아직 몰라요. 첫 결제가 들어오면 \'못 받은 아이\' 탭에 나와요' };
+      return { k: 'rec', ok: ready(r) };
+    }
+    return lookup_old(n, tn);
+  }
+  function lookNote(n, L, t) {
+    var b = '<b>' + esc(jo(n, '은는')) + '</b> ';
+    if (L.k === 'rec') return L.ok ? [b + '\'' + esc(REC_T) + '\'에서 선정된 아이예요. 1일에 발송돼요.', ''] : [b + '선정 확인을 기다리는 아이예요. \'' + esc(REC_T) + '\' 탭에서 확인해 주세요.', 'w'];
+    return lookNote_old(n, L, t);
+  }
+  // ── 못 받은 아이 탭 덧붙임: 이미 보낸 아이(계약 끝 카드를 다 복사한 아이 — 07 기록) ──
+  function sentLogHTML(X) {
+    var L = X.sentLog || [];
+    if (!L.length) return '';
+    return '<div class="logw"><h3>이미 보낸 아이</h3><p class="how">카드를 다 복사한 아이예요. 다시 나오지 않아요.</p><div class="log">' +
+      L.map(function (r) { return '<div class="lr rg"><span class="who">' + esc(r.at) + '</span><b>' + esc(r.n) + '</b><span class="sm">' + esc(tname(r.t)) + ' 선생님께</span></div>'; }).join('') + '</div></div>';
+  }
+  // 16일 뒤 이번 달 카드 그림 = 이번 달 그림(missed.ym — 화면 D.ym은 다음 달분)
+  var POSTER_M = {};
+  function loadPosterM() {
+    var X = D && D.missed, n = X && X.notice;
+    if (!n || !X.ym || X.ym === D.ym) return;
+    [['', 'posterId', 'poster', 'posterErr'], ['h', 'posterHId', 'posterH', 'posterHErr']].forEach(function (q) {
+      if (!n[q[1]] || n[q[2]] || n[q[3]]) return;
+      if (q[0] && !(X.cards || []).some(function (c) { return c.h; })) return;
+      var pk = X.ym + q[0], have = POSTER_M[pk];
+      if (have && have.id === n[q[1]]) { n[q[2]] = have.src; return; }
+      if (have && have.busy) return;
+      POSTER_M[pk] = { busy: true };
+      posterGet({ action: 'poster', ym: X.ym, h: !!q[0] }).then(function (r) {
+        POSTER_M[pk] = { id: r.id, src: r.src };
+        if (D.missed && D.missed.notice === n && n[q[1]] === r.id) { n[q[2]] = r.src; if (view === 'miss') render(); }
+        else if (D.missed && D.missed.notice === n) { n[q[3]] = true; if (view === 'miss') render(); }
+      }, function () { POSTER_M[pk] = null; if (D.missed && D.missed.notice === n) { n[q[3]] = true; if (view === 'miss') render(); } });
+    });
+  }
+  // 명단 글 복사 / 되돌리기 = 07에도(다른 PC에서 그 선생님 아이가 추가 글 길로 가게). 못 적어도 이 PC 표시는 남는다
+  function listMark(name, on) {
+    if (!D.lat) D.lat = [];
+    var i = D.lat.indexOf(name);
+    if (on && i < 0) D.lat.push(name); else if (!on && i >= 0) D.lat.splice(i, 1);
+    write07({ action: 'listcopy', t: name, on: on }).then(function (d) { if (!d || !d.ok) toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 안 보일 수 있어요.', true); },
+      function () { toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 안 보일 수 있어요.', true); });
+  }
+  // 계약 끝 카드(cont, fix) 다 복사 = 07 기록(다음엔 「이미 보낸 아이」로) / 되돌리기 = 기록 지움
+  //  기록은 화면 전체 한 줄로 세워 누른 순서대로 보냄(카드 구성이 바뀌어도 같은 아이 on, off가 뒤집히지 않게 — 7차 리뷰 2) — 07은 마지막 값으로 접어서, 늦게 보낸 on이 off보다 먼저 들어가면 되돌림이 무효가 된다(6차 리뷰 2)
+  //  기록을 못 남기면 알리기만 함(이 PC는 아이 단위 표시로 「보냄」 — 다른 PC엔 다시 나올 수 있음). 화면 받을 때 다시 적기는 거둠: 다른 PC의 되돌리기를 덮어 아이가 조용히 못 받는다(6차 리뷰 1)
+  //  되돌리기 기록이 실패해도 표시는 되살리지 않음(응답만 실패하고 서버엔 적혔을 수 있다 — 7차 리뷰 1) = 토스트만
+  // 같은 카드의 다른 아이(1일 못 받은 아이) 복사 표시 = 아이 단위(carry)라 계약 끝 아이가 빠져 카드 키가 바뀌어도 남는다(11-29 재리뷰 M2 → 3차 리뷰 1)
+  var CARD_Q = Promise.resolve();
+  function cardMark(c, on) {
+    var ids = c.kids.filter(function (k) { return k.id; }).map(function (k) { return k.id; });
+    if (!ids.length) return;
+    var ym = (D.missed && D.missed.ym) || D.ym;
+    var fail = function (d) {
+      if (on) { toast('복사는 했는데 기록을 못 남겼어요. 다음에 또 나올 수 있어요.', true); return; }
+      toast(d ? writeFailText(d) : '되돌리지 못했어요. 다시 눌러 주세요.', true);
+    };
+    CARD_Q = CARD_Q.then(function () {
+      return write07({ action: 'mcard', ym: ym, ids: ids, t: c.name, on: on }).then(function (d) { if (!d || !d.ok) fail(d); }, function () { fail(null); });
+    }).catch(function () { });   // 알림이 터져도 줄이 멈추지 않게(7차 리뷰 낮음 1)
+  }
+  // ── 선정 확인 누름 — 07에 적고 07 답(s)으로 다시 그림. 결제 센터까지 누르면 명단 글이 바뀌어 화면을 새로 받는다(서버 명단이 정본) ──
+  var RRN_HOLD = null, recReload = 0;
+  function recRefresh() { clearTimeout(recReload); recReload = setTimeout(function () { load(false); }, 1200); }   // 07이 누를 때 캐시를 버려서 새로 셈
+  function recFail(d) {
+    var e = d && d.error;
+    if (e === 'locked') { toast(D.month + '월 1일 발송이 시작돼서 바꾸지 못했어요.', true); recRefresh(); }
+    else if (e === 'gone') { toast('이 아이는 지금 목록에 없어요. 새로 불러올게요.', true); recRefresh(); }
+    else toast(writeFailText(d), true);
+  }
+  function recClick(a, b) {
+    if (!/^r(sel|prov|ctr|undo|more|rn)$|^radd$/.test(a)) return false;
+    var rc = b.closest('[data-ri]'), r = rc && D.recs && D.recs[+rc.dataset.ri];
+    if (!r) return true;
+    if (D.locked && a !== 'radd') return true;   // 1일 12시 뒤 = 바꾸지 못함(07도 받지 않음)
+    var s = r.s, v = b.dataset.v;
+    if (a === 'rmore') { s.more = !s.more; s.q = ''; render(); if (s.more) { var inp = document.getElementById('rqIn' + rc.dataset.ri); if (inp) inp.focus(); } return true; }
+    if (a === 'rrn') {
+      var hk = r.k + '|' + v;
+      if (RRN_HOLD && RRN_HOLD.k === hk && Date.now() - RRN_HOLD.at < 30000) {   // 앞에서 받았는데 클립보드가 막혔던 자리 = 이번 누름으로 바로
+        var hv = RRN_HOLD.v; RRN_HOLD = null;
+        copyText(hv).then(function (ok) { toast(ok ? (v === 'f' ? '앞자리' : '뒷자리') + '를 복사했어요' : '복사하지 못했어요', !ok); });
+        return true;
+      }
+      post07({ action: 'rrn', k: r.k, v: v }).then(function (d) {
+        if (!d || !d.ok) { if (d && d.error === 'nofind') { r.rrnNo = true; render(); } else recFail(d); return; }
+        copyText(d.v).then(function (ok) {
+          if (ok) toast((v === 'f' ? '앞자리' : '뒷자리') + '를 복사했어요');
+          else { RRN_HOLD = { k: hk, v: d.v, at: Date.now() }; toast('한 번 더 누르면 복사돼요', true); setTimeout(function () { if (RRN_HOLD && RRN_HOLD.k === hk) RRN_HOLD = null; }, 30000); }
+        });
+      }, function () { toast('불러오지 못했어요. 다시 눌러 주세요.', true); });
+      return true;
+    }
+    if (a === 'radd') {
+      copyText(r.addText || '').then(function (ok) {
+        if (!ok) { toast('복사하지 못했어요', true); return; }
+        s.add = true; render(); toast('복사했어요');
+        write07({ action: 'radd', k: r.k }).then(function (d) { if (!d || !d.ok) toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 다시 나올 수 있어요.', true); }, function () { toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 다시 나올 수 있어요.', true); });
+      });
+      return true;
+    }
+    if (s.busy) return true;
+    var was = ready(r), body = { action: a, k: r.k, v: v };
+    if (a === 'rprov' || a === 'rctr') body.lc = tCopied(r.t) ? 1 : 0;
+    // 바로 그리기(07 답이 오면 그 값으로) — 다른 결제 인력 목록에서 고르면 검색 칸은 닫음
+    if (a === 'rsel') s.sel = v;
+    else if (a === 'rprov') { s.prov = v; s.more = false; s.q = ''; }
+    else if (a === 'rctr') s.ctr = v;
+    else if (a === 'rundo') { r.s = s = { sel: '', prov: '', ctr: '', late: false, add: false, more: false }; }
+    s.busy = true; render();
+    write07(body).then(function (d) {
+      s.busy = false;
+      if (!d || !d.ok) { recFail(d); recRefresh(); return; }
+      if (d.s) { var keep = { more: s.more, q: s.q }; r.s = Object.assign(d.s, keep); }
+      render();
+      if (was !== ready(r)) recRefresh();   // 명단 글에 들어가거나 빠짐 = 서버 명단을 새로
+    }, function () { s.busy = false; toast('적지 못했어요. 다시 눌러 주세요.', true); recRefresh(); });
+    return true;
+  }
+
+  load(true);
+})();
+</script>
+</body></html>
