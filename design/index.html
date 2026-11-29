@@ -1435,7 +1435,7 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
     @keyframes shSlot{from{opacity:0;transform:translateY(4px)}}
     #d28b .sh-slot.e{color:var(--red)}
     #d28b .sh-slot.r{color:var(--green700)}
-    #d28b .sh-slot.ok{font-size:16px;font-weight:700;color:var(--g900);text-align:center}
+    #d28b .sh-slot.ok{font-size:20px;letter-spacing:-.3px;font-weight:700;color:var(--g900);text-align:center}
     #d28b .sh-sl{display:inline-flex;align-items:center;gap:5px;vertical-align:top}
     #d28b .sh-eic{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--red);color:#fff;font-size:11px;font-weight:800;line-height:1;align-items:center;justify-content:center;flex-shrink:0}
     #d28b .sh-okc{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--green);align-items:center;justify-content:center;flex-shrink:0}
@@ -1569,7 +1569,7 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
         '<div class="sh-slot" data-slot></div>' +
         '<div class="sh-entry sh-e1"><button class="sh-nrb" data-nr><span class="sh-nbx"></span><span class="sh-ngl"></span><span class="sh-nlb a">' + lab + '</span><span class="sh-nlb b" aria-hidden="true">' + lab + '</span></button></div></div>';
     }
-    // 마친 모습을 시트 가운데로(ⓖ, 11-29 잉크 기준): 위 = 시트 위끝 → 보이는 원 위끝, 아래 = 「인증을 마쳤어요!」 글자 잉크 아래끝 → 시트 아래끝. 위는 제목 자리, 아래는 입구 자리를 접음(체크가 그만큼 내려감) — 06 Apply.html _otpBalance_와 같은 규칙
+    // 마친 모습(ⓖ, 11-29 잉크 기준): 위 = 시트 위끝 → 보이는 원 위끝 44, 아래 = 「인증을 마쳤어요!」 글자 잉크 아래끝 → 시트 아래끝 36. 위는 제목 자리, 아래는 입구 자리를 접음(체크가 그만큼 내려감) — 06 Apply.html _otpBalance_와 같은 규칙
     function inkGap(slot) {   // 마친 글 줄 상자 아래끝 → 글자 잉크 아래끝(px). 못 재면 0
       try {
         const pr = slot.cloneNode(false); pr.className = 'sh-slot ok'; pr.textContent = '인증을 마쳤어요!';
@@ -1590,12 +1590,14 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
     }
     function balanceWon() {
       const h = q('.sh-oh'), en = q('.sh-entry'), box = q('[data-box]'), slot = q('[data-slot]'); if (!h || !box || !slot) return;
-      const bs = getComputedStyle(box), R = (parseFloat(bs.getPropertyValue('--okc')) || 60) / 2 * (parseFloat(bs.getPropertyValue('--okS')) || 1);
+      const bs = getComputedStyle(box), R = (parseFloat(bs.getPropertyValue('--okc')) || 64) / 2 * (parseFloat(bs.getPropertyValue('--okS')) || 1);
       const sr = sheet.getBoundingClientRect(), br = box.getBoundingClientRect();
       let ty = 0; const tm = getComputedStyle(slot).transform.match(/^matrix\(([^)]+)\)$/); if (tm) ty = parseFloat(tm[1].split(',')[5]) || 0;
-      const top = br.top + br.height / 2 - R - sr.top, M = sr.bottom - (slot.getBoundingClientRect().bottom - ty), ink = M + inkGap(slot);
+      const M = 44, TRIM = 8, GAP = 14;   // ⓖ 11-29 유성: 위 44, 아래 36(M − TRIM), 원 → 글 줄 14, 체크는 시트 바닥 그대로(내려감) — 06 Apply.html OTP_OK_M, OTP_OK_TRIM, OTP_OK_GAP과 같은 값
+      const top = br.top + br.height / 2 - R - sr.top, ink = sr.bottom - (slot.getBoundingClientRect().bottom - ty) + inkGap(slot);
+      slot.style.transition = 'margin-top .4s cubic-bezier(.2,.8,.3,1)'; slot.style.marginTop = GAP + 'px';
       fold(h, top - M, 'Bottom');
-      if (en) fold(en, ink - M, 'Top');
+      if (en) fold(en, ink - M + TRIM, 'Top');
     }
     function mountOtp() {
       const box = q('[data-box]'), inp = q('[data-in]'), slot = q('[data-slot]');
