@@ -772,6 +772,15 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
 .d510.go .d510-p b.lo i{animation:d510wv 2.55s ease-in-out infinite;animation-delay:calc(300ms + var(--i) * 55ms)}
 @keyframes d510wv{0%,23.53%,100%{color:var(--g900)}11.76%{color:var(--green700)}}
 @media (prefers-reduced-motion:reduce){.d510 .d510-s li::before,.d510 .d510-s li::after,.d510 .d510-s b,.d510 .d510-s span,.d510 .d510-p b.lo i{animation:none !important;opacity:1 !important}}
+/* §4.23 (11-29) — 07 월 계획안 화면 끝낸 카드 흐림. 예시 값만(공개 미러) */
+.d23{display:grid;gap:10px;max-width:360px;margin:0 auto}
+.d23-c{background:#fff;border:1px solid var(--g100);border-radius:16px;padding:14px 16px}
+.d23-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:600;color:var(--g900)}
+.d23-h .u{all:unset;cursor:pointer;margin-left:auto;font-size:13px;font-weight:600;color:var(--g700);background:var(--g100);border-radius:10px;padding:6px 10px;display:none}
+.d23-b{font-size:14px;line-height:1.6;color:var(--g700);background:var(--g50);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.d23-k{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:#fff;background:var(--green600);border-radius:12px;padding:9px 14px}
+.d23-c.sent>:not(.d23-h),.d23-c.sent .d23-h>:not(.u){opacity:.35;transition:opacity .2s}
+.d23-c.sent .d23-h .u{display:inline-block}
 /* §4.19~4.22, §5.9 (11-04) — 07 종료 안내 A, 아청심 안내 페이지 값. 예시 값만(공개 미러) */
 .d19-ph{position:relative;max-width:340px;margin:0 auto;border:1px solid var(--g100);border-radius:18px;overflow:hidden;background:#fff}
 .d19-top{position:relative;padding:36px 22px 20px}
@@ -935,6 +944,7 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
     <a href="#sec76"><i>§4.20</i><span>활동 피드 격자 = 인스타 그대로</span></a>
     <a href="#sec77"><i>§4.21</i><span>금액 카드 = 흰 카드, 같은 간격, 기준 줄</span></a>
     <a href="#sec78"><i>§4.22</i><span>「여쭤보는 중」 버튼 + 멈추기 모달</span></a>
+    <a href="#sec84"><i>§4.23</i><span>끝낸 카드 = 내용만 흐림, 되돌리기는 진하게</span></a>
     <a href="#sec48"><i>§5.2</i><span>로딩 = 자리별 3층</span></a>
     <a href="#sec49"><i>§5.3</i><span>누름(press)</span></a>
     <a href="#sec57"><i>§5.3</i><span>목록 줄 누름 = 흰 라운드 박스로 떠오름</span></a>
@@ -2281,6 +2291,15 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
     document.getElementById('d22no').addEventListener('click',cl);d.addEventListener('click',cl);
     document.getElementById('d22yes').addEventListener('click',function(){cl();clearTimeout(tt);t.classList.remove('on');b.classList.remove('wait');b.textContent='우리 선생님과 다시 이어 갈게요 →';});
   })();</script>
+
+  <!-- 2026-11-29 · 경위·전문 = docs/1 §4.23 (07 계약 끝난 뒤 첫 달 시안 9~13판) -->
+  <h3 class="sec" id="sec84"><span class="ref">§4.23</span>끝낸 카드 = 내용만 흐림, 되돌리기는 진하게</h3>
+  <p class="desc">다 복사한 카드는 안의 내용만 .35로 흐리고, 할 수 있는 일인 되돌리기만 진하게 남긴다. 복사를 눌러 보세요 ↓</p>
+  <div class="demo"><div class="d23">
+    <div class="d23-c" id="d23c"><div class="d23-h"><span>김선생</span><span style="font-size:13px;color:var(--g600);font-weight:500">아이 2명</span><button type="button" class="u" id="d23u">되돌리기</button></div>
+      <p class="d23-b">[12월 월 계획안]<br>아래 보호자님께 계획안을 전달해 주세요.</p><button type="button" class="d23-k" id="d23k">복사</button></div>
+  </div></div>
+  <script>(function(){var c=document.getElementById('d23c');if(!c)return;document.getElementById('d23k').addEventListener('click',function(){c.classList.add('sent');});document.getElementById('d23u').addEventListener('click',function(){c.classList.remove('sent');});})();</script>
 
 </section>
 
