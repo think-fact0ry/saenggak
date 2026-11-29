@@ -1404,7 +1404,7 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
     #d28b .sh-oh{font-size:var(--fs-sheet);font-weight:700;letter-spacing:-.5px;line-height:1.4;margin:0 0 18px;color:var(--g900)}
     #d28b .sh-num{white-space:nowrap;font-variant-numeric:tabular-nums}
     /* 6칸 = §4.2-10 표준, 폭에 맞춰 늘림(ⓑ) */
-    #d28b .sh-box{--okc:60px;position:relative;display:flex;gap:7px;width:100%;transition:transform .45s cubic-bezier(.4,0,.2,1)}
+    #d28b .sh-box{--okc:60px;--okS:.94;position:relative;display:flex;gap:7px;width:100%;transition:transform .45s cubic-bezier(.4,0,.2,1)}
     #d28b .sh-cell{flex:1;min-width:0;height:58px;border-radius:var(--r-md);background:var(--g100);display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:700;color:var(--green);transition:background .25s ease,box-shadow .25s ease}
     #d28b .sh-cell.filled{background:#fff;box-shadow:inset 0 0 0 1px var(--g200)}
     #d28b .sh-cell:not(.filled){animation:shWave 2.2s ease-in-out infinite}
@@ -1414,7 +1414,7 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
     #d28b .sh-cell.active::after{content:"";width:2px;height:28px;background:var(--green);border-radius:1px;animation:otpCaret 1.06s step-end infinite}
     #d28b .sh-cell.pop{animation:otpPop .2s ease-out}
     #d28b .sh-box.err .sh-cell{background:var(--danger-weak-bg);box-shadow:inset 0 0 0 1.5px var(--red);color:var(--red);animation:none}
-    #d28b .sh-box.done{transform:scale(.94)}
+    #d28b .sh-box.done{transform:scale(var(--okS))}
     #d28b .sh-box.done .sh-cell{background:transparent!important;box-shadow:none!important}
     #d28b .sh-box.filling .sh-cell{opacity:0;transition:opacity .28s ease}
     #d28b .sh-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -1569,17 +1569,33 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
         '<div class="sh-slot" data-slot></div>' +
         '<div class="sh-entry sh-e1"><button class="sh-nrb" data-nr><span class="sh-nbx"></span><span class="sh-ngl"></span><span class="sh-nlb a">' + lab + '</span><span class="sh-nlb b" aria-hidden="true">' + lab + '</span></button></div></div>';
     }
-    // 마친 모습을 시트 가운데로(ⓖ): 체크 위(제목 자리)만 위아래 여백이 같아질 만큼 접음 — 시트가 바닥에 붙어 있어 체크는 안 움직임
-    function balanceWon() {
-      const h = q('.sh-oh'), box = q('[data-box]'), slot = q('[data-slot]'); if (!h || !box || !slot) return;
-      const sr = sheet.getBoundingClientRect(), br = box.getBoundingClientRect(), R = (parseFloat(getComputedStyle(box).getPropertyValue('--okc')) || 60) / 2;
-      const top = br.top + br.height / 2 - R - sr.top, bottom = sr.bottom - slot.getBoundingClientRect().bottom;
-      const hH = h.offsetHeight, mb = parseFloat(getComputedStyle(h).marginBottom) || 0;
-      const d = Math.max(0, Math.min(hH + mb, top - bottom)); if (d < 1) return;
+    // 마친 모습을 시트 가운데로(ⓖ, 11-29 잉크 기준): 위 = 시트 위끝 → 보이는 원 위끝, 아래 = 「인증을 마쳤어요!」 글자 잉크 아래끝 → 시트 아래끝. 위는 제목 자리, 아래는 입구 자리를 접음(체크가 그만큼 내려감) — 06 Apply.html _otpBalance_와 같은 규칙
+    function inkGap(slot) {   // 마친 글 줄 상자 아래끝 → 글자 잉크 아래끝(px). 못 재면 0
+      try {
+        const pr = slot.cloneNode(false); pr.className = 'sh-slot ok'; pr.textContent = '인증을 마쳤어요!';
+        pr.style.cssText = 'position:absolute;left:0;right:0;visibility:hidden;margin:0;animation:none'; slot.parentNode.appendChild(pr);
+        const cs = getComputedStyle(pr), H = pr.offsetHeight, c = document.createElement('canvas').getContext('2d');
+        c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const t = c.measureText(pr.textContent); pr.remove();
+        if (!(t.fontBoundingBoxAscent > 0) || !(t.actualBoundingBoxDescent >= 0)) return 0;
+        const base = (H - (t.fontBoundingBoxAscent + t.fontBoundingBoxDescent)) / 2 + t.fontBoundingBoxAscent;
+        return Math.max(0, H - (base + t.actualBoundingBoxDescent));
+      } catch (x) { return 0; }
+    }
+    function fold(el, d, side) {
+      const cs = getComputedStyle(el), H = el.offsetHeight, m = parseFloat(cs['margin' + side]) || 0; d = Math.max(0, Math.min(H + m, d)); if (d < 1) return;
       const ez = ' .4s cubic-bezier(.2,.8,.3,1)';
-      h.style.height = hH + 'px'; h.style.overflow = 'hidden'; void h.offsetHeight;
-      h.style.transition = 'height' + ez + ',margin-bottom' + ez + ',opacity .28s ease,visibility 0s linear .28s';
-      h.style.height = Math.max(0, hH - d) + 'px'; h.style.marginBottom = (mb - Math.max(0, d - hH)) + 'px';
+      el.style.height = H + 'px'; el.style.overflow = 'hidden'; void el.offsetHeight;
+      el.style.transition = 'height' + ez + ',margin-' + side.toLowerCase() + ez + ',opacity .28s ease,visibility 0s linear .28s';
+      el.style.height = Math.max(0, H - d) + 'px'; el.style['margin' + side] = (m - Math.max(0, d - H)) + 'px';
+    }
+    function balanceWon() {
+      const h = q('.sh-oh'), en = q('.sh-entry'), box = q('[data-box]'), slot = q('[data-slot]'); if (!h || !box || !slot) return;
+      const bs = getComputedStyle(box), R = (parseFloat(bs.getPropertyValue('--okc')) || 60) / 2 * (parseFloat(bs.getPropertyValue('--okS')) || 1);
+      const sr = sheet.getBoundingClientRect(), br = box.getBoundingClientRect();
+      let ty = 0; const tm = getComputedStyle(slot).transform.match(/^matrix\(([^)]+)\)$/); if (tm) ty = parseFloat(tm[1].split(',')[5]) || 0;
+      const top = br.top + br.height / 2 - R - sr.top, M = sr.bottom - (slot.getBoundingClientRect().bottom - ty), ink = M + inkGap(slot);
+      fold(h, top - M, 'Bottom');
+      if (en) fold(en, ink - M, 'Top');
     }
     function mountOtp() {
       const box = q('[data-box]'), inp = q('[data-in]'), slot = q('[data-slot]');
