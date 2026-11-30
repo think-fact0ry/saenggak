@@ -2223,9 +2223,10 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
   </div>
   <script>(function(){var b=document.getElementById('b82'),n=document.getElementById('n82'),w=document.getElementById('w82');if(!b)return;b.addEventListener('click',function(){n.remove();var m=document.createElement('span');m.className='mt';m.textContent='오후 3:04';w.insertBefore(m,w.firstChild);});})();</script>
   <!-- 2026-10-31~11-02 · 11-04 굳힘 · 경위·전문 = docs/1 §4.19 (07 종료 안내 버튼 뒤 화면 A — 공개 미러라 예시 값만) -->
+  <!-- 2026-11-30 47차 굴리지 않고 바로 바뀜, 2.2초씩, 마지막 값 5초, 계속 반복(§4.19-2) -->
   <!-- 2026-11-05 32차 「폰 첫 화면에 버튼까지」 → 「끝까지 내리면 묶음이 올라와 그대로」(§4.19-1, -7). 데모 폰은 끝까지 내린 모습 -->
   <h3 class="sec" id="sec75"><span class="ref">§4.19</span>보호자 설득 화면 = 한 장, 핵심만</h3>
-  <p class="desc">버튼 묶음은 끝까지 내리면 올라와 그대로. 값은 저절로 바뀌고 기준은 같은 칸에, 혜택 배너는 맨 위 한 줄 닫는 상자. 예시 값이에요.</p>
+  <p class="desc">버튼 묶음은 끝까지 내리면 올라와 그대로. 값은 굴리지 않고 바로 바뀌며 마지막 값에서 오래 머물고, 기준은 같은 칸에, 혜택 배너는 맨 위 한 줄 닫는 상자. 예시 값이에요.</p>
   <div class="demo">
     <div class="d19-ph">
       <div class="d19-top">
@@ -2252,7 +2253,7 @@ code{background:var(--g100);padding:1px 6px;border-radius:6px;font-size:.9em}
     rows.innerHTML=W.map(function(w,i){return '<li><span>'+w+'</span><b>'+f(P[i])+'원</b></li>';}).join('');
     function paint(i){Array.prototype.forEach.call(seg.children,function(b,k){b.className=(k>=R[i][0]&&k<R[i][1])?'a':'';});Array.prototype.forEach.call(rows.children,function(li,k){li.className=k===i?'cur':'';});won.innerHTML=f(P[i])+'<small>원</small>';}
     paint(0);
-    if(!red){var k=0;setInterval(function(){k=(k+1)%4;paint(k===3?0:k);},1900);}
+    if(!red){var go=function(){setTimeout(function(){paint(1);},2200);setTimeout(function(){paint(2);},4400);setTimeout(function(){paint(0);go();},9400);};go();}
     document.getElementById('d19x').addEventListener('click',function(){document.getElementById('d19ban').classList.add('gone');setTimeout(function(){document.getElementById('d19ban').classList.remove('gone');},2600);});
   })();</script>
 
