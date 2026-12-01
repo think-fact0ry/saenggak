@@ -531,7 +531,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       return r.text().then(function (t) { if (!r.ok) throw new Error('HTTP ' + r.status); try { return JSON.parse(t); } catch (e) { throw new Error('BAD_JSON'); } });
     });
   }
-  function pbWork() { var s = PB.st; return !!((PB.dirty && !PB.soft) || (s && ((s.run && s.run.seen && s.run.seen.length) || (s.wait && s.wait.length) || s.need))); }
+  function pbWork() { var s = PB.st; return !!((PB.dirty && !PB.soft) || (s && s.ok && s.l5 === '') || (s && ((s.run && s.run.seen && s.run.seen.length) || (s.wait && s.wait.length) || s.need))); }
   function pbL5(v) {   // '2026/12/07 10:34:12' → '12월 7일 10:34'
     var m = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(String(v || ''));
     return m ? (+m[2]) + '월 ' + (+m[3]) + '일 ' + m[4] + ':' + m[5] : '';
@@ -574,7 +574,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     var seen = PB.dirty && PB.dirty !== '?' ? PB.dirty : PB.l5;   // 이미 다시 읽으러 가는 대장이면 같은 것으로 셈
     if ((s.l5 && s.l5 !== seen) || (s.ran && s.merged === '완료')) { PB.dirty = s.l5 || seen || '?'; PB.soft = false; }
     if (pbWork()) { if (!PB.workAt) PB.workAt = Date.now(); } else PB.workAt = 0;
-    if (PB.dirty) pbReload();
+    if (PB.dirty && s.l5 !== '') pbReload();   // L5 빈칸 = 대장을 쓰는 중(버튼, 새벽 통합도) — 반쪽 명단을 읽지 않고 복사도 잠금(pbWork), 새 L5가 오면 다시 읽음(3차 리뷰 B-1)
     if (pbSig() !== PB.sig && view === 'miss') render();
   }
   function pbLoop() {
@@ -582,7 +582,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     if (PB.off || view !== 'miss' || document.hidden) return;
     var working = pbWork() && !(PB.workAt && Date.now() - PB.workAt > PB_GIVEUP);   // 넣는 중이 15분 넘으면 탭을 다시 열 때까지 쉼(01 5분 트리거가 이어서 함)
     if (!(Date.now() < PB.until || working || PB.inGo)) return;
-    if (PB.dirty) pbReload();   // 01이 답을 못 줘도(check, 연결) 못 끝난 다시 읽기는 차례마다 다시
+    if (PB.dirty && !(PB.st && PB.st.l5 === '')) pbReload();   // 01이 답을 못 줘도(check, 연결) 못 끝난 다시 읽기는 차례마다 다시(대장 쓰는 중엔 빼고)
     var sendGo = !PB.inGo;
     if (sendGo) {
       PB.inGo = true;
@@ -599,7 +599,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     if (X.sending) { vb.innerHTML = top + h + '<div class="grid"><div class="emptyc">센터 발송이 아직 끝나지 않았어요. 잠시 뒤 다시 열어 주세요.</div></div></section>'; return; }
     var varLine = X.varN && !(X.vcards && X.vcards.length) ? '<p class="look w badn">다른 판 월 계획안을 받는 아이 ' + X.varN + '명은 여기 안 나와요.</p>' : '';   // vcards가 오면 그 아이들은 카드로 나온다(10-31)
     var C = X.cards || [];
-    if (!C.length) { vb.innerHTML = top + h + varLine + '<div class="grid"><div class="emptyc">' + (pbWork() ? '아직 나온 아동이 없어요.' : M + '월은 모두 받았어요.') + '</div></div>' + log + '</section>'; return; }
+    if (!C.length) { vb.innerHTML = top + h + varLine + '<div class="grid"><div class="emptyc">' + (X.month && X.month !== D.month ? '여기서 결제내역을 대장에 넣어요. 카톡으로 보낼 아동은 없어요.' : pbWork() ? '아직 나온 아동이 없어요.' : M + '월은 모두 받았어요.') + '</div></div>' + log + '</section>'; return; }
     var kidsN = C.reduce(function (a, c) { return a + c.kids.length; }, 0);
     var cards = C.map(function (c, ci) {
       var s = mSent(c), all = s.every(Boolean), open = !!MORE[mKey(c)];
