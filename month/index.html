@@ -492,17 +492,17 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   //  남은 아이의 까닭(nd = 알림톡이 보호자님께 안 감, late = 번호 있는데 기록 없음 = 1일 발송 뒤에 명단에 들어옴). reg, num은 복사 글이 이미 까닭을 말한다
   function mWhy(c) {
     var t, of = function (f) { return c.kids.filter(f).map(function (k) { return k.n; }); };
-    if (c.v && !c.cv && !c.kids.some(function (k) { return k.r === 'fix' || k.r === 'cont'; })) t = (String(c.v).indexOf('t:') === 0 ? tname(c.name) + ' 선생님 아이는' : '이 아이는') + ' 이번 달 다른 계획안이라, 센터 알림톡 대신 이 카드로 보내요.';
+    if (c.v && !c.cv && !c.kids.some(function (k) { return k.r === 'fix' || k.r === 'cont'; })) t = (String(c.v).indexOf('t:') === 0 ? tname(c.name) + ' 선생님 아이는' : '이 아이는') + ' 이번 달 다른 계획안이라, 센터 알림톡 대신 여기서 보내요.';
     else {
       var vOnly = c.v && !c.cv, cf = function (k) { return k.r === 'cont' || k.r === 'fix'; };   // 다른 판 카드에 계약 끝 아이가 섞임 = 나머지 아이는 「다른 계획안이라」(4차 리뷰 1)
       var nd = of(function (k) { return k.nd && !(vOnly && !cf(k)); }), late = of(function (k) { return k.r === 'late' && !k.nd && !vOnly; }), L = [];
       var cont = of(function (k) { return k.r === 'cont'; }), fix = of(function (k) { return k.r === 'fix'; });
-      if (cont.length) L.push(cont.join(', ') + ' 아이는 계약이 끝나고 이어서 수업을 시작해서, 첫 결제를 보고 이 카드로 보내요.');
+      if (cont.length) L.push(cont.join(', ') + ' 아이는 계약이 끝나고 이어서 수업을 시작해서, 첫 결제를 보고 여기서 보내요.');
       if (fix.length) L.push(fix.join(', ') + ' 아이는 미리 누른 결제 센터와 첫 결제 센터가 달라서, 맞는 계좌의 계획안으로 다시 보내요.');
       var vk2 = vOnly ? of(function (k) { return !cf(k); }) : [];
-      if (vk2.length) L.push(vk2.join(', ') + ' 아이는 이번 달 다른 계획안이라, 센터 알림톡 대신 이 카드로 보내요.');
-      if (nd.length) L.push(nd.join(', ') + ' 아이는 센터 알림톡이 보호자님께 가지 않아서, 이 카드로 보내요.');
-      if (late.length) L.push(late.join(', ') + ' 아이는 1일 센터 발송 뒤에 명단에 들어와서, 이 카드로 보내요.');
+      if (vk2.length) L.push(vk2.join(', ') + ' 아이는 이번 달 다른 계획안이라, 센터 알림톡 대신 여기서 보내요.');
+      if (nd.length) L.push(nd.join(', ') + ' 아이는 센터 알림톡이 보호자님께 가지 않아서, 여기서 보내요.');
+      if (late.length) L.push(late.join(', ') + ' 아이는 1일 센터 발송 뒤에 명단에 들어와서, 여기서 보내요.');
       t = L.join(' ');
     }
     return t ? '<p class="look nt">' + esc(t) + '</p>' : '';
@@ -518,18 +518,81 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     return c.kids.length > 0 && c.kids.every(function (k) { var e = C[cKey(c, k)]; return !!e && e.v === (c.v || '') && (k.g === 'o' || e.h === (c.h ? 1 : 0)) && !((k.r === 'num' || k.r === 'reg') && e.r !== k.r); });   // 연락처가 맞지 않음, 등록 전으로 바뀐 아이 = 글이 달라 다시(4차 리뷰 4, 5차 리뷰 6)
   }
   function mSent(c) { var s = SENT.m[mKey(c)], r = [0, 1, 2].map(function (i) { return !!(s && s[i]); }); return r.every(Boolean) || !carried(c) ? r : [true, true, true]; }
+  // ── 결제내역 바로 넣기(2026-12-01 — 01 결제내역바로.js, 유성 11-30 「즉시 반영될 수 있게」) ──
+  //  '못 받은 아이' 탭을 보는 동안 01을 몇 초마다 부른다: go = 폴더 한 판(붙이기 → 통합 → 처리 끝난 파일로), 도는 동안은 state(싼 읽기).
+  //  탭을 연 때, 다른 창에서 돌아온 때부터 3분 + 넣는 중인 동안. 끝 = 대장 L5가 바뀜 → 07 month를 fresh로(07 화면 캐시 10분은 L5와 상관없다).
+  //  열쇠 = 이 화면 열쇠 그대로(01이 07에 되물어 확인 — 01 열쇠는 화면에 없다). 01을 못 부르면 띠 없이 지금 화면 그대로(대장 줄만 안 나옴).
+  var GAS01 = 'https://script.google.com/macros/s/AKfycbyWOB7ue43d7uL4pCoQlevIiC61I1iLMLyyzDVi49aPXF8FHo0IbIURqDxKIJi5LVmRZA/exec';   // 01 웹앱(새 배포 금지, 01 폴더에서 clasp deploy -i)
+  var PB_WATCH = 180000, PB_SLOW = 300000, PB_GIVEUP = 900000;
+  var PB = { until: 0, inGo: false, timer: 0, st: null, l5: null, workAt: 0, reloading: false, off: false, view: '', sig: '' };
+  function post01(body) {
+    return fetch(GAS01, { method: 'POST', body: JSON.stringify(Object.assign({ k: key }, body)) }).then(function (r) {
+      return r.text().then(function (t) { if (!r.ok) throw new Error('HTTP ' + r.status); try { return JSON.parse(t); } catch (e) { throw new Error('BAD_JSON'); } });
+    });
+  }
+  function pbWork() { var s = PB.st; return !!(s && ((s.run && s.run.seen && s.run.seen.length) || (s.wait && s.wait.length) || s.need)); }
+  function pbL5(v) {   // '2026/12/07 10:34:12' → '12월 7일 10:34'
+    var m = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(String(v || ''));
+    return m ? (+m[2]) + '월 ' + (+m[3]) + '일 ' + m[4] + ':' + m[5] : '';
+  }
+  function pbBand() {
+    var s = PB.st, out = '';
+    PB.sig = pbSig();   // 그린 모양 — pbGot이 이것과 다를 때만 다시 그림(시간이 지나 「오래 걸림」이 되는 것도)
+    if (!s) return '';
+    var l5 = pbL5(s.l5);
+    if (pbWork()) out += PB.workAt && Date.now() - PB.workAt > PB_SLOW
+      ? '<div class="look w band"><span>아직 결제내역을 넣는 중이에요. 지금 아래 아동은 ' + esc(l5 || '마지막') + ' 대장 기준이에요.</span><button class="more" data-a="pbre">다시 불러오기</button></div>'
+      : '<div class="look w band"><span>결제내역을 대장에 넣는 중이에요. 끝나면 카톡을 보낼 아동이 아래에 나옵니다.</span></div>';
+    if (s.stuck && s.stuck.length) out += '<div class="look w band"><span>대장에 넣지 못한 엑셀이 있어요: ' + esc(s.stuck.join(', ')) + '. 카톡으로 알려 주세요.</span></div>';
+    // 01 마지막 판 오류 = 넣는 중보다 먼저 보인다(폴더를 못 읽으면 넣는 중이 안 끝난다 — 12-01 리뷰 6)
+    var ek = s.last && s.last.ek;
+    if (ek === 'list') out += '<div class="look w band"><span>결제내역 폴더를 읽지 못했어요. 카톡으로 알려 주세요.</span></div>';
+    else if (ek === 'merge') out += '<div class="look w band"><span>결제내역을 대장에 넣지 못했어요. 카톡으로 알려 주세요.</span></div>';
+    if (l5) out += '<p class="look badn">대장 반영: ' + esc(l5) + '</p>';
+    return out;
+  }
+  function pbSig() { var s = PB.st; return s ? [pbWork(), PB.workAt && Date.now() - PB.workAt > PB_SLOW, (s.stuck || []).join(), s.last && s.last.ek, s.l5].join('|') : ''; }
+  function pbReload() {
+    if (PB.reloading) return;
+    PB.reloading = true;
+    load(false, true).then(function () { PB.reloading = false; }, function () { PB.reloading = false; });
+  }
+  function pbGot(s) {
+    if (!s || !s.ok) { if (s && s.error === 'key') PB.off = true; return; }   // 'check'(07 답 못 받음) = 다음 차례에 다시
+    var was = PB.l5;
+    PB.st = s;
+    if (pbWork()) { if (!PB.workAt) PB.workAt = Date.now(); } else PB.workAt = 0;
+    var changed = was !== null && s.l5 && s.l5 !== was;
+    if (s.l5) PB.l5 = s.l5;
+    if (changed || (s.ran && s.merged === '완료')) { pbReload(); return; }
+    if (PB.l5 === null) PB.l5 = s.l5 || '';
+    if (pbSig() !== PB.sig && view === 'miss') render();
+  }
+  function pbLoop() {
+    clearTimeout(PB.timer); PB.timer = 0;
+    if (PB.off || view !== 'miss' || document.hidden) return;
+    var working = pbWork() && !(PB.workAt && Date.now() - PB.workAt > PB_GIVEUP);   // 넣는 중이 15분 넘으면 탭을 다시 열 때까지 쉼(01 5분 트리거가 이어서 함)
+    if (!(Date.now() < PB.until || working || PB.inGo)) return;
+    if (!PB.inGo) {
+      PB.inGo = true;
+      post01({ a: 'go' }).then(function (s) { PB.inGo = false; pbGot(s); }, function () { PB.inGo = false; });
+    } else post01({ a: 'state' }).then(pbGot, function () {});
+    PB.timer = setTimeout(pbLoop, PB.inGo ? 6000 : 10000);
+  }
+  function pbKick() { PB.until = Date.now() + PB_WATCH; if (!PB.timer) pbLoop(); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && view === 'miss' && D) pbKick(); });
   function renderMissed() {
     var X = D.missed, M = X.month || D.month, h = '<section class="sec"><h2>' + M + '월 월 계획안 못 받은 아이</h2>';
-    var top = X.ingest ? '<div class="look w band"><span>결제내역을 넣는 중이에요. 몇 분 뒤 다시 열면 카드가 더 나올 수 있어요.</span><button class="more" data-a="retry">다시 불러오기</button></div>' : '', log = sentLogHTML(X);
+    var top = pbBand(), log = sentLogHTML(X);
     var vb = document.getElementById('vbody');
     if (X.sending) { vb.innerHTML = top + h + '<div class="grid"><div class="emptyc">센터 발송이 아직 끝나지 않았어요. 잠시 뒤 다시 열어 주세요.</div></div></section>'; return; }
     var varLine = X.varN && !(X.vcards && X.vcards.length) ? '<p class="look w badn">다른 판 월 계획안을 받는 아이 ' + X.varN + '명은 여기 안 나와요.</p>' : '';   // vcards가 오면 그 아이들은 카드로 나온다(10-31)
     var C = X.cards || [];
-    if (!C.length) { vb.innerHTML = top + h + varLine + '<div class="grid"><div class="emptyc">' + (X.ingest ? '아직 나온 카드가 없어요.' : M + '월은 모두 받았어요.') + '</div></div>' + log + '</section>'; return; }
+    if (!C.length) { vb.innerHTML = top + h + varLine + '<div class="grid"><div class="emptyc">' + (pbWork() ? '아직 나온 아동이 없어요.' : M + '월은 모두 받았어요.') + '</div></div>' + log + '</section>'; return; }
     var kidsN = C.reduce(function (a, c) { return a + c.kids.length; }, 0);
     var cards = C.map(function (c, ci) {
       var s = mSent(c), all = s.every(Boolean), open = !!MORE[mKey(c)];
-      var btn = function (i, off) { return '<button class="cb' + (s[i] ? ' done' : '') + '" data-a="mcopy" data-i="' + i + '"' + (off ? ' disabled' : '') + '>' + (s[i] ? ICON.check + '복사됨' : ICON.copy + '복사') + '</button>'; };
+      var btn = function (i, off) { return '<button class="cb' + (s[i] ? ' done' : '') + '" data-a="mcopy" data-i="' + i + '"' + (off || pbWork() ? ' disabled' : '') + '>' + (s[i] ? ICON.check + '복사됨' : ICON.copy + '복사') + '</button>'; };
       var mp = mPoster(c), ps = mp.src, psId = mp.id, psErr = mp.err, fwd = mFwd(c);   // h = 행복마음 판 그림, v = 다른 판(그 판 그림, 글 — 10-31)
       var pw = c.h ? '행복마음 포스터' : '포스터';   // 행복 카드는 그림 이름부터 다르게(옆 카드 기본 그림과 같은 것으로 보지 않게)
       var pst = ps ? '<img class="pimg" src="' + esc(ps) + '" alt="' + M + '월 ' + pw + '">'
@@ -872,6 +935,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     var a = b.dataset.a;
     if (a === 'retry') { msg('불러오는 중이에요…'); load(true); return; }
+    if (a === 'pbre') { pbReload(); pbKick(); return; }   // 넣는 중이 오래 걸릴 때 — 화면을 지우지 않고 새로 읽음
     if (!D) return;
     if (recClick(a, b)) return;   // 아청심 선정 확인 탭(11-29)
     if (a === 'view') { view = b.dataset.v; render(); window.scrollTo({ top: 0 }); return; }
@@ -1103,6 +1167,8 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   function render() {
     if (view === 'rec' && !recTab()) view = 'ans';
     render_old();
+    if (view === 'miss' && PB.view !== 'miss') pbKick();   // 탭을 연 때(다시 그리기마다 아님)
+    PB.view = view;
     if (!recTab()) return;
     var tabs = app.querySelector('.tabs'), ans = tabs && tabs.querySelector('[data-v="ans"]');
     if (!ans) return;
@@ -1132,7 +1198,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   function sentLogHTML(X) {
     var L = X.sentLog || [];
     if (!L.length) return '';
-    return '<div class="logw"><h3>이미 보낸 아이</h3><p class="how">카드를 다 복사한 아이예요. 다시 나오지 않아요.</p><div class="log">' +
+    return '<div class="logw"><h3>이미 보낸 아이</h3><p class="how">글, 포스터, 안내문을 다 복사한 아이예요. 다시 나오지 않아요.</p><div class="log">' +
       L.map(function (r) { return '<div class="lr rg"><span class="who">' + esc(r.at) + '</span><b>' + esc(r.n) + '</b><span class="sm">' + esc(tname(r.t)) + ' 선생님께</span></div>'; }).join('') + '</div></div>';
   }
   // 16일 뒤 이번 달 카드 그림 = 이번 달 그림(missed.ym — 화면 D.ym은 다음 달분)
