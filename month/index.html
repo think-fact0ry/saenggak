@@ -525,13 +525,13 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   //  열쇠 = 이 화면 열쇠 그대로(01이 07에 되물어 확인 — 01 열쇠는 화면에 없다). 01을 못 부르면 띠 없이 지금 화면 그대로(대장 줄만 안 나옴).
   var GAS01 = 'https://script.google.com/macros/s/AKfycbyWOB7ue43d7uL4pCoQlevIiC61I1iLMLyyzDVi49aPXF8FHo0IbIURqDxKIJi5LVmRZA/exec';   // 01 웹앱(새 배포 금지, 01 폴더에서 clasp deploy -i)
   var PB_WATCH = 180000, PB_SLOW = 300000, PB_GIVEUP = 900000;
-  var PB = { until: 0, inGo: false, timer: 0, st: null, l5: null, workAt: 0, reloading: false, off: false, view: '', sig: '', dirty: '' };
+  var PB = { until: 0, inGo: false, timer: 0, st: null, l5: null, workAt: 0, reloading: false, off: false, view: '', sig: '', dirty: '', soft: false };
   function post01(body) {
     return fetch(GAS01, { method: 'POST', body: JSON.stringify(Object.assign({ k: key }, body)) }).then(function (r) {
       return r.text().then(function (t) { if (!r.ok) throw new Error('HTTP ' + r.status); try { return JSON.parse(t); } catch (e) { throw new Error('BAD_JSON'); } });
     });
   }
-  function pbWork() { var s = PB.st; return !!(PB.dirty || (s && ((s.run && s.run.seen && s.run.seen.length) || (s.wait && s.wait.length) || s.need))); }
+  function pbWork() { var s = PB.st; return !!((PB.dirty && !PB.soft) || (s && ((s.run && s.run.seen && s.run.seen.length) || (s.wait && s.wait.length) || s.need))); }
   function pbL5(v) {   // '2026/12/07 10:34:12' → '12월 7일 10:34'
     var m = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(String(v || ''));
     return m ? (+m[2]) + '월 ' + (+m[3]) + '일 ' + m[4] + ':' + m[5] : '';
@@ -540,10 +540,10 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     var s = PB.st, out = '';
     PB.sig = pbSig();   // 그린 모양 — pbGot이 이것과 다를 때만 다시 그림(시간이 지나 「오래 걸림」이 되는 것도)
     if (!s) return '';
-    var l5 = pbL5(PB.l5 || s.l5);   // 지금 아래 명단이 딛고 선 대장(다시 읽기가 성공해야 넘어감 — 옛 명단 위에 새 시각 X)
+    var l5 = pbL5(PB.l5);   // 지금 아래 명단이 딛고 선 대장만(다시 읽기가 성공해야 넘어감 — 옛 명단 위에 새 시각 X. 통합 중이라 빈 칸이면 줄 없음)
     if (pbWork()) out += PB.workAt && Date.now() - PB.workAt > PB_SLOW
       ? '<div class="look w band"><span>아직 결제내역을 넣는 중이에요. 지금 아래 아동은 ' + esc(l5 || '마지막') + ' 대장 기준이에요.</span><button class="more" data-a="pbre">다시 불러오기</button></div>'
-      : '<div class="look w band"><span>결제내역을 대장에 넣는 중이에요. 끝나면 카톡을 보낼 아동이 아래에 나옵니다.</span></div>';
+      : '<div class="look w band"><span>결제내역을 대장에 넣는 중이에요.' + (D && D.missed && D.missed.month && D.missed.month !== D.month ? '' : ' 끝나면 카톡을 보낼 아동이 아래에 나옵니다.') + '</span></div>';   // 16일 뒤 빈 탭(07이 명단을 안 셈) = 아동이 나올 일이 없어 약속을 뺌
     if (s.stuck && s.stuck.length) out += '<div class="look w band"><span>대장에 넣지 못한 엑셀이 있어요: ' + esc(s.stuck.join(', ')) + '. 카톡으로 알려 주세요.</span></div>';
     // 01 마지막 판 오류 = 넣는 중보다 먼저 보인다(폴더를 못 읽으면 넣는 중이 안 끝난다 — 12-01 리뷰 6)
     var ek = s.last && s.last.ek;
@@ -561,15 +561,18 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       PB.reloading = false;
       if (!ok) return;   // 못 읽음 = dirty 그대로 → 다음 state에 다시
       if (want && want !== '?') PB.l5 = want;
-      if (PB.dirty === want) PB.dirty = '';
+      if (PB.dirty === want) { PB.dirty = ''; PB.soft = false; }
       if (view === 'miss') render();
     }, function () { PB.reloading = false; });
   }
   function pbGot(s) {
     if (!s || !s.ok) { if (s && s.error === 'key') PB.off = true; return; }   // 'check'(07 답 못 받음) = 다음 차례에 다시
     PB.st = s;
-    if (PB.l5 === null) PB.l5 = s.l5 || '';   // 첫 답 = 지금 화면이 딛고 선 대장
-    if ((s.l5 && s.l5 !== PB.l5) || (s.ran && s.merged === '완료')) PB.dirty = s.l5 || PB.l5 || '?';
+    // 첫 답 = 탭을 연 때의 대장 — 지금 명단은 07 10분 캐시(L5와 상관없음)라 그보다 옛 대장일 수 있어 fresh로 한 번 다시(조용히 = 띠, 복사 잠금 없음 — 12-01 2차 리뷰 2-b)
+    //  기준 시각(PB.l5)은 그 다시 읽기가 성공해야 생긴다 — 첫 답이 늦게 와 이미 새 대장이어도 옛 명단 위에 새 시각을 그리지 않게
+    if (PB.l5 === null) { PB.l5 = ''; PB.dirty = s.l5 || '?'; PB.soft = true; }
+    var seen = PB.dirty && PB.dirty !== '?' ? PB.dirty : PB.l5;   // 이미 다시 읽으러 가는 대장이면 같은 것으로 셈
+    if ((s.l5 && s.l5 !== seen) || (s.ran && s.merged === '완료')) { PB.dirty = s.l5 || seen || '?'; PB.soft = false; }
     if (pbWork()) { if (!PB.workAt) PB.workAt = Date.now(); } else PB.workAt = 0;
     if (PB.dirty) pbReload();
     if (pbSig() !== PB.sig && view === 'miss') render();
@@ -579,6 +582,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     if (PB.off || view !== 'miss' || document.hidden) return;
     var working = pbWork() && !(PB.workAt && Date.now() - PB.workAt > PB_GIVEUP);   // 넣는 중이 15분 넘으면 탭을 다시 열 때까지 쉼(01 5분 트리거가 이어서 함)
     if (!(Date.now() < PB.until || working || PB.inGo)) return;
+    if (PB.dirty) pbReload();   // 01이 답을 못 줘도(check, 연결) 못 끝난 다시 읽기는 차례마다 다시
     var sendGo = !PB.inGo;
     if (sendGo) {
       PB.inGo = true;
