@@ -341,7 +341,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   var S = {};                   // 선생님별 답 처리 창 상태
   var hasAdmin = !!lsGet(ADMIN_TOKEN_KEY);
 
-  function load(first, fresh) {
+  function load(first, fresh, quiet) {
     if (first) app.innerHTML = title('월 계획안') + '<div class="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>';
     var tryKey = function (d) {   // 「열쇠 틀림」이면 남은 후보 열쇠로 한 번 더(새 링크가 틀려도 쓰던 열쇠로 열린다)
       var i = keys.indexOf(key);
@@ -350,6 +350,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     };
     return readMonth(fresh).then(tryKey).then(function (d) {
       if (!d || !d.ok) {
+        if (quiet) return false;   // 결제내역 바로 넣기 뒤 다시 읽기 — 실패해도 지금 화면 그대로, 다음 차례에 다시(pbReload)
         if (d && d.error === 'key') msg('링크가 바뀌었어요. 대표님께 새 링크를 받아 한 번만 열어주세요.');
         else msg('불러오지 못했어요.', true);
         return false;
@@ -372,7 +373,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       loadPosterV();
       loadPosterM();
       return true;
-    }).catch(function () { msg('불러오지 못했어요. 인터넷 연결을 확인해주세요.', true); return false; });
+    }).catch(function () { if (!quiet) msg('불러오지 못했어요. 인터넷 연결을 확인해주세요.', true); return false; });
   }
   // 포스터 그림은 무거워 명단과 따로 받는다(07 action poster = data URL — 캔버스로 PNG를 만들어 복사하려면 남의 주소 그림은 못 쓴다)
   //  세 번(바로, 1.2초, 3초) 받아 보고 안 되면 그 그림 칸에 「불러오지 못했어요」 + 다시 불러오기(posterErr / posterHErr) — 10-31 리뷰:
@@ -524,13 +525,13 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   //  열쇠 = 이 화면 열쇠 그대로(01이 07에 되물어 확인 — 01 열쇠는 화면에 없다). 01을 못 부르면 띠 없이 지금 화면 그대로(대장 줄만 안 나옴).
   var GAS01 = 'https://script.google.com/macros/s/AKfycbyWOB7ue43d7uL4pCoQlevIiC61I1iLMLyyzDVi49aPXF8FHo0IbIURqDxKIJi5LVmRZA/exec';   // 01 웹앱(새 배포 금지, 01 폴더에서 clasp deploy -i)
   var PB_WATCH = 180000, PB_SLOW = 300000, PB_GIVEUP = 900000;
-  var PB = { until: 0, inGo: false, timer: 0, st: null, l5: null, workAt: 0, reloading: false, off: false, view: '', sig: '' };
+  var PB = { until: 0, inGo: false, timer: 0, st: null, l5: null, workAt: 0, reloading: false, off: false, view: '', sig: '', dirty: '' };
   function post01(body) {
     return fetch(GAS01, { method: 'POST', body: JSON.stringify(Object.assign({ k: key }, body)) }).then(function (r) {
       return r.text().then(function (t) { if (!r.ok) throw new Error('HTTP ' + r.status); try { return JSON.parse(t); } catch (e) { throw new Error('BAD_JSON'); } });
     });
   }
-  function pbWork() { var s = PB.st; return !!(s && ((s.run && s.run.seen && s.run.seen.length) || (s.wait && s.wait.length) || s.need)); }
+  function pbWork() { var s = PB.st; return !!(PB.dirty || (s && ((s.run && s.run.seen && s.run.seen.length) || (s.wait && s.wait.length) || s.need))); }
   function pbL5(v) {   // '2026/12/07 10:34:12' → '12월 7일 10:34'
     var m = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(String(v || ''));
     return m ? (+m[2]) + '월 ' + (+m[3]) + '일 ' + m[4] + ':' + m[5] : '';
@@ -539,7 +540,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     var s = PB.st, out = '';
     PB.sig = pbSig();   // 그린 모양 — pbGot이 이것과 다를 때만 다시 그림(시간이 지나 「오래 걸림」이 되는 것도)
     if (!s) return '';
-    var l5 = pbL5(s.l5);
+    var l5 = pbL5(PB.l5 || s.l5);   // 지금 아래 명단이 딛고 선 대장(다시 읽기가 성공해야 넘어감 — 옛 명단 위에 새 시각 X)
     if (pbWork()) out += PB.workAt && Date.now() - PB.workAt > PB_SLOW
       ? '<div class="look w band"><span>아직 결제내역을 넣는 중이에요. 지금 아래 아동은 ' + esc(l5 || '마지막') + ' 대장 기준이에요.</span><button class="more" data-a="pbre">다시 불러오기</button></div>'
       : '<div class="look w band"><span>결제내역을 대장에 넣는 중이에요. 끝나면 카톡을 보낼 아동이 아래에 나옵니다.</span></div>';
@@ -551,21 +552,26 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     if (l5) out += '<p class="look badn">대장 반영: ' + esc(l5) + '</p>';
     return out;
   }
-  function pbSig() { var s = PB.st; return s ? [pbWork(), PB.workAt && Date.now() - PB.workAt > PB_SLOW, (s.stuck || []).join(), s.last && s.last.ek, s.l5].join('|') : ''; }
+  function pbSig() { var s = PB.st; return s ? [pbWork(), PB.workAt && Date.now() - PB.workAt > PB_SLOW, (s.stuck || []).join(), s.last && s.last.ek, PB.l5].join('|') : ''; }
   function pbReload() {
     if (PB.reloading) return;
     PB.reloading = true;
-    load(false, true).then(function () { PB.reloading = false; }, function () { PB.reloading = false; });
+    var want = PB.dirty;
+    load(false, true, true).then(function (ok) {
+      PB.reloading = false;
+      if (!ok) return;   // 못 읽음 = dirty 그대로 → 다음 state에 다시
+      if (want && want !== '?') PB.l5 = want;
+      if (PB.dirty === want) PB.dirty = '';
+      if (view === 'miss') render();
+    }, function () { PB.reloading = false; });
   }
   function pbGot(s) {
     if (!s || !s.ok) { if (s && s.error === 'key') PB.off = true; return; }   // 'check'(07 답 못 받음) = 다음 차례에 다시
-    var was = PB.l5;
     PB.st = s;
+    if (PB.l5 === null) PB.l5 = s.l5 || '';   // 첫 답 = 지금 화면이 딛고 선 대장
+    if ((s.l5 && s.l5 !== PB.l5) || (s.ran && s.merged === '완료')) PB.dirty = s.l5 || PB.l5 || '?';
     if (pbWork()) { if (!PB.workAt) PB.workAt = Date.now(); } else PB.workAt = 0;
-    var changed = was !== null && s.l5 && s.l5 !== was;
-    if (s.l5) PB.l5 = s.l5;
-    if (changed || (s.ran && s.merged === '완료')) { pbReload(); return; }
-    if (PB.l5 === null) PB.l5 = s.l5 || '';
+    if (PB.dirty) pbReload();
     if (pbSig() !== PB.sig && view === 'miss') render();
   }
   function pbLoop() {
@@ -573,11 +579,12 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     if (PB.off || view !== 'miss' || document.hidden) return;
     var working = pbWork() && !(PB.workAt && Date.now() - PB.workAt > PB_GIVEUP);   // 넣는 중이 15분 넘으면 탭을 다시 열 때까지 쉼(01 5분 트리거가 이어서 함)
     if (!(Date.now() < PB.until || working || PB.inGo)) return;
-    if (!PB.inGo) {
+    var sendGo = !PB.inGo;
+    if (sendGo) {
       PB.inGo = true;
       post01({ a: 'go' }).then(function (s) { PB.inGo = false; pbGot(s); }, function () { PB.inGo = false; });
     } else post01({ a: 'state' }).then(pbGot, function () {});
-    PB.timer = setTimeout(pbLoop, PB.inGo ? 6000 : 10000);
+    PB.timer = setTimeout(pbLoop, sendGo ? 10000 : 6000);   // go를 보낸 차례 = 10초 뒤 다음 go, go가 길게 도는 동안 = 6초마다 state
   }
   function pbKick() { PB.until = Date.now() + PB_WATCH; if (!PB.timer) pbLoop(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && view === 'miss' && D) pbKick(); });
