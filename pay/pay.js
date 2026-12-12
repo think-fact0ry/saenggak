@@ -7,6 +7,10 @@
   var Q = new URLSearchParams(location.search);
   var DEMO = Q.get('demo') === '1';
   var SCENE = Q.get('scene') || '';
+  // 유성 「선생님 화면 보기」(pay/view/) 안에 떴을 때 = {name, call(body)}. 서버 부르기를 바깥 창이 대신하고, 이 기기에 아무것도 안 남기고, 확인은 못 남긴다.
+  // 같은 주소(origin)의 바깥 창만 읽힌다 — 다른 사이트가 감싸면 예외 → 평소 화면
+  var PEEK = null; try { if (window.parent !== window) PEEK = window.parent.PAY_PEEK || null; } catch (e) { PEEK = null; }
+  if (PEEK) window.PAY_PEEKED = 1;   // 바깥 틀이 「보기로 떴다」를 확인하는 표식
   var KEY = 'tf_pay_v1', HINT_KEY = 'tf_pay_hint';
   var OTP_TTL = 300;   // ⚠️ 서버 인증번호 유효 시간과 같아야 한다(28 Code.js PAY_OTP_TTL)
   var $ = function (id) { return document.getElementById(id); };
@@ -15,20 +19,20 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fmt(n) { return Number(n).toLocaleString('ko-KR'); }
   var memStore = null;   // 예시는 기기에 안 남긴다
-  function sess() { if (DEMO) return memStore; try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function sess() { if (DEMO || PEEK) return memStore; try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function setSess(v) {
-    if (DEMO) { memStore = v; return; }
+    if (DEMO || PEEK) { memStore = v; return; }
     try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { }
   }
   // 문자 기다리는 중 = { phone, deadline }. 문자 앱에 다녀오면 브라우저가 페이지를 새로 열 수 있다 →
   // 시간 안이면 휴대폰 번호 화면이 아니라 6칸으로 바로(유성 10-12 소장님 「인증번호 보고나면 앱이 닫혀」)
   var PEND_KEY = 'tf_pay_otp';
   function setPend(v) {
-    if (DEMO) return;
+    if (DEMO || PEEK) return;
     try { if (v) localStorage.setItem(PEND_KEY, JSON.stringify(v)); else localStorage.removeItem(PEND_KEY); } catch (e) { }
   }
   function getPend() {
-    if (DEMO) return null;
+    if (DEMO || PEEK) return null;
     try {
       var p = JSON.parse(localStorage.getItem(PEND_KEY) || 'null');
       return p && /^01\d{8,9}$/.test(p.phone) && p.deadline - Date.now() > 5000 ? p : null;   // 5초도 안 남았으면 그냥 처음부터
@@ -41,6 +45,7 @@
   var READS = { my: 1, file: 1 };
   function isTransient(x) { return x instanceof TypeError || String(x && x.message) === 'BAD_REPLY'; }
   function call(body) {
+    if (PEEK) return PEEK.call(body);
     if (DEMO) return demoApi(body);
     if (!GAS_EXEC) return Promise.reject(new Error('NO_SERVER'));
     var once = function () {
@@ -67,7 +72,7 @@
   }
   // 서버를 미리 깨운다(콜드스타트 2~5초 — 상담일지 warmGas 결). 응답은 안 읽는다
   var warmAt = 0;
-  function warm() { if (DEMO || !GAS_EXEC || Date.now() - warmAt < 60000) return; warmAt = Date.now(); try { fetch(GAS_EXEC, { method: 'GET', mode: 'no-cors', cache: 'no-store' }).catch(function () { }); } catch (e) { } }
+  function warm() { if (DEMO || PEEK || !GAS_EXEC || Date.now() - warmAt < 60000) return; warmAt = Date.now(); try { fetch(GAS_EXEC, { method: 'GET', mode: 'no-cors', cache: 'no-store' }).catch(function () { }); } catch (e) { } }
 
   // ───────────── 화면 겹 ─────────────
   var stack = [];
@@ -478,6 +483,7 @@
   // 확인 = 교부 증거라 낙관 표시를 안 한다 — 서버가 남긴 뒤에만 「확인했어요」 줄(누른 동안은 버튼 위 로딩, §4.13-4).
   // 화면이 본 판(ver)을 같이 보낸다 → 그 사이 정정본이 올라왔으면 서버가 stale로 돌려주고 새로 불러온다(본 적 없는 판을 확인으로 남기지 않음)
   function doAck(p, i, b) {
+    if (PEEK) { toast('보기 화면이에요\n확인은 선생님만 남길 수 있어요'); return; }
     var m = ME.months[i], s = sess(), g = p._gen, ym = m.ym;
     if (ackBusy[ym]) return; ackBusy[ym] = 1;
     btnLoad(b, '확인을 남기고 있어요');
@@ -635,6 +641,7 @@
   }
   function closeViewer() { if (view && view.doc) { try { view.doc.destroy(); } catch (e) { } } view = null; $('vhint').classList.remove('on'); }
   function firstHint() {   // 처음 한 번만(이 기기) — 확대가 된다는 걸 모르면 7~8px 글자를 그대로 읽게 된다
+    if (PEEK) return;
     var seen = false; try { seen = !!localStorage.getItem(HINT_KEY); localStorage.setItem(HINT_KEY, '1'); } catch (e) { }
     if (seen && !DEMO) return;
     var h = $('vhint'); h.classList.add('on'); setTimeout(function () { h.classList.remove('on'); }, 2600);
@@ -771,7 +778,8 @@
   }
 
   // ═════════════ 시작 ═════════════
-  if (DEMO && SCENE && SCENE !== 'id') memStore = { t: 'demo', name: '김하늘' };
+  if (PEEK) memStore = { t: '', name: PEEK.name };
+  else if (DEMO && SCENE && SCENE !== 'id') memStore = { t: 'demo', name: '김하늘' };
   if (sess()) { setPend(null); openHome(false); }
   else {
     openId();
