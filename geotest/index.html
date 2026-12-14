@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>센터 위치 재기</title>
+<title>센터 위치 지정</title>
 <!-- 08 반출납: 「센터 근처에서 물품을 비추면 반납」(유성 2026-12-14)이 되는지 그 자리에서 재는 화면.
      재는 것 = 첫 위치까지 걸린 시간, 오차, 센터까지 거리, 실패 이유. 좌표는 화면에도 글에도 안 남기고 어디로도 안 보낸다.
+     PC로 열면 휴대폰으로 찍을 QR만 나온다(현아쌤 업무표 링크가 PC라서, 12-14 2판).
      센터 좌표 = provider-map.html CENTERS와 같은 값(바꾸면 둘 다). 앱에 넣고 나면 이 화면은 지운다. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -15,10 +16,10 @@
 body{margin:0;font-family:'Pretendard Variable',Pretendard,-apple-system,sans-serif;color:var(--g900);word-break:keep-all;-webkit-font-smoothing:antialiased}
 main{max-width:520px;margin:0 auto;padding:28px 18px 40px}
 h1{font-size:24px;font-weight:800;letter-spacing:-.6px;margin:0 2px 20px}
-.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--g100);border-radius:14px;padding:5px}
-.seg button{border:0;background:none;font:600 15px/1 inherit;font-family:inherit;color:var(--g600);padding:14px 2px;border-radius:10px;min-height:44px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--g100);border-radius:14px;padding:5px}
+.seg button{border:0;background:none;font-weight:600;font-size:15px;line-height:1;font-family:inherit;color:var(--g600);padding:14px 2px;border-radius:10px;min-height:44px}
 .seg button.on{background:#fff;color:var(--g900);box-shadow:0 1px 4px rgba(0,0,0,.1)}
-.btn{width:100%;border:0;border-radius:14px;padding:18px;font:700 17px/1.2 inherit;font-family:inherit;background:var(--green600);color:#fff;margin-top:14px}
+.btn{width:100%;border:0;border-radius:14px;padding:18px;font-weight:700;font-size:17px;line-height:1.2;font-family:inherit;background:var(--green600);color:#fff;margin-top:14px}
 .btn:disabled{background:var(--p-disabled)}
 .btn.weak{background:var(--g100);color:var(--g700)}
 .card{border-radius:14px;padding:16px 18px;margin-top:12px;background:var(--g100)}
@@ -26,22 +27,26 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.6px;margin:0 2px 20px}
 .card b{display:block;font-size:17px} .card.ok b{color:var(--green700)} .card.no b{color:var(--warn-weak-fg)}
 .card span{display:block;font-size:15px;line-height:1.6;color:var(--g700);margin-top:4px}
 #live{min-height:24px;margin:14px 4px 0;font-size:15px;color:var(--g600)}
-textarea{width:100%;height:150px;margin-top:12px;border:1px solid var(--g200);border-radius:14px;padding:12px;font:13.5px/1.5 inherit;font-family:inherit;display:none}
+#pc{display:none;text-align:center;padding-top:72px}#pc svg{width:280px;height:280px}
+@media (hover:hover) and (pointer:fine){#pc{display:block}#ph{display:none}}
+textarea{width:100%;height:150px;margin-top:12px;border:1px solid var(--g200);border-radius:14px;padding:12px;font-size:13.5px;line-height:1.5;font-family:inherit;display:none}
 </style>
 </head>
-<body><main>
-<h1>지금 어디에 있어요?</h1>
-<div class="seg" id="seg"><button>주안</button><button>서구</button><button>행복</button><button>연수</button><button>다른 곳</button></div>
-<button class="btn" id="go" disabled>위치 재기</button>
+<body>
+<main id="pc"><h1>휴대폰 카메라로 찍어주세요</h1><svg viewBox="0 0 41 41" shape-rendering="crispEdges" role="img" aria-label="휴대폰으로 여는 QR"><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM36 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM23 5h1v1h-1zM26 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM33 7h1v1h-1zM34 7h1v1h-1zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM23 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM21 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1zM35 10h1v1h-1zM36 10h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM21 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM4 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM30 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM36 12h1v1h-1zM4 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM27 13h1v1h-1zM29 13h1v1h-1zM33 13h1v1h-1zM34 13h1v1h-1zM35 13h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM25 14h1v1h-1zM27 14h1v1h-1zM33 14h1v1h-1zM35 14h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM9 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM29 15h1v1h-1zM35 15h1v1h-1zM36 15h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM20 16h1v1h-1zM23 16h1v1h-1zM25 16h1v1h-1zM26 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM30 16h1v1h-1zM32 16h1v1h-1zM33 16h1v1h-1zM35 16h1v1h-1zM36 16h1v1h-1zM5 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM18 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM29 17h1v1h-1zM31 17h1v1h-1zM34 17h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM14 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM22 18h1v1h-1zM24 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM35 18h1v1h-1zM5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM18 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM28 20h1v1h-1zM30 20h1v1h-1zM32 20h1v1h-1zM35 20h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM27 21h1v1h-1zM33 21h1v1h-1zM34 21h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM14 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM21 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM33 22h1v1h-1zM35 22h1v1h-1zM4 23h1v1h-1zM9 23h1v1h-1zM16 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM31 23h1v1h-1zM35 23h1v1h-1zM36 23h1v1h-1zM7 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM29 24h1v1h-1zM30 24h1v1h-1zM32 24h1v1h-1zM33 24h1v1h-1zM4 25h1v1h-1zM5 25h1v1h-1zM6 25h1v1h-1zM8 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM23 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM29 25h1v1h-1zM31 25h1v1h-1zM33 25h1v1h-1zM34 25h1v1h-1zM35 25h1v1h-1zM6 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM23 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM35 26h1v1h-1zM7 27h1v1h-1zM8 27h1v1h-1zM9 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM28 27h1v1h-1zM32 27h1v1h-1zM35 27h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM32 28h1v1h-1zM35 28h1v1h-1zM36 28h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM15 29h1v1h-1zM16 29h1v1h-1zM17 29h1v1h-1zM18 29h1v1h-1zM19 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM24 29h1v1h-1zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM35 29h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM9 30h1v1h-1zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM15 30h1v1h-1zM16 30h1v1h-1zM17 30h1v1h-1zM18 30h1v1h-1zM19 30h1v1h-1zM20 30h1v1h-1zM22 30h1v1h-1zM25 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM33 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM13 31h1v1h-1zM16 31h1v1h-1zM17 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM24 31h1v1h-1zM25 31h1v1h-1zM26 31h1v1h-1zM28 31h1v1h-1zM32 31h1v1h-1zM35 31h1v1h-1zM36 31h1v1h-1zM4 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM19 32h1v1h-1zM20 32h1v1h-1zM23 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM28 32h1v1h-1zM29 32h1v1h-1zM30 32h1v1h-1zM31 32h1v1h-1zM32 32h1v1h-1zM33 32h1v1h-1zM4 33h1v1h-1zM6 33h1v1h-1zM7 33h1v1h-1zM8 33h1v1h-1zM10 33h1v1h-1zM14 33h1v1h-1zM17 33h1v1h-1zM18 33h1v1h-1zM22 33h1v1h-1zM23 33h1v1h-1zM24 33h1v1h-1zM28 33h1v1h-1zM30 33h1v1h-1zM31 33h1v1h-1zM32 33h1v1h-1zM33 33h1v1h-1zM4 34h1v1h-1zM6 34h1v1h-1zM7 34h1v1h-1zM8 34h1v1h-1zM10 34h1v1h-1zM13 34h1v1h-1zM16 34h1v1h-1zM17 34h1v1h-1zM19 34h1v1h-1zM21 34h1v1h-1zM22 34h1v1h-1zM24 34h1v1h-1zM26 34h1v1h-1zM27 34h1v1h-1zM28 34h1v1h-1zM30 34h1v1h-1zM31 34h1v1h-1zM32 34h1v1h-1zM33 34h1v1h-1zM34 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM16 35h1v1h-1zM17 35h1v1h-1zM18 35h1v1h-1zM19 35h1v1h-1zM20 35h1v1h-1zM21 35h1v1h-1zM23 35h1v1h-1zM24 35h1v1h-1zM25 35h1v1h-1zM27 35h1v1h-1zM28 35h1v1h-1zM29 35h1v1h-1zM30 35h1v1h-1zM4 36h1v1h-1zM5 36h1v1h-1zM6 36h1v1h-1zM7 36h1v1h-1zM8 36h1v1h-1zM9 36h1v1h-1zM10 36h1v1h-1zM12 36h1v1h-1zM14 36h1v1h-1zM15 36h1v1h-1zM16 36h1v1h-1zM21 36h1v1h-1zM25 36h1v1h-1zM26 36h1v1h-1zM27 36h1v1h-1zM28 36h1v1h-1zM36 36h1v1h-1z"/></svg></main>
+<main id="ph">
+<h1>현재 위치는?</h1>
+<div class="seg" id="seg"><button>주안센터</button><button>서구센터</button><button>행복센터</button><button>연수센터</button></div>
+<button class="btn" id="go" disabled>위치 지정</button>
 <div id="live"></div>
 <div id="list"></div>
 <button class="btn weak" id="copy" style="display:none">결과 복사</button>
 <textarea id="out" readonly></textarea>
 </main>
 <script>
-var CENTERS=[['주안',37.4635698973712,126.683828041565],['서구',37.5239167403055,126.680236578352],
-             ['연수',37.4230718232193,126.676284017506],['행복',37.4498690028326,126.73172295466]];
-var WAIT=20000, KEY='tf_geotest_v1', place='', rows=[];
+var CENTERS=[['주안센터',37.4635698973712,126.683828041565],['서구센터',37.5239167403055,126.680236578352],
+             ['연수센터',37.4230718232193,126.676284017506],['행복센터',37.4498690028326,126.73172295466]];
+var WAIT=20000, KEY='tf_geotest_v2', place='', rows=[];
 var $=function(i){return document.getElementById(i)};
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(e){}}
@@ -52,13 +57,13 @@ function br(){var u=navigator.userAgent;return (/iPhone|iPad/.test(u)?'아이폰
 function m(v){return v>=10000?Math.round(v/1000)+'km':Math.round(v)+'m'}
 function line(r){
   if(r.err)return r.t+' '+r.place+' / 실패: '+r.err+' / 권한 '+r.perm0+' → '+r.perm1+' / '+r.ms+'초 / '+r.br;
-  return r.t+' '+r.place+' / 첫 위치 '+r.s1+'초, '+r.n+' 센터까지 '+m(r.d1)+', 오차 '+m(r.a1)+' / 20초 안 가장 나은 값 '+m(r.d2)+', 오차 '+m(r.a2)+' / 권한 '+r.perm0+' → '+r.perm1+' / '+r.br}
+  return r.t+' '+r.place+' / 첫 위치 '+r.s1+'초, '+r.n+'까지 '+m(r.d1)+', 오차 '+m(r.a1)+' / 20초 안 가장 나은 값 '+m(r.d2)+', 오차 '+m(r.a2)+' / 권한 '+r.perm0+' → '+r.perm1+' / '+r.br}
 function draw(){
   $('list').innerHTML='';
   rows.slice().reverse().forEach(function(r){
     var c=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
-    c.className='card '+(r.err?'no':(r.d1<=300?'ok':(r.place==='다른 곳'?'':'no')));
-    b.textContent=r.place+(r.err?' 못 쟀어요':' 쟀어요, '+m(r.d1)); s.textContent=line(r);
+    c.className='card '+(r.err?'no':(r.d1<=300?'ok':'no'));
+    b.textContent=r.place+(r.err?' 위치를 지정하지 못했어요':' 위치를 지정했어요'); s.textContent=line(r);
     c.appendChild(b);c.appendChild(s);$('list').appendChild(c)});
   $('copy').style.display=rows.length?'':'none';
 }
@@ -76,7 +81,7 @@ $('go').onclick=async function(){
     else{r.err=err||('20초 안에 위치가 안 왔어요'+(r.last?', '+r.last:''));r.ms=sec()}
     rows.push(r);save();draw();$('live').textContent='';btn.disabled=false}
   if(!navigator.geolocation)return fin('이 브라우저는 위치를 못 써요');
-  tick=setInterval(function(){$('live').textContent='재고 있어요 '+sec()+'초'+(first?', 오차 '+m(best.a):'');if(performance.now()-t0>WAIT)fin()},200);
+  tick=setInterval(function(){$('live').textContent='위치를 찾고 있어요 '+sec()+'초'+(first?', 오차 '+m(best.a):'');if(performance.now()-t0>WAIT)fin()},200);
   id=navigator.geolocation.watchPosition(function(p){
     var c=toCenter(p.coords,where),v={n:c.n,d:c.d,a:p.coords.accuracy,s:sec()};
     if(!first)first=v;if(!best||v.a<best.a)best=v;
