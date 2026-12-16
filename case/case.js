@@ -60,10 +60,10 @@ function scOf(p){var d=p.querySelector('.deck');return d?d.children[Math.round(d
 function fade(p){if(p.classList.contains('gone'))return;var s=scOf(p),b=p.querySelector('.deck')||s;if(!s)return;p.style.setProperty('--sf-t',b.offsetTop+'px');p.style.setProperty('--sf-h',b.clientHeight+'px');var o=s.scrollHeight-s.clientHeight>2;p.classList.toggle('moreTop',o&&s.scrollTop>2);p.classList.toggle('more',o&&s.scrollTop+s.clientHeight<s.scrollHeight-2)}
 function fadeAll(){document.querySelectorAll('.pg').forEach(fade)}
 document.addEventListener('scroll',function(e){var p=e.target.closest&&e.target.closest('.pg');if(p)fade(p)},true);
-addEventListener('resize',function(){fadeAll();fit()});
+addEventListener('resize',function(){fadeAll();fit();if(cur()==='pKid')segFit('#pKid .seg')});   // 화면 폭이 바뀌면 세그 필도 다시 잼
 function put(id,h){$(id).innerHTML=h;fade($(id))}
 var tT=0;
-function toast(m,ok){var t=$('toast'),c=$(cur())&&$(cur()).querySelector('.cta,.foot');t.querySelector('.tx').textContent=m;t.classList.toggle('okk',!!ok);t.style.bottom=c?c.offsetHeight+12+'px':'';t.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){t.classList.remove('on')},2600)}
+function toast(m,ok,ms){var t=$('toast'),c=$(cur())&&$(cur()).querySelector('.cta,.foot');t.querySelector('.tx').textContent=m;t.classList.toggle('okk',!!ok);t.style.bottom=c?c.offsetHeight+12+'px':'';t.classList.add('on');clearTimeout(tT);tT=setTimeout(function(){t.classList.remove('on')},ms||2600)}
 function shake(e){e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
 document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest('.btn');if(!b||/\b(off|line|gray)\b/.test(b.className))return;if(!b.querySelector('.bl'))b.innerHTML='<span class="bl">'+b.innerHTML+'</span>';var r=b.getBoundingClientRect(),x=e.clientX-r.left,s=document.createElement('span');s.className='rip';s.style.left=x+'px';s.style.setProperty('--rs',Math.ceil(Math.hypot(Math.max(x,r.width-x),r.height/2)/15)+1);b.appendChild(s);requestAnimationFrame(function(){s.classList.add('go')});setTimeout(function(){s.classList.add('fade');setTimeout(function(){s.remove()},320)},420)});
 function close(){['mdim','cmodal','sheet'].forEach(function(i){$(i).classList.remove('on')})}
@@ -71,12 +71,13 @@ function dimClose(){if($('cmodal').classList.contains('on')&&$('cmR').querySelec
 $('mdim').onclick=dimClose;
 function box(t,s,btns){$('cmT').textContent=t;$('cmS').textContent=s;$('cmR').innerHTML=btns.map(function(b){return '<button class="btn'+(b[1]?'':' gray')+'" data-a="'+(b[2]||'close')+'">'+b[0]+'</button>'}).join('');$('mdim').classList.add('on');$('cmodal').classList.add('on')}
 function sheet(t,rows){$('shT').textContent=t;$('shIn').innerHTML='<div class="mlist">'+rows.join('')+'</div>';$('mdim').classList.add('on');$('sheet').classList.add('on');$('shIn').scrollTop=0;shFade()}
-function shFade(){var b=$('shIn');$('sheet').classList.toggle('more',b.scrollTop+b.clientHeight<b.scrollHeight-2)}
+function shFade(){var b=$('shIn'),s=$('sheet');s.style.setProperty('--sh-t',b.offsetTop+'px');s.classList.toggle('more',b.scrollTop+b.clientHeight<b.scrollHeight-2);s.classList.toggle('moretop',b.scrollTop>2)}   // 위아래 띠(§4.13-6 A안)
 $('shIn').addEventListener('scroll',shFade);
 var sy=null;
-$('sheet').addEventListener('pointerdown',function(e){if(e.clientY-$('sheet').getBoundingClientRect().top<64)sy=e.clientY});
-addEventListener('pointermove',function(e){if(sy!==null){$('sheet').style.transition='none';$('sheet').style.transform='translateY('+Math.max(0,e.clientY-sy)+'px) scale(.98)'}});
-addEventListener('pointerup',function(e){if(sy!==null){var d=e.clientY-sy;sy=null;$('sheet').style.transition='';$('sheet').style.transform='';if(d>80)close()}});
+$('sheet').addEventListener('pointerdown',function(e){if(e.clientY-$('sheet').getBoundingClientRect().top<64){sy=e.clientY;$('sheet').style.transition='transform .12s';$('sheet').style.transform='scale(.97)'}});   // 잡는 순간 살짝 작아짐(§4.3-5ⓒ)
+addEventListener('pointermove',function(e){if(sy!==null){$('sheet').style.transition='none';$('sheet').style.transform='translateY('+Math.max(0,e.clientY-sy)+'px) scale(.97)'}});
+function shDrop(e){if(sy!==null){var d=e.clientY-sy;sy=null;$('sheet').style.transition='';$('sheet').style.transform='';if(d>80)close()}}
+addEventListener('pointerup',shDrop);addEventListener('pointercancel',function(){if(sy!==null){sy=null;$('sheet').style.transition='';$('sheet').style.transform=''}});   // 끊긴 끌기 = 제자리(리뷰 8)
 
 // ── 조각 ──
 function row(a,n,s,r,c){return '<button class="mrow '+(c||'')+'" data-a="'+a+'"><span class="n">'+n+(s?'<small>'+s+'</small>':'')+'</span>'+(r===undefined?'<span class="chev">'+R+'</span>':r)+'</button>'}
@@ -91,7 +92,9 @@ function setG(e,g){if(g==='')delete e.dataset.g;else e.dataset.g=g;document.quer
 var FAIL='<div class="state"><div class="ill"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><polyline points="20 4 20 8 16 8"/></svg></div><b>초안을 불러오지 못했어요</b><p>잠시 뒤 다시 시도해 주세요</p></div>';
 var LOCK='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function sk(n){var h='';while(n--)h+='<div class="mrow"><span class="n"><span class="sk-b" style="width:58%;height:20px"></span><small><span class="sk-b" style="width:78%;height:16px"></span></small></span></div>';return h}
-var SKREAD='<div class="body">'+sk(1)+'<span class="sk-b" style="display:block;margin-top:14px;width:100%;height:220px;border-radius:14px"></span></div>';
+var SKREAD='<div class="body">'+sk(1)+'<span class="sk-b" style="display:block;margin-top:14px;width:100%;height:220px;border-radius:var(--r-md)"></span></div>';
+// 첫 화면 덩어리 = 실제 첫 화면 모양(이어서 줄, 제목 두 줄, 나이 칸, 회기 칸 — §5.4 같은 자리 같은 크기)
+function skHome(cont){var B=function(w,h,m,r){return '<span class="sk-b" style="display:block;width:'+w+';height:'+h+'px;margin-top:'+m+'px'+(r?';border-radius:var('+r+')':'')+'"></span>'};return '<div class="body top64">'+(cont?B('100%',72,0,'--r-lg')+'<div style="height:26px"></div>':'')+B('70%',30,0)+B('46%',30,8)+B('100%',58,30,'--r-md')+B('60%',36,12,'--r-md')+B('100%',58,20,'--r-md')+'</div>'}
 var retryFn=null;
 // 못 불러옴(일시 오류) = 빨강 없이, 다시 시도 하나(§4.5). 화면 전체가 못 쓰게 된 곳에만
 function failIn(id,fn,noHd){retryFn=fn;put(id,(noHd?'':hd())+'<div class="body top64">'+FAIL+'</div><div class="cta"><button class="btn" data-a="retry">다시 시도</button></div>')}
@@ -105,12 +108,12 @@ var keys=[],savedKey='',skel=false;   // skel = 첫 화면을 덩어리로 그�
 function boot(){
   bootP=tryKey(0).then(function(){return Promise.all([read({a:'kids'}).then(function(d){mergeKids(d.아이들||[])}),loadPend()])}).then(function(){bootOk=true;if(cur()==='pHome'&&(skel||pend)){skel=false;home()}},function(x){
     if(x&&x.message==='key')return;   // keyState를 이미 그림
-    failIn('pHome',function(){skel=true;put('pHome','<div class="body top64">'+sk(3)+'</div>');boot()},1);throw x});
+    failIn('pHome',function(){skel=true;put('pHome',skHome());boot()},1);throw x});
   bootP.catch(function(){});return bootP}
 function tryKey(i){if(KEY&&i===0)return read({a:'hello'}).then(hello);   // 다시 시도 = 받아 준 열쇠로
   return read({a:'hello',k:keys[i]}).then(function(d){KEY=keys[i];if(KEY!==savedKey){lsSet(KEY_STORE,KEY);savedKey=KEY}hashOff();hello(d)},function(x){
     if(x.srv&&x.message==='key'){if(i+1<keys.length)return tryKey(i+1);keyState(false);throw x}throw x})}   // 안 맞아도 저장값은 그대로 둔다
-function hello(d){N=d.회기이름||[];WHY=d.의뢰사유||[];if(d.띠&&d.띠.length===3)BANDS=d.띠}
+function hello(d){N=d.회기이름||[];WHY=d.의뢰사유||[];if(d.띠&&d.띠.length===3)BANDS=d.띠;if(d.한도없음)try{localStorage.removeItem('cs-limit')}catch(e){}}   // 하루 한도 없는 분(대표) = 이 폰에 남은 「오늘 다 만듦」 표시도 지움
 // 저장된 작업: state로 어디까지 됐는지 읽어 「이어서 만들기」로(끝났으면 지움)
 function loadPend(){var s=jobGet();if(!s)return null;
   return read({a:'state',j:s.j}).then(function(d){var w=d.작업||{},kid=w.아이||s.kid;if(!kid){jobDrop(s.j);return}
@@ -144,7 +147,9 @@ var now={k:null,n:1,g:0,ns:null,list:null};
 function kidPage(k){now.k=k;var g=G[now.g],h='';
  for(var n=g[1];n<=g[2];n++){var t=has(k,n);h+='<button class="mrow'+(t?'':' none')+'" data-a="'+(t?'one:':'here:')+n+'"><span class="no">'+n+'</span><span class="n">'+esc(N[n-1])+'</span>'+(t?'<span class="chev">'+R+'</span>':'<span class="st2">만들기</span>')+'</button>'}
  put('pKid',hd('',OUT)+'<div class="body"><h1>'+esc(name(k))+'</h1><p class="lead">'+esc(k.why)+'</p><div class="seg">'+G.map(function(x,i){return '<button data-a="seg:'+i+'" class="'+(i===now.g?'on':'')+'">'+x[0]+'</button>'}).join('')+'</div><div class="mlist">'+h+'</div></div>');segFit('#pKid .seg')}
-function segFit(q){var s=document.querySelector(q),b=s&&s.querySelector('.on');if(b)requestAnimationFrame(function(){s.style.setProperty('--sw',b.offsetWidth+'px');s.style.setProperty('--sx',b.offsetLeft+'px')})}
+var segLast={},segKeep=false;   // 세그를 눌러 다시 그릴 때 = 앞 자리에서 미끄러지게(폭 0에서 다시 자라지 않게 — §4.9)
+function segFit(q){var s=document.querySelector(q),b=s&&s.querySelector('.on');if(!b)return;var L=segKeep&&segLast[q];segKeep=false;if(L){s.style.setProperty('--sw',L[0]);s.style.setProperty('--sx',L[1])}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){var w=b.offsetWidth+'px',x=b.offsetLeft+'px';s.style.setProperty('--sw',w);s.style.setProperty('--sx',x);segLast[q]=[w,x]})})}
 function one(n){now.n=n;now.list=null;var k=now.k,a=n>1&&has(k,n-1),b=n<48&&has(k,n+1);
  put('pRead',hd('',OUT)+'<div class="body">'+who(k)+art(k,n)+'<button class="lk tl" data-a="again">이 회기 다시 만들기</button></div><div class="foot"><button class="nav" data-a="one:'+(n-1)+'" aria-disabled="'+!a+'">'+LT+(n-1)+'회기</button><button class="nav" data-a="one:'+(n+1)+'" aria-disabled="'+!b+'">'+(n+1)+'회기'+RT+'</button></div>')}
 // 여러 아이를 옆으로 넘겨 읽기
@@ -167,7 +172,7 @@ function makePage(pre){M={sex:pre.sex||'',why:''};
 var val=function(i){var e=$(i);return e?(e.dataset.g?GR[e.dataset.g][1]:+e.value):0};
 function bad(ids){ids.forEach(function(i){var e=$(i),w=e.closest('.tfield')||e;w.classList.add('bad');shake(w)})}
 function check(a,f,t){var b=[a,f,t].filter(function(x,i,l){return x&&l.indexOf(x)===i&&!val(x)});
- if(b.length)return [b,f?'나이와 회기를 적어 주세요':'나이를 적어 주세요'];
+ if(b.length)return [b,b.indexOf(a)<0?'회기를 적어 주세요':b.length>1?'나이와 회기를 적어 주세요':'나이를 적어 주세요'];   // 빈 칸마다 다른 말(§4.9)
  if(val(a)<5||val(a)>11)return [[a],'5세부터 11세까지\n만들 수 있어요'];
  if(!f)return null;b=[f,t].filter(function(x,i,l){return l.indexOf(x)===i&&val(x)>48});
  if(b.length)return [b,'1회기부터 48회기까지 있어요'];
@@ -244,7 +249,7 @@ function moved(J){if(job!==J)return;J.run=false;job=null;pend=null;if(cur()==='p
 function stopBox(J,why){if(job!==J)return;J.run=false;
  if(why==='limit'){try{localStorage.setItem('cs-limit',today())}catch(e){}}
  if(why==='limit')box('오늘 만들 수 있는 만큼 다 만들었어요','내일 다시 만들 수 있어요.\n만들어 둔 초안은 지금도 읽을 수 있어요.',[['확인',1,'leave']]);
- else if(why==='money')box('지금은 더 만들 수 없어요','대표님께 알려 주세요.\n만들어 둔 초안은 지금도 읽을 수 있어요.',[['확인',1,'leave']]);
+ else if(why==='money')box('지금은 더 만들 수 없어요','만들기에 쓸 수 있는 금액을 다 썼어요. 대표님께 알려 주세요.\n만들어 둔 초안은 지금도 읽을 수 있어요.',[['확인',1,'leave']]);
  else if(why==='stop')box('지금은 만들기를 쉬고 있어요','만들어 둔 초안은 지금도 읽을 수 있어요.',[['확인',1,'leave']]);
  else {jobDrop(J.j);J.drop=true;box('다른 분이 이 아이를 만들고 있어요','끝나면 이 아이 회기 목록에서 읽을 수 있어요.',[['확인',1,'leave']])}}
 // 뒤로 = 멈추되 작업은 남김(첫 화면 「이어서 만들기」)
@@ -258,13 +263,13 @@ function finish(J,ns){var m=J.redo?J.from+'회기를 다시 만들었어요':rng
  withText([J.k],function(){draw();setTimeout(function(){toast(m,1)},420)},1)}
 function goPage(){var J=job;if(!J)return;var all=J.to-J.from+1,dn=0,h='',c=curN(J);for(var n=J.from;n<=J.to;n++){var t=!J.redo&&J.done[n];if(t)dn++;h+='<div class="mrow'+(t?'':' none')+'" style="cursor:default"><span class="no">'+n+'</span><span class="n">'+esc(N[n-1])+'</span>'+(t?CK:n===c&&!J.err?DOTS:'')+'</div>'}
  var b=$('pGo').querySelector('.body'),st=b&&cur()==='pGo'?b.scrollTop:0;
- put('pGo',hd()+'<div class="body"><h1>'+c+'회기를<br>'+(J.err?'잠시 멈췄어요':'쓰고 있어요')+'</h1><p class="lead">'+(J.err?'다시 시도를 누르면 이어서 만들어요':J.long?'평소보다 오래 걸려요':'화면을 켜 두면 계속 만들어요')+'</p><div class="prog"><i style="width:'+Math.max(4,dn/all*100)+'%"></i></div><div class="mlist" style="margin-top:14px">'+h+'</div></div><div class="cta">'+(J.err?'<button class="btn" data-a="goagain">다시 시도</button>':'')+'<button class="btn gray" data-a="halt">여기까지만 만들기</button></div>');$('pGo').querySelector('.body').scrollTop=st}
+ put('pGo',hd()+'<div class="body"><h1>'+c+'회기를<br>'+(J.err?'잠시 멈췄어요':'쓰고 있어요')+'</h1><p class="lead">'+(J.err?'만든 회기는 그대로 있어요':J.long?'평소보다 오래 걸려요':'화면을 켜 두면 계속 만들어요')+'</p><div class="prog"><i style="width:'+Math.max(4,dn/all*100)+'%"></i></div><div class="mlist" style="margin-top:14px">'+h+'</div></div><div class="cta">'+(J.err?'<button class="btn" data-a="goagain">다시 시도</button>':'')+'<button class="btn '+(J.err?'gray':'line')+'" data-a="halt">여기까지만 만들기</button></div>');$('pGo').querySelector('.body').scrollTop=st}
 
 // ── 출력 ──
 var oAll=false;
 function chunks(){var k=now.k,o=[],h,i;h=list(1,48).filter(function(n){return k.t[n-1]});for(i=0;i<h.length;i++){var l=o[o.length-1];if(l&&l.length<4&&l[l.length-1]===h[i]-1)l.push(h[i]);else o.push([h[i]])}return o}
 function outPage(){var k=now.k,from=cur();
- var go=function(){var n=from==='pKid'?G[now.g][1]:now.n,c=chunks();if(!c.length)return toast('출력할 초안이 아직 없어요');now.p=Math.max(0,c.findIndex(function(x){return x[x.length-1]>=n}));oAll=false;drawOut();push('pOut');fit()};
+ var go=function(){var n=from==='pKid'?G[now.g][1]:now.n,c=chunks();if(!c.length)return toast('초안을 만들면 출력할 수 있어요');now.p=Math.max(0,c.findIndex(function(x){return x[x.length-1]>=n}));oAll=false;drawOut();push('pOut');fit()};
  if(k.loaded)return go();
  var my=++rdGen;loadKid(k).then(function(){if(my===rdGen&&cur()===from)go()},function(){if(my===rdGen)toast('초안을 불러오지 못했어요\n잠시 뒤 다시 시도해 주세요')})}
 function pages(){var c=chunks();return oAll?c:[c[now.p]]}
@@ -274,16 +279,17 @@ function drawOut(){put('pOut','<div style="background:#fff">'+hd('출력')+'<div
 function fit(){var b=$('pOut').querySelector('.body');if(b&&b.clientWidth>60)b.querySelectorAll('.a4').forEach(function(x){x.style.zoom=(b.clientWidth-28)/794})}
 
 // ── 누름 ──
+var upLock=0;
 var A={
  back:pop,close:close,
  retry:function(){if(retryFn)retryFn()},
  find:function(v,b){var c=check('qAge','qN','qN');if(c){shake(b);bad(c[0]);return toast(c[1])}var g=Q.g;Q.age=g===''?val('qAge'):'';Q.n=val('qN');
-  if(!bootOk){if(b.dataset.wait)return;b.dataset.wait=1;b.innerHTML=DOTS;   // 첫 읽기가 덜 끝남 = 끝나면 이어서
+  if(!bootOk){if(b.dataset.wait)return;b.dataset.wait=1;b.innerHTML='초안을 찾고 있어요'+DOTS;   // 첫 읽기가 덜 끝남 = 끝나면 이어서
    return bootP.then(function(){delete b.dataset.wait;if(cur()==='pHome'&&document.contains(b)){label(b,'초안 보기');A.find('',b)}},function(){delete b.dataset.wait})}
   var r=g===''?find(Q.age,[Q.n]):find(GR[g][1],[Q.n],'',GR[g][2]);if(!r)return makePage({age:Q.age,g:g,from:Q.n,to:Q.n});
   var msg=r.d?(g===''?Q.age+'세':GR[g][0])+' 초안이 생기기 전이라 가장 가까운 나이예요':'',n=Q.n;withText(r.l,function(){deck(r.l,[n],msg)},1)},
  kid:function(v){now.g=0;if(now.list&&cur()==='pRead')now.g=G.findIndex(function(g){return now.n>=g[1]&&now.n<=g[2]});kidPage(kids[v]);if(cur()==='pRead')swap('pKid');else push('pKid')},
- seg:function(v){now.g=+v;kidPage(now.k);$('pKid').querySelector('.body').scrollTop=0},
+ seg:function(v){now.g=+v;segKeep=true;kidPage(now.k);$('pKid').querySelector('.body').scrollTop=0},
  one:function(v){var k=now.k;if(k.loaded){one(+v);return push('pRead')}withText([k],function(){one(+v)},1)},
  dk:function(v){var d=$('deck');d.scrollBy({left:d.clientWidth*v,behavior:'smooth'})},
  newsame:function(){makePage({age:Q.age,g:Q.g,from:now.ns[0],to:now.ns[now.ns.length-1]})},
@@ -300,7 +306,7 @@ var A={
   start(k,nb.부터,nb.까지,false,nb)},
  resume:function(){var k=pendKid();if(!k||job)return;if(limited())return toast('오늘 만들 수 있는 만큼 다 만들었어요\n내일 이어서 만들 수 있어요');Object.keys(pend.done).forEach(function(n){k.has[n]=1});var p=pend;pend=null;start(k,p.from,p.to,p.redo)},
  here:function(v){var n=+v;if(job)return toast('지금 쓰는 글이 끝나면 만들 수 있어요');var e=Math.ceil(n/4)*4,o=[n];if(e>n)o.push(e);if(e<48)o.push(48);sheet(n+'회기부터 어디까지 만들까요?',o.map(function(x){return row('upto:'+n+'-'+x,x===n?n+'회기만':x+'회기까지','','<span class="st2">'+mins(x-n+1)+'</span>')}))},
- upto:function(v){close();v=v.split('-');setTimeout(function(){start(now.k,+v[0],+v[1])},200)},
+ upto:function(v){if(job||upLock)return;upLock=1;close();v=v.split('-');setTimeout(function(){upLock=0;start(now.k,+v[0],+v[1])},200)},   // 두 줄을 빨리 눌러도 시작 한 번(리뷰 2)
  again:function(){box('이 회기를 다시 만들까요?','지금 초안도 지워지지 않고 남아요.',[['닫기',0],['다시 만들기',1,'redo']])},
  redo:function(){close();start(now.k,now.n,now.n,true)},
  goagain:function(){var J=job;if(!J||J.run)return;begin(J,J.started||J.k.id?null:body0)},   // 서버가 받기 전이면 같은 j, 같은 본문
@@ -311,22 +317,58 @@ var A={
  oa:function(v){oAll=v==='1';drawOut()},
  print:function(){$('prn').innerHTML=sheets();window.print()}
 };
-document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b||b.getAttribute('aria-disabled')==='true')return;var s=b.dataset.a,i=s.indexOf(':'),f=A[i<0?s:s.slice(0,i)];if(f)f(i<0?'':s.slice(i+1),b)});
+// kb = 키보드가 떠 있음(입력칸 포커스 + 보이는 높이가 가장 컸던 높이보다 120px 넘게 작음) → 바닥 버튼 꽉 차게(§4.1-5). 폰 뒤로로 키보드만 내려도 풀림(리뷰 4)
+var vvMax=0;function kbSync(){var v=window.visualViewport,h=v?v.height:innerHeight;vvMax=Math.max(vvMax,h);var a=document.activeElement,up=!!(a&&a.tagName==='INPUT')&&h<vvMax-120;document.querySelectorAll('.pg').forEach(function(p){p.classList.toggle('kb',up&&p.contains(a))})}
+if(window.visualViewport)visualViewport.addEventListener('resize',kbSync);
+// 누르면 다른 화면, 시트로 가는 줄과 아이콘 = .press로 .17초 잡은 뒤에 동작(§5.3 — :active만이면 짧은 탭에 축소가 안 보임)
+var PRESS='.mrow,.pick,.cont,.ic';
+document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest(PRESS);if(b){b.classList.add('press');b._pt=Date.now();b._pg=cur()}},true);
+function pressOff(){document.querySelectorAll('.press').forEach(function(x){var l=170-(Date.now()-(x._pt||0));setTimeout(function(){x.classList.remove('press')},Math.max(0,l))})}
+addEventListener('pointerup',pressOff,true);addEventListener('pointercancel',pressOff,true);
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b||b.getAttribute('aria-disabled')==='true')return;var s=b.dataset.a,i=s.indexOf(':'),f=A[i<0?s:s.slice(0,i)];if(!f)return;
+  if(b._run)return;var pg=b._pg,run=function(){b._run=0;if(!document.contains(b)||(pg&&pg!==cur()))return;f(i<0?'':s.slice(i+1),b)},l=b.matches(PRESS)&&b._pt?170-(Date.now()-b._pt):0;if(l>0){b._run=1;setTimeout(run,l)}else run()});   // 미루는 사이 두 번 누름 = 한 번(리뷰 2), 그사이 화면이 바뀌면 안 돎(리뷰 6)
 document.addEventListener('input',function(e){var t=e.target,gi=GR.findIndex(function(q,i){return grT(i)===t.value});if(gi>=0&&document.querySelector('.chips[data-for='+t.id+']')){setG(t,String(gi));if(t.id==='qAge')Q.age='';flUp(t);return gate()}var v=t.value.replace(/\D/g,''),m={qAge:'age',qN:'n'}[t.id];if(t.dataset.g)setG(t,'');if(v!==t.value)t.value=v;t.classList.remove('bad');var f=t.closest('.tfield');if(f)f.classList.remove('bad');if(m)Q[m]=v;if(f)flUp(t);gate()});
-document.addEventListener('focusin',function(e){var f=e.target.closest('.tfield');if(f)f.classList.add('focus');if(e.target.dataset.g)e.target.value='';if(f&&e.target.tagName==='INPUT')flUp(e.target)});
-document.addEventListener('focusout',function(e){var f=e.target.closest('.tfield');if(f)f.classList.remove('focus');if(e.target.dataset.g)e.target.value=grT(e.target.dataset.g);if(f&&e.target.tagName==='INPUT'){var t=e.target,o=!!t.value;f.classList.toggle('up',o);f.classList.toggle('has-val',o);if(!f.classList.contains('nolab'))t.placeholder=o?'':t.dataset.ph}});
+document.addEventListener('focusin',function(e){var f=e.target.closest('.tfield');if(f)f.classList.add('focus');if(e.target.tagName==='INPUT')kbSync();if(e.target.dataset.g)e.target.value='';if(f&&e.target.tagName==='INPUT')flUp(e.target)});   // kb = 키보드가 뜸 → 바닥 버튼 꽉 차게(§4.1-5)
+document.addEventListener('focusout',function(e){var f=e.target.closest('.tfield');if(f)f.classList.remove('focus');if(e.target.tagName==='INPUT')requestAnimationFrame(kbSync);if(e.target.dataset.g)e.target.value=grT(e.target.dataset.g);if(f&&e.target.tagName==='INPUT'){var t=e.target,o=!!t.value;f.classList.toggle('up',o);f.classList.toggle('has-val',o);if(!f.classList.contains('nolab'))t.placeholder=o?'':t.dataset.ph}});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){var b=$(cur()).querySelector('.cta .btn');if(b){e.target.blur();b.click()}}if(e.key==='Escape')dimClose()});
 
-function hashOff(){if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+function hashOff(){if(location.hash)try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}}
+
+// ── 뒤로(폰 뒤로, 스와이프) = 눈에 보이는 한 겹만 (디자인 원칙 §4.11) ──
+// 히스토리 칸 수(hHave)를 「화면 겹 수 − 1 + 시트나 상자가 열렸으면 1」에 맞춘다. 그 아래 맨 밑 = 가드 1칸.
+// 첫 화면에서 뒤로 = 가드를 씀 → 「한 번 더 뒤로 가면 나가요.」 2초(가드 다시 안 쌓음 = 두 번째 뒤로는 브라우저가 받아 나감).
+// 2초가 지나거나 화면을 만지면 가드를 다시 쌓는다. 칸을 넣고 빼는 곳은 hSync 하나(직접 pushState 금지 — 한 칸 밀리면 나가기가 한 번 늦어짐).
+// 칸마다 {cs, sid(이 페이지 열기 번호), n(깊이)}를 실어, 돌아온 칸의 n으로 hHave를 정한다(줄여 세지 않음 — 빠른 두 번 뒤로, 새로고침 전 옛 칸에도 안 꼬임, 12-16 리뷰 1, 3).
+var SID=Math.random().toString(36).slice(2),hHave=0,hGuard=false,hArm=0,hT=0,hQ=0,hPend=0,hGoing=0;   // hPend = ← 단추가 부른 back 중 아직 안 온 수, hGoing = 코드가 칸을 걷는 중
+function ovOn(){return $('sheet').classList.contains('on')||$('cmodal').classList.contains('on')}
+function hWant(){return stack.length-1+(ovOn()?1:0)}
+function hGuardOn(){if(hGuard||hHave)return;hGuard=true;try{history.pushState({cs:'g',sid:SID},'')}catch(e){}}
+function hSync(){if(hGoing)return;var w=hWant();   // 걷는 중이면 도착(popstate) 뒤에 다시
+  if(w>hHave){hGuardOn();while(hHave<w){hHave++;try{history.pushState({cs:'v',sid:SID,n:hHave},'')}catch(e){}}}
+  else if(w<hHave){hGoing=1;history.go(-(hHave-w))}}   // 손으로 닫은 시트, 코드가 걷은 화면 = 그 칸도 걷음
+function hLater(){if(!hQ)hQ=setTimeout(function(){hQ=0;hSync()},0)}   // 한 손짓 안의 닫기 + 열기는 한 번에 셈(칸을 걷자마자 쌓아 꼬이지 않게)
+function hRearm(){if(!hArm)return;hArm=0;clearTimeout(hT);hGuardOn()}
+function hPeel(){if(ovOn())dimClose();else if(stack.length>1)pop()}   // 한 겹: 시트, 상자 먼저, 그다음 화면
+addEventListener('popstate',function(e){var s=e.state,mine=!!(s&&s.cs&&s.sid===SID),L=!mine?-1:s.cs==='v'?s.n:0;   // L = 가드 위 몇 번째 칸(-1 = 가드 아래, 옛 칸)
+  if(hPend)hPend--;var going=hGoing;hGoing=0;
+  if(L>=0){var d=hHave-L;hHave=L;hGuard=true;if(!going)while(d-->0)hPeel();hLater();return}
+  hGuard=false;hHave=0;if(going||ovOn()||stack.length>1){close();while(stack.length>1)pop()}   // 코드가 걷는 사이 손 뒤로가 겹쳐 가드 아래까지 = 첫 화면으로 모으고 안내
+  if(hArm){history.back();return}   // 안내 중 또 뒤로인데 아직 이 페이지 = 새로고침 전 옛 칸 → 계속 나감
+  hArm=1;toast('한 번 더 뒤로 가면 나가요.',1,2000);clearTimeout(hT);hT=setTimeout(hRearm,2000)});
+document.addEventListener('pointerdown',hRearm,true);   // 안내가 떠 있는 동안 만지면 바로 가드 복구(그 사이 연 시트의 뒤로가 페이지를 닫지 않게)
+(function(){var w=function(f){return function(){var r=f.apply(this,arguments);hLater();return r}};
+  push=w(push);pop=w(pop);swap=w(swap);close=w(close);box=w(box);sheet=w(sheet);keyState=w(keyState)})();
+A.back=function(){if(hHave-hPend>0){hPend++;history.back()}else if(!hPend)pop()};A.close=close;   // ← 단추도 폰 뒤로와 같은 길(popstate). 빨리 여러 번 눌러도 남은 칸보다 많이 안 걷음(페이지 밖으로 안 나감)
+function hBoot(){var s=history.state;if(s&&s.cs){hGuard=true;try{history.replaceState({cs:'g',sid:SID},'')}catch(e){}}else hGuardOn()}   // 새로고침 = 지금 칸을 가드로(옛 칸 위에 또 안 쌓음)
 // ── 시작 ──
-stack=['pHome'];place($('pHome'));
+stack=['pHome'];place($('pHome'));hBoot();   // 가드 1칸(단독 페이지). 한 번도 안 만진 채의 첫 스와이프는 크롬이 칸을 건너뛰어 바로 나감 — §4.11 웹 한계
 (function(){
  savedKey=lsGet(KEY_STORE);
  var h=location.hash.replace(/^#/,''),fresh=/^[A-Za-z0-9_-]{22,64}$/.test(h)?h:'';
  if(location.hash&&!fresh)hashOff();   // 열쇠 꼴이 아닌 #은 바로 지움. 열쇠는 서버가 받아 준 뒤 저장하고 그때 지움 — 서버 답이 깨져 새로고침해도 링크 열쇠가 남게(리뷰 4)
  if(fresh)keys.push(fresh);if(savedKey&&savedKey!==fresh)keys.push(savedKey);
  if(!keys.length)return keyState(true);
- if(jobGet()){skel=true;put('pHome','<div class="body top64">'+sk(3)+'</div>')}   // 이어서 만들 것이 있으면 그 줄이 들어올 자리를 덩어리로(나중에 밀리지 않게)
+ if(jobGet()){skel=true;put('pHome',skHome(1))}   // 이어서 만들 것이 있으면 그 줄이 들어올 자리를 덩어리로(나중에 밀리지 않게)
  else home();
  boot();fadeAll()})();
 })();
