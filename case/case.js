@@ -67,7 +67,8 @@ function toast(m,ok){var t=$('toast'),c=$(cur())&&$(cur()).querySelector('.cta,.
 function shake(e){e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
 document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest('.btn');if(!b||/\b(off|line|gray)\b/.test(b.className))return;if(!b.querySelector('.bl'))b.innerHTML='<span class="bl">'+b.innerHTML+'</span>';var r=b.getBoundingClientRect(),x=e.clientX-r.left,s=document.createElement('span');s.className='rip';s.style.left=x+'px';s.style.setProperty('--rs',Math.ceil(Math.hypot(Math.max(x,r.width-x),r.height/2)/15)+1);b.appendChild(s);requestAnimationFrame(function(){s.classList.add('go')});setTimeout(function(){s.classList.add('fade');setTimeout(function(){s.remove()},320)},420)});
 function close(){['mdim','cmodal','sheet'].forEach(function(i){$(i).classList.remove('on')})}
-$('mdim').onclick=close;
+function dimClose(){if($('cmodal').classList.contains('on')&&$('cmR').querySelector('[data-a=leave]'))return A.leave();close()}   // 멈춤 다이얼로그는 어떻게 닫아도 「확인」과 같게
+$('mdim').onclick=dimClose;
 function box(t,s,btns){$('cmT').textContent=t;$('cmS').textContent=s;$('cmR').innerHTML=btns.map(function(b){return '<button class="btn'+(b[1]?'':' gray')+'" data-a="'+(b[2]||'close')+'">'+b[0]+'</button>'}).join('');$('mdim').classList.add('on');$('cmodal').classList.add('on')}
 function sheet(t,rows){$('shT').textContent=t;$('shIn').innerHTML='<div class="mlist">'+rows.join('')+'</div>';$('mdim').classList.add('on');$('sheet').classList.add('on');$('shIn').scrollTop=0;shFade()}
 function shFade(){var b=$('shIn');$('sheet').classList.toggle('more',b.scrollTop+b.clientHeight<b.scrollHeight-2)}
@@ -126,7 +127,9 @@ function loadKid(k){return read({a:'read',아이:k.id}).then(function(d){var g=d
 // ── 첫 화면 ──
 function pendKid(){return pend&&kids.find(function(k){return k.id===pend.kid})}
 function left(){var k=pendKid();if(!k)return 0;if(pend.redo)return pend.from;return list(pend.from,pend.to).find(function(n){return !pend.done[n]&&!(k.has[n]&&!pend.redo)})||0}
-function cont(){var k=pendKid(),n=left();if(!k||!n)return '';return '<button class="cont" data-a="resume"><span class="l">'+(pend.redo?n+'회기 다시 만들기 이어서':n+'회기부터 이어서 만들기')+'<small>'+esc(name(k))+', '+esc(k.why)+'</small></span>'+R+'</button>'}
+function today(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})}
+function limited(){try{return localStorage.getItem('cs-limit')===today()}catch(e){return false}}
+function cont(){var k=pendKid(),n=left();if(!k||!n)return '';return '<button class="cont" data-a="resume"><span class="l">'+(pend.redo?n+'회기 다시 만들기 이어서':n+'회기부터 이어서 만들기')+'<small>'+(limited()?'내일 이어서 만들 수 있어요':esc(name(k))+', '+esc(k.why))+'</small></span>'+R+'</button>'}
 function home(){freshKids();
   put('pHome','<div class="body top64">'+cont()+'<h1>어떤 상담일지 초안이<br>필요하세요?</h1>'+ageFld('qAge',Q.age,Q.g)+fld('qN','','회기',Q.n,'0')+'</div><div class="cta"><button class="btn off" data-a="find" id="go1">초안 보기</button></div>');gate()}
 
@@ -202,7 +205,7 @@ function begin(J,b){J.err=false;J.run=true;J.started=false;J.waitSince=0;   // �
     if(e==='key')return keyState(false);
     if(e==='other'){jobDrop(b.j);return stopBox(J,'other')}
     if(e==='stop')return stopBox(J,'stop');
-    if(e==='redo_none'){jobDrop(b.j);job=null;pend=null;if(cur()==='pGo')pop();return toast('이 회기는 아직 다 만들어지지 않았어요')}
+    if(e==='redo_none'){jobDrop(b.j);job=null;pend=null;if(cur()==='pGo')pop();return toast('이 회기는 아직 만드는 중이에요\n끝나면 다시 만들 수 있어요')}
     if(e==='job_mismatch'&&tries<2){b=Object.assign({},b,{j:mkJ()});J.j=b.j;return send()}
     return paused(J)}
    if(tries<3)return setTimeout(send,1500);   // 같은 j, 같은 본문 = 서버가 같은 답(두 번 안 만듦)
@@ -239,10 +242,11 @@ setInterval(function(){var J=job;if(!J||!J.run||!J.started)return;if(J.sent.some
 function paused(J){if(job!==J)return;J.run=false;J.err=true;if(cur()==='pGo')goPage()}
 function moved(J){if(job!==J)return;J.run=false;job=null;pend=null;if(cur()==='pGo')pop()}   // 같은 분이 다른 창에서 이 아이를 새로 시작함 = 이 창은 조용히 멈춤(cs-job은 그 창 것이라 안 지움)
 function stopBox(J,why){if(job!==J)return;J.run=false;
+ if(why==='limit'){try{localStorage.setItem('cs-limit',today())}catch(e){}}
  if(why==='limit')box('오늘 만들 수 있는 만큼 다 만들었어요','내일 다시 만들 수 있어요.\n만들어 둔 초안은 지금도 읽을 수 있어요.',[['확인',1,'leave']]);
  else if(why==='money')box('지금은 더 만들 수 없어요','대표님께 알려 주세요.\n만들어 둔 초안은 지금도 읽을 수 있어요.',[['확인',1,'leave']]);
  else if(why==='stop')box('지금은 만들기를 쉬고 있어요','만들어 둔 초안은 지금도 읽을 수 있어요.',[['확인',1,'leave']]);
- else {jobDrop(J.j);J.drop=true;box('다른 선생님이 만들고 있어요','끝나면 여기서 바로 읽을 수 있어요.',[['확인',1,'leave']])}}
+ else {jobDrop(J.j);J.drop=true;box('다른 분이 이 아이를 만들고 있어요','끝나면 이 아이 회기 목록에서 읽을 수 있어요.',[['확인',1,'leave']])}}
 // 뒤로 = 멈추되 작업은 남김(첫 화면 「이어서 만들기」)
 function pause(){var J=job;if(!J)return;J.run=false;job=null;if(J.drop||!J.k.id){pend=null;return}pend={kid:J.k.id,from:J.from,to:J.to,redo:J.redo,done:J.done}}
 function done(J){if(job!==J)return;J.run=false;job=null;pend=null;jobDrop(J.j);J.k.loaded=false;
@@ -294,10 +298,10 @@ var A={
   if(M.sex)nb.성별=M.sex==='여자'?'여':'남';if(M.why)nb.의뢰사유=M.why;
   var k={id:null,age:nb.나이||0,band:nb.띠?+g:null,sex:M.sex,why:M.why,has:{},t:Array(48).fill(null),loaded:false};
   start(k,nb.부터,nb.까지,false,nb)},
- resume:function(){var k=pendKid();if(!k||job)return;Object.keys(pend.done).forEach(function(n){k.has[n]=1});var p=pend;pend=null;start(k,p.from,p.to,p.redo)},
+ resume:function(){var k=pendKid();if(!k||job)return;if(limited())return toast('오늘 만들 수 있는 만큼 다 만들었어요\n내일 이어서 만들 수 있어요');Object.keys(pend.done).forEach(function(n){k.has[n]=1});var p=pend;pend=null;start(k,p.from,p.to,p.redo)},
  here:function(v){var n=+v;if(job)return toast('지금 쓰는 글이 끝나면 만들 수 있어요');var e=Math.ceil(n/4)*4,o=[n];if(e>n)o.push(e);if(e<48)o.push(48);sheet(n+'회기부터 어디까지 만들까요?',o.map(function(x){return row('upto:'+n+'-'+x,x===n?n+'회기만':x+'회기까지','','<span class="st2">'+mins(x-n+1)+'</span>')}))},
  upto:function(v){close();v=v.split('-');setTimeout(function(){start(now.k,+v[0],+v[1])},200)},
- again:function(){box('이 회기를 다시 만들까요?','지금 초안도 지워지지 않고 남아요.',[['아니요',0],['다시 만들기',1,'redo']])},
+ again:function(){box('이 회기를 다시 만들까요?','지금 초안도 지워지지 않고 남아요.',[['닫기',0],['다시 만들기',1,'redo']])},
  redo:function(){close();start(now.k,now.n,now.n,true)},
  goagain:function(){var J=job;if(!J||J.run)return;begin(J,J.started||J.k.id?null:body0)},   // 서버가 받기 전이면 같은 j, 같은 본문
  halt:function(){var J=job;if(!J)return;J.run=false;job=null;pend=null;jobDrop(J.j);
@@ -311,7 +315,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a]')
 document.addEventListener('input',function(e){var t=e.target,gi=GR.findIndex(function(q,i){return grT(i)===t.value});if(gi>=0&&document.querySelector('.chips[data-for='+t.id+']')){setG(t,String(gi));if(t.id==='qAge')Q.age='';flUp(t);return gate()}var v=t.value.replace(/\D/g,''),m={qAge:'age',qN:'n'}[t.id];if(t.dataset.g)setG(t,'');if(v!==t.value)t.value=v;t.classList.remove('bad');var f=t.closest('.tfield');if(f)f.classList.remove('bad');if(m)Q[m]=v;if(f)flUp(t);gate()});
 document.addEventListener('focusin',function(e){var f=e.target.closest('.tfield');if(f)f.classList.add('focus');if(e.target.dataset.g)e.target.value='';if(f&&e.target.tagName==='INPUT')flUp(e.target)});
 document.addEventListener('focusout',function(e){var f=e.target.closest('.tfield');if(f)f.classList.remove('focus');if(e.target.dataset.g)e.target.value=grT(e.target.dataset.g);if(f&&e.target.tagName==='INPUT'){var t=e.target,o=!!t.value;f.classList.toggle('up',o);f.classList.toggle('has-val',o);if(!f.classList.contains('nolab'))t.placeholder=o?'':t.dataset.ph}});
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){var b=$(cur()).querySelector('.cta .btn');if(b){e.target.blur();b.click()}}if(e.key==='Escape')close()});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){var b=$(cur()).querySelector('.cta .btn');if(b){e.target.blur();b.click()}}if(e.key==='Escape')dimClose()});
 
 function hashOff(){if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 // ── 시작 ──
