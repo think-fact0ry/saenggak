@@ -125,7 +125,8 @@ function loadPend(){var s=jobGet();if(!s)return null;
     else if(x.srv&&x.message==='key')throw x;
     else if(s.kid)pend={kid:s.kid,from:s.from,to:s.to,redo:!!s.redo,done:{}}})}   // 못 읽음 = 아이 회기로 셈
 function freshKids(){if(!bootOk||Date.now()-kidsAt<60000)return;kidsAt=Date.now();read({a:'kids'}).then(function(d){mergeKids(d.아이들||[])},function(){})}
-function loadKid(k){return read({a:'read',아이:k.id}).then(function(d){var g=d.글||{};k.t=list(1,48).map(function(n){return g[n]||null});k.has={};Object.keys(g).forEach(function(n){k.has[n]=1});k.loaded=true})}
+// 서버 글 첫 줄 「미술치료: 활동」은 화면 제목과 출력 머리줄이 이미 씀 → 떼고 본문만(12-16 PC 캡처에서 두 번 보임)
+function loadKid(k){return read({a:'read',아이:k.id}).then(function(d){var g=d.글||{};k.t=list(1,48).map(function(n){return g[n]?String(g[n]).replace(/^미술치료:[^\n]*\n+/,''):null});k.has={};Object.keys(g).forEach(function(n){k.has[n]=1});k.loaded=true})}
 
 // ── 첫 화면 ──
 function pendKid(){return pend&&kids.find(function(k){return k.id===pend.kid})}
