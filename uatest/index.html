@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>화면 재기</title>
+<style>
+body{margin:0;font-family:Pretendard,-apple-system,sans-serif;background:#fff;color:#191f28;word-break:keep-all}
+main{padding:24px 20px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:0 0 8px}p{font-size:15px;color:#4e5968;line-height:1.6;margin:0 0 16px}
+pre{white-space:pre-wrap;font-size:13px;background:#f2f4f6;border-radius:14px;padding:14px;margin:0 0 16px}
+button{border:0;border-radius:14px;background:#3a8a5f;color:#fff;font-size:17px;font-weight:700;padding:16px;width:100%}
+#probe{position:fixed;left:0;top:0;width:1px;visibility:hidden}
+</style></head><body><main>
+<h1>화면 재기</h1>
+<p>폰 화면 크기만 잽니다. 어디로도 보내지 않아요. 「결과 복사」를 눌러 Claude에게 붙여 주세요.</p>
+<pre id="out">재는 중</pre>
+<button id="copy">결과 복사</button>
+</main>
+<div id="probe"></div>
+<script>
+/* 아이폰 사파리 탭 모양(작게, 아래, 위)을 화면 크기로 가를 수 있는지 재는 페이지(08 반출납 권한 막힘 화살표, 12-20) — 아무것도 서버로 안 보냄 */
+var P=document.getElementById('probe');
+function px(h){P.style.height=h;return P.getBoundingClientRect().height}
+function run(){
+  var v=window.visualViewport,s=getComputedStyle(document.documentElement);
+  P.style.height='env(safe-area-inset-bottom)';var sb=P.getBoundingClientRect().height;
+  P.style.height='env(safe-area-inset-top)';var st=P.getBoundingClientRect().height;
+  var lines=[
+    '메모: (탭 모양 = 작게 / 아래 / 위 중 지금 것을 여기 적어 주세요)',
+    'ua: '+navigator.userAgent,
+    'screen: '+screen.width+'x'+screen.height+' dpr '+devicePixelRatio,
+    'inner: '+innerWidth+'x'+innerHeight+' outer: '+outerWidth+'x'+outerHeight,
+    'vv: '+(v?Math.round(v.width)+'x'+Math.round(v.height)+' top '+Math.round(v.offsetTop):'없음'),
+    'svh '+Math.round(px('100svh'))+' lvh '+Math.round(px('100lvh'))+' dvh '+Math.round(px('100dvh'))+' vh '+Math.round(px('100vh')),
+    'safe top '+Math.round(st)+' bottom '+Math.round(sb),
+    'standalone: '+(navigator.standalone?1:0)+' scrollY '+Math.round(scrollY)
+  ];
+  document.getElementById('out').textContent=lines.join('\n');
+}
+run();addEventListener('resize',run);if(window.visualViewport)visualViewport.addEventListener('resize',run);
+document.getElementById('copy').onclick=function(){
+  var t=document.getElementById('out').textContent,b=this;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()});
+  b.textContent='복사했어요';setTimeout(function(){b.textContent='결과 복사'},1600);
+};
+</script>
+</body></html>
