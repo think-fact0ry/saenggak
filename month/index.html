@@ -273,10 +273,12 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
 .tc.rc{overflow:visible}
 .grid.rgrid{grid-template-columns:repeat(auto-fill,minmax(min(344px,100%),1fr))}   /* 14판: 안내 글 한 줄(글 폭 307px + 칸 안쪽 28px + 여유) */
 .rc .chat{border-radius:0 0 15px 15px}
-/* 지난번 명단을 먼저 그린 동안(12-24) — 제목 옆 한 줄(없어져도 아래가 안 움직임) + 복사, 적기 단추 흐림 */
+/* 지난번 명단을 먼저 그린 동안(12-24) — 제목 옆 한 줄(없어져도 아래가 안 움직임) + 새 명단을 끝내 못 받으면 복사, 적기 단추 흐림 */
 .chk{display:inline-flex;align-items:center;gap:8px;margin-left:10px;font-size:13px;font-weight:500;line-height:1.4;color:var(--sub);vertical-align:middle}
 .chk.bad{color:var(--warn)}
 .chk button{border:0;background:none;padding:0;font-size:13px;font-weight:600;color:var(--g7);text-decoration:underline}
+.chg{position:sticky;top:8px;z-index:5;box-shadow:0 2px 12px rgba(25,31,40,.12);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 14px}
+.chg button{flex:none;border:0;background:none;padding:0;font-weight:600;color:inherit;text-decoration:underline}
 .stale [data-a]:not([data-a="view"]):not([data-a="pick"]):not([data-a="mmore"]):not([data-a="rsvMore"]):not([data-a="retry"]){opacity:.45;cursor:default}
 </style></head><body><div class="wrap" id="app">
 <h1>월 계획안</h1>
@@ -350,12 +352,21 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
 
   // ── 지난번 명단 먼저 그리기(2026-12-24 — 유성 「스켈레톤에서 딜레이가 매우 오래걸려」: 07 답 = 캐시가 있어도 4초, 없으면 12초) ──
   //  마지막으로 받은 07 답을 이 브라우저에 두고(mp-snap) 열자마자 그린 뒤, 뒤에서 새로 받아 갈아 끼운다.
-  //  새 답이 오기 전(STALE) = 보기만: 복사, 적기, 종결 다 막는다(유성 10-25 「딜레이 있으면 잘못 된 걸 보낼까봐」, 그만둔 아이 고르기는 줄 번호라 명단이 바뀌면 다른 아이가 된다).
-  //   01, 07을 움직이는 pbKick도 막는다. 막는 곳 = 누름 처리 맨 앞 staleBlock 하나 — 보기만 하는 단추를 새로 만들면 STALE_OK와 위 .stale 색 규칙에 더한다.
+  //  새 답이 오기 전(STALE 'wait')에도 단추는 바로 듣는다(유성 12-24 「버튼이 늦게 뜨면 소용이 없어 오히려 더 불편하게 보일 뿐이야」):
+  //   복사 = 바로 복사하고 PEND에 적어 둠 → 새 명단에서 같은 글이면 그때 「복사함」을 저장하고 07에 적음, 다르면 복사함을 풀고 맨 위 경고 띠(CHG, 닫을 때까지)와 탭 제목
+  //    (유성 10-25 「딜레이 있으면 잘못 된 걸 보낼까봐」 — 옛 글을 보냈어도 모르고 지나가지 않게. 07 기록은 확인된 것만).
+  //   선정 확인 누름 = 바로 07에(아이 열쇠로 적고 07이 다시 봄), 그 아이 줄은 새 명단이 와도 누른 것을 지킴(RTOUCH).
+  //   누락, 종결 적기, 되돌리기 = 누른 것만 받아 두고(LATER) 새 명단이 온 뒤 적음. 종결은 새 명단에서 이름, 생년, 서비스가 같은 아이를 다시 찾아서만(06엔 되돌리기가 없다).
+  //   01, 07을 움직이는 pbKick은 새 명단 뒤에. 새 명단을 끝내 못 받으면(STALE 'fail') 맞는지 볼 길이 없어 복사, 적기를 막는다.
   //  쓰는 조건 = 저장된 열쇠로 연 때(새 # 열쇠면 서버가 받아 준 뒤에만), 지금 볼 달과 같은 달(16일 넘어가면 버림 — 07 _maScreenTarget_과 같은 셈), 31일 안(25일 명단 → 다음 달 초까지 — 7일이면 1일 업무 때 이미 지남). 지난 것은 다음에 열 때 지운다. 열쇠가 틀리면 지운다.
   //  담는 것 = 07 답 그대로(아이 이름, 생년 6자리 — 전화, 주민등록번호 없음). 07 답에 새 칸을 더할 때 이 줄을 다시 본다. 답 모양이 바뀌면 SNAP_V를 올린다.
   var SNAP_KEY = 'mp-snap', SNAP_V = 1, SNAP_MS = 31 * 86400000, STALE = '', touched = false;   // STALE: '' 새 명단 / 'wait' 받는 중 / 'fail' 못 받음
-  var STALE_OK = { view: 1, pick: 1, mmore: 1, rsvMore: 1 };
+  var STALE_OK = { view: 1, pick: 1, mmore: 1, rsvMore: 1, chgOk: 1 };
+  var PEND = [], LATER = [], CHG = [], RTOUCH = {}, SEQ = 0, COMP = false, TITLE = document.title, loadNo = 0, loadDone = 0;
+  document.addEventListener('compositionstart', function () { COMP = true; });
+  document.addEventListener('compositionend', function () { COMP = false; });
+  document.addEventListener('focusout', function () { COMP = false; });
+  function typed() { return COMP || PEND.some(function (p) { return !p.end && Date.now() - p.at < 3000; }) ? wait(80).then(typed) : Promise.resolve(); }   // 한글 조합 중, 복사가 끝나기 전엔 새 명단으로 바꾸지 않음(복사는 3초까지)
   function snapDrop() { try { localStorage.removeItem(SNAP_KEY); } catch (e) {} }
   function snapYm() { var n = new Date(), i = Math.max(n.getFullYear() * 12 + n.getMonth() + (n.getDate() >= 16 ? 1 : 0), 2026 * 12 + 10); return String(Math.floor(i / 12)).slice(2) + ('0' + (i % 12 + 1)).slice(-2); }
   function snapGet() {
@@ -368,12 +379,175 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   }
   function snapPut(d) { lsSet(SNAP_KEY, JSON.stringify({ v: SNAP_V, at: Date.now(), d: d })); }
   function staleBlock(a) {
-    if (!STALE || STALE_OK[a]) return false;
-    toast(STALE === 'fail' ? '최신 명단을 불러온 뒤에 누를 수 있어요' : '최신 명단을 확인하고 있어요. 잠시 뒤 다시 눌러 주세요', true);
+    if (STALE !== 'fail' || STALE_OK[a]) return false;
+    toast('최신 명단을 불러온 뒤에 누를 수 있어요', true);
     return true;
   }
+  // 복사 누름(새 명단 전) — 넣어 두는 건 복사보다 먼저(그 사이 새 명단이 와도 맞대 보게), 복사가 막히면 뺀다
+  function later(fn, u) { fn.q = ++SEQ; fn.u = u || ''; LATER.push(fn); }   // q = 누른 순서(복사와 되돌리기를 섞어 눌러도 순서대로 맞춘다)
+  function staleCopy(a, b) {
+    var p, go, i = +b.dataset.i, n = D.notice || {}, el;
+    if (a === 'rsvCopy') {
+      p = { t: 'rsv', i: i, x: rsvVal(i), label: i === 0 ? '공지방 포스터' : i === 1 ? '공지방 안내문' : '공지방 공지 글', show: function () { SENT.notice[i] = true; } };
+      go = function () { return i === 0 ? savePoster(n.poster) : copyText(p.x); };
+    } else if (a === 'copy' && (el = b.closest('[data-ti]'))) {
+      var t = D.teachers[+el.dataset.ti]; if (!t) return true;
+      p = { t: 'list', k: t.name, i: i, x: t.msgs[i], label: tname(t.name) + ' 선생님 발송 명단', show: function () { (SENT.t[t.name] || (SENT.t[t.name] = []))[i] = true; } };
+      go = function () { return copyText(p.x); };
+    } else if (a === 'mcopy' && (el = b.closest('[data-ci]'))) {
+      var c = D.missed && D.missed.cards && D.missed.cards[+el.dataset.ci]; if (!c) return true;
+      var mk = mKey(c), mp = mPoster(c);
+      p = { t: 'miss', k: mk, i: i, x: missVal(c, i), label: tname(c.name) + ' 선생님 못 받은 아이', show: function () { (SENT.m[mk] || (SENT.m[mk] = []))[i] = true; } };
+      go = function () { return i === 1 ? copyImage(mp.src, mp.tag) : copyText(p.x); };
+    } else if (a === 'pcopy' && (el = b.closest('[data-pi]'))) {
+      var pc = D.photo.cards[+el.dataset.pi], pm = pc && pc.msgs[i]; if (!pm) return true;
+      p = { t: 'photo', k: pc.name, kind: pm.kind, x: pm.text, again: pm.done, label: tname(pc.name) + ' 선생님 촬영 비동의 안내', show: function () { pm.done = true; } };
+      go = function () { return copyText(pm.text); };
+    } else if (a === 'radd' && (el = b.closest('[data-ri]'))) {
+      var r = D.recs && D.recs[+el.dataset.ri]; if (!r) return true;
+      p = { t: 'radd', k: r.k, x: r.addText || '', label: tname(r.t) + ' 선생님 추가 글(' + r.n + ')', show: function () { r.s.add = true; } };
+      go = function () { return copyText(p.x); };
+    } else return false;
+    p.q = ++SEQ; p.at = Date.now(); PEND.push(p);
+    if (p.t === 'photo') LATER.forEach(function (fn) { if (fn.u === 'photo|' + p.k) fn.keep[p.x] = 1; });   // 되돌렸다가 다시 복사한 글만 07 기록 그대로
+    go().then(function (ok) {
+      var at = PEND.indexOf(p); p.end = true;
+      if (!ok) { if (at >= 0) PEND.splice(at, 1); toast('복사하지 못했어요', true); return; }
+      if (at >= 0) { p.show(); render(); }   // 아직 새 명단 전 = 화면에만 「복사됨」(저장은 확인 뒤)
+      if (!CHG.length) toast(ok === 'file' ? '그림 파일을 내려받았어요' : '복사했어요');
+    });
+    return true;
+  }
+  function rsvVal(i) { var n = D.notice || {}; return i === 0 ? n.posterId : i === 1 ? n.text : n.pair; }
+  function missVal(c, i) { return i === 0 ? c.text : i === 1 ? mPoster(c).id : mFwd(c); }
+  // 새 명단에서 같은 글이면 「복사함」을 적는다 → true / 다르거나 없어졌으면 그 복사함을 풀고 false
+  function pendCommit(p) {
+    if (p.t === 'rsv') { SENT.notice[p.i] = !!p.x && rsvVal(p.i) === p.x; saveSent(); return SENT.notice[p.i]; }
+    if (p.t === 'list') {
+      var t = teacher(p.k), cur = SENT.t[p.k] || (SENT.t[p.k] = []);
+      if (!t || t.msgs[p.i] !== p.x) { if (cur.some(Boolean)) { SENT.t[p.k] = []; saveSent(); listMark(p.k, false); } return false; }
+      var any = cur.some(Boolean); cur[p.i] = true; saveSent(); if (!any) listMark(p.k, true); return true;
+    }
+    if (p.t === 'radd') {
+      var r = (D.recs || []).filter(function (x) { return x.k === p.k; })[0];
+      if (!r || (r.addText || '') !== p.x || !ready(r) || !r.s.late) return false;
+      if (!r.s.add || !p.wrote) { r.s.add = true; p.wrote = true; raddWrite(r.k); }
+      return true;
+    }
+    if (p.t === 'miss') {
+      var c = ((D.missed && D.missed.cards) || []).filter(function (x) { return mKey(x) === p.k; })[0];
+      if (!c || !p.x || missVal(c, p.i) !== p.x) {
+        if (c) { var on = mSent(c).every(Boolean); SENT.m[p.k] = []; carry(c, false); saveSent(); if (on) cardMark(c, false); }
+        return false;
+      }
+      missMark(c, p.i); return true;
+    }
+    var pc = ((D.photo && D.photo.cards) || []).filter(function (x) { return x.name === p.k; })[0];
+    var pm = pc && pc.msgs.filter(function (m) { return m.kind === p.kind && m.text === p.x; })[0];
+    if (!pm) return p.again;   // 이미 보낸 글을 다시 복사만 한 것 = 알릴 것 없음
+    if (!pm.done) photoMark(pc, pm);
+    return true;
+  }
+  function missMark(c, i) {   // 못 받은 아이 카드 복사 한 번 = 이 브라우저 표시, 셋 다면 아이 표시 + 07 기록
+    var was3 = mSent(c).every(Boolean), ms = SENT.m[mKey(c)] || (SENT.m[mKey(c)] = []);
+    ms[i] = true; saveSent();
+    if (!was3 && mSent(c).every(Boolean)) { carry(c, true); saveSent(); cardMark(c, true); }   // 아이 표시는 07 기록 전에(응답만 실패해도 보낸 아이 — 3차 리뷰 3)
+  }
+  function photoMark(pcard, pm) {
+    pm.done = true; pm.busy = true; render();  // 바로 흐리게 — 07에 적는 건 뒤에서(같은 달, 선생님, 아이는 한 줄이라 다시 눌러도 된다)
+    var undoMark = function (m) { pm.done = false; pm.busy = false; render(); toast(m, true); };
+    write07({ action: 'photo_sent', teacher: pcard.name, kind: pm.kind, kids: pm.kids }).then(function (d) {
+      if (!d || !d.ok) return undoMark(d && d.error === 'busy' ? '센터 발송이 돌고 있어요. 잠시 뒤 다시 눌러 주세요.' : '복사는 했는데 기록을 못 남겼어요. 한 번 더 눌러 주세요.');
+      pm.busy = false; render();
+    }, function () { undoMark('복사는 했는데 기록을 못 남겼어요. 한 번 더 눌러 주세요.'); });
+  }
+  // 되돌리기, 적기(새 명단 전) → 화면은 바로, 실제 적기는 LATER로. true = 여기서 받음
+  function dropPend(t, k) { PEND = PEND.filter(function (p) { return !(p.t === t && (t === 'rsv' ? k.indexOf(p.i) >= 0 : p.k === k)); }); }
+  function staleLater(a, b) {
+    var el, name;
+    if (a === 'rsvUndo') { var g = b.dataset.g === '1' ? [0, 1] : [2], off = function () { g.forEach(function (k) { SENT.notice[k] = false; }); }; dropPend('rsv', g); off(); later(function () { off(); saveSent(); }); render(); return true; }
+    if (a === 'undo' && (el = b.closest('[data-ti]'))) {
+      name = D.teachers[+el.dataset.ti].name; dropPend('list', name); SENT.t[name] = [];
+      later(function () { if ((SENT.t[name] || []).some(Boolean)) { SENT.t[name] = []; saveSent(); listMark(name, false); } }); render(); return true;
+    }
+    if (a === 'mundo' && (el = b.closest('[data-ci]'))) {
+      var c = D.missed.cards[+el.dataset.ci], mk = mKey(c); dropPend('miss', mk); SENT.m[mk] = []; carry(c, false);
+      later(function () { var c2 = ((D.missed && D.missed.cards) || []).filter(function (x) { return mKey(x) === mk; })[0]; if (c2 && mSent(c2).some(Boolean)) { SENT.m[mk] = []; carry(c2, false); saveSent(); cardMark(c2, false); } }); render(); return true;
+    }
+    if (a === 'pundo' && (el = b.closest('[data-pi]'))) {
+      var pc = D.photo.cards[+el.dataset.pi]; name = pc.name; dropPend('photo', name); pc.msgs.forEach(function (m) { m.done = false; });
+      var pu = function () { var p2 = ((D.photo && D.photo.cards) || []).filter(function (x) { return x.name === name; })[0]; if (p2) photoUndo(p2, pu.keep); }; pu.keep = {};
+      later(pu, 'photo|' + name); render(); return true;
+    }
+    if (!/^(copyMiss|saveWait|unmiss|term)$/.test(a) || !(el = b.closest('[data-t]'))) return false;
+    name = el.dataset.t; var s = st(name);
+    if (a === 'unmiss') { var nm = b.dataset.n; b.disabled = true; later(function () { if (teacher(name)) unmiss(name, nm); }); return true; }
+    if (s.busy) return true;
+    if (a === 'term') {
+      if (Date.now() - s.openedAt < 450 || s.pick == null) return true;
+      var kid = (s._all || [])[s.pick], kind = b.dataset.kind; if (!kid) return true;
+      s.busy = kind; s.err = ''; render();
+      later(function (fail) {
+        s.busy = null;
+        if (fail) { s.err = '최신 명단을 불러오지 못해서 적지 않았어요. 다시 불러온 뒤 눌러 주세요.'; return; }
+        var t2 = teacher(name), k2 = findKid(name, kid);   // 누른 아이(그 뒤에 다른 아이를 골라도 누른 때의 아이)
+        if (!t2 || !k2 || quitSet(name)[norm(kid.n)]) { s.pick = null; s.err = jo(kid.n, '은는') + ' 최신 명단에 없어서 적지 않았어요. 이미 처리됐는지 확인해 주세요.'; render(); return; }
+        termGo(t2, k2, kind);
+      }, 'term|' + name);
+      return true;
+    }
+    var names = s.chips.filter(function (n) { var k = lookup(n, name).k; return k === 'new' || k === 'wait'; });
+    if (a === 'copyMiss') copyText(D.missText).then(function (ok) { toast(ok ? '복사했어요' : '복사하지 못했어요', !ok); });
+    s.busy = 'miss'; s.err = ''; render();
+    later(function (fail) {
+      s.busy = null;
+      if (fail) { s.err = '최신 명단을 불러오지 못해서 적지 않았어요. 다시 불러온 뒤 눌러 주세요.'; return; }
+      var t2 = teacher(name), left = names.filter(function (n) { var k = lookup(n, name).k; return k === 'new' || k === 'wait'; });
+      if (!t2 || !left.length) { s.err = '최신 명단에 이미 있는 아이라 적지 않았어요.'; render(); return; }
+      recordMiss(t2, left, a === 'saveWait' ? '적어 뒀어요. 지도에서 배정해 주세요' : '');
+    });
+    return true;
+  }
+  function laterFail() { var L = LATER; LATER = []; L.forEach(function (fn) { if (fn.length) fn(true); else LATER.push(fn); }); }   // 적기, 종결 = 안 적었다고 알림 / 복사(PEND), 되돌리기는 남겨 다시 불러온 뒤 맞댄다
+  function showPend() { if (PEND.length) { PEND.forEach(function (p) { p.show(); }); render(); } }
+  function kidId(k) { return k ? k.n + '|' + k.b6 + '|' + k.svc : ''; }
+  // 새 명단을 화면에 — 고른 아이(줄 번호)는 같은 아이로 다시 찾고, 치던 칸의 커서를 지키고, 그 사이 누른 것을 맞대 본다
+  function applyFresh(d) {
+    var ae = document.activeElement, fid = ae && ae.dataset && ae.dataset.in ? ae.id : '', pos = fid ? ae.selectionStart : 0;
+    var picks = {}; Object.keys(S).forEach(function (n) { if (S[n].pick != null) picks[n] = kidId((S[n]._all || [])[S[n].pick]); });
+    if (d.recs) d.recs = d.recs.map(function (r) {   // 누른 줄 = 누른 것(s)만 지키고 글, 담당은 새 것(줄 객체는 그대로 — 07 답을 기다리는 누름이 쥐고 있다) / 다른 줄 = 열어 둔 검색 칸만
+      var o = RTOUCH[r.k], was = !o && D && D.recs && D.recs.filter(function (x) { return x.k === r.k; })[0];
+      if (was && was.s.more) { r.s.more = true; r.s.q = was.s.q; }
+      if (o) Object.keys(r).forEach(function (f) { if (f !== 's') o[f] = r[f]; });
+      return o || r;
+    });
+    RTOUCH = {};
+    if (STALE && !touched) view = '';   // 아무것도 안 눌렀으면 첫 화면을 새 명단으로 다시 고름(1일 12시 뒤 「못 받은 아이」)
+    STALE = '';
+    var P = PEND, L = LATER; PEND = []; LATER = [];
+    useData(d);
+    Object.keys(picks).forEach(function (n) {
+      var t = teacher(n), q = t ? quitSet(n) : {}, all = t ? t.kids.concat(t.np).filter(function (k) { return !q[norm(k.n)]; }) : [], at = -1;
+      all.forEach(function (k, i) { if (at < 0 && kidId(k) === picks[n]) at = i; });
+      S[n].pick = at < 0 ? null : at; S[n]._all = all;
+    });
+    var chg0 = CHG.length;
+    if (d.syncing) PEND = P;   // 서류철 줄을 넣는 중에 센 명단 = 확정이 아님 → 다음 명단과 한 번 더(같으면 아무 일 없음)
+    P.concat(L).sort(function (x, y) { return x.q - y.q; }).forEach(function (p) {
+      if (typeof p === 'function') p(); else if (!pendCommit(p) && CHG.indexOf(p.label) < 0) CHG.push(p.label);
+    });
+    render();
+    if (CHG.length > chg0) toast('복사한 뒤에 명단이 바뀌었어요', true);
+    var el = fid && document.getElementById(fid); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} }
+  }
+  function chgBand() {
+    document.title = (CHG.length ? '⚠️ 다시 복사 | ' : '') + TITLE;
+    var h1 = CHG.length && app.querySelector('h1'); if (!h1) return;
+    h1.insertAdjacentHTML('afterend', '<div class="look e chg" role="alert"><span>복사한 뒤에 명단이 바뀌었어요. 아래는 다시 복사해 주세요. 이미 보내셨으면 새로 복사해서 한 번 더 보내 주세요.<br><b>: ' + esc(CHG.join(', ')) + '</b></span><button data-a="chgOk">확인했어요</button></div>');
+  }
   function staleTag() {
-    app.classList.toggle('stale', !!STALE);
+    app.classList.toggle('stale', STALE === 'fail');
+    chgBand();
     var h1 = STALE && app.querySelector('h1'); if (!h1) return;
     h1.insertAdjacentHTML('beforeend', STALE === 'fail'
       ? '<span class="chk bad" role="status">최신 명단을 불러오지 못했어요 <button data-a="retry">다시 불러오기</button></span>'
@@ -382,17 +556,19 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   function snapDraw() {   // 지난번 명단으로 그림 → true
     var d = snapGet(); if (!d) return false;
     STALE = 'wait';
-    try { useData(d); } catch (e) { snapDrop(); STALE = ''; D = null; view = ''; app.classList.remove('stale'); return false; }   // 옛 모양이라 못 그림 = 없는 셈
-    var id = d.notice && d.notice.posterId;
-    if (id) posterKept(id).then(function (r) {
-      if (!r || POSTER.id === id) return;
-      POSTER = { id: id, src: r.src };
-      if (D && D.notice && D.notice.posterId === id && !D.notice.poster) { D.notice.poster = r.src; if (view === 'list' || view === 'miss') render(); }
-    });
+    try { useData(d); showPend(); } catch (e) { snapDrop(); STALE = ''; D = null; view = ''; app.classList.remove('stale'); return false; }   // 옛 모양이라 못 그림 = 없는 셈
+    var n = D.notice || {}, X = D.missed, xn = X && X.ym !== D.ym && X.notice;
+    var keep = function (id, put) { if (id) posterKept(id).then(function (r) { if (r && STALE) { put(r); if (view === 'list' || view === 'miss') render(); } }); };
+    keep(n.posterId, function (r) { POSTER = { id: r.id, src: r.src }; D.notice.poster = r.src; });
+    keep(n.posterHId, function (r) { POSTER_H = { id: r.id, src: r.src }; D.notice.posterH = r.src; });
+    if (xn) [['', 'posterId', 'poster'], ['h', 'posterHId', 'posterH']].forEach(function (q) { keep(xn[q[1]], function (r) { POSTER_M[X.ym + q[0]] = { id: r.id, src: r.src }; xn[q[2]] = r.src; }); });
+    ((X && X.cards) || []).forEach(function (c) { if (c.v) keep(c.pid, function (r) { VPOST[vpKey(c)] = { id: r.id, src: r.src, busy: false, err: false }; }); });
     return true;
   }
   function loadFail(t, retry, key0) {   // 첫 불러오기 실패 — 지난번 명단이 떠 있으면 지우지 않고 잠근 채 다시 불러오기만(열쇠가 틀리면 지움)
-    if (STALE && !key0) { STALE = 'fail'; render(); return; }
+    if (STALE) laterFail();   // 못 맞대 본 복사 표시, 못 적은 것은 버림(화면 표시도 저장된 것으로)
+    if (STALE && !key0) { var d0 = snapGet(); STALE = 'fail'; if (d0) useData(d0); else render(); showPend(); return; }
+    PEND = []; LATER = [];
     if (key0) { snapDrop(); if (STALE) D = null; }
     STALE = ''; app.classList.remove('stale'); msg(t, retry);
   }
@@ -419,7 +595,9 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       if (d && !d.ok && d.error === 'key' && i >= 0 && i + 1 < keys.length) { key = keys[i + 1]; return readMonth(fresh).then(tryKey); }
       return d;
     };
-    return readMonth(fresh).then(tryKey).then(function (d) {
+    var no = ++loadNo;   // 늦게 온 옛 답이 새 답을 덮지 않게(새 명단 전에 선정 확인을 누르면 불러오기가 둘이 된다)
+    return readMonth(fresh).then(tryKey).then(function (d) { return typed().then(function () { return d; }); }).then(function (d) {
+      if (no < loadDone) return false;
       if (!d || !d.ok) {
         if (quiet) return false;   // 결제내역 바로 넣기 뒤 다시 읽기 — 실패해도 지금 화면 그대로, 다음 차례에 다시(pbReload)
         if (d && d.error === 'key') loadFail('링크가 바뀌었어요. 대표님께 새 링크를 받아 한 번만 열어주세요.', false, true);
@@ -430,16 +608,16 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       if (quiet && d.syncing) { rsWatch(); return false; }
       if (key !== saved) { lsSet(KEY_STORE, key); saved = key; }
       if (!d.syncing) snapPut(d);   // 화면이 손대기 전 07 답 그대로(다른 판 카드 합치기, 그림 넣기 앞)
-      if (STALE && !touched) view = '';   // 탭을 안 눌렀으면 첫 화면을 새 명단으로 다시 고름(1일 12시 뒤 「못 받은 아이」)
-      STALE = '';
-      if (d.syncing) { D = d; rsWatch(true); }   // 아래 useData가 그린다
-      useData(d);
+      loadDone = no;
+      if (d.syncing) rsWatch(true);   // 아래 applyFresh가 그린다
+      applyFresh(d);
       loadPoster();
       loadPosterH();
       loadPosterV();
       loadPosterM();
+      if (view === 'miss') render();   // 이미 받아 둔 이번 달 그림(loadPosterM have)을 바로 그림
       return true;
-    }).catch(function () { if (!quiet) loadFail('불러오지 못했어요. 인터넷 연결을 확인해주세요.', true); return false; });
+    }).catch(function () { if (!quiet && no >= loadDone) loadFail('불러오지 못했어요. 인터넷 연결을 확인해주세요.', true); return false; });
   }
   // 포스터 그림은 무거워 명단과 따로 받는다(07 action poster = data URL — 캔버스로 PNG를 만들어 복사하려면 남의 주소 그림은 못 쓴다)
   //  세 번(바로, 1.2초, 3초) 받아 보고 안 되면 그 그림 칸에 「불러오지 못했어요」 + 다시 불러오기(posterErr / posterHErr) — 10-31 리뷰:
@@ -1082,6 +1260,37 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   }
 
   // ── 누름 ──
+  function photoUndo(pcard, keep) {
+    var pms = pcard.msgs.filter(function (m) { return m.done && !m.busy && !(keep && keep[m.text]); }), pk = [];   // 적는 중인 글은 그대로(적기가 늦게 끝나면 기록과 어긋난다)
+    pms.forEach(function (m) { pk = pk.concat(m.kids); });
+    if (!pk.length) return;
+    write07({ action: 'photo_unsent', teacher: pcard.name, kids: pk }).then(function (d) {
+      if (!d || !d.ok) { toast(writeFailText(d), true); return; }
+      pms.forEach(function (m) { m.done = false; }); render();
+    }, function () { toast('되돌리지 못했어요. 다시 눌러 주세요.', true); });
+  }
+  function unmiss(name, nm) {
+    write07({ action: 'unmiss', teacher: name, name: nm }).then(function (d) {
+      if (!d || !d.ok) { toast(writeFailText(d), true); render(); return; }
+      D.answers = D.answers.filter(function (x) { return !(x.t === name && x.kind === '누락' && norm(x.n) === norm(nm)); });
+      render(); toast(jo(nm, '을를') + ' 뺐어요');
+    }, function () { toast('빼지 못했어요. 다시 눌러 주세요.', true); render(); });
+  }
+  function termGo(tt, k, kind) {
+    var s = st(tt.name);
+    var goTerm = function () { if (k && k.t06) terminate(tt, k, kind, false); else if (k) terminate07(tt, k, kind); };
+    //  서류철 줄을 넣는 중일 수 있으면 07에 한 번 물어 정말 도는 중일 때만 막는다 — 그때 적은 종결 칸은 다시 쓰기에 묻힌다(06이 쓰는 길은 07이 못 막는다).
+    //   화면 기억(RS)만 믿지 않는다: 이 보기에선 끝을 묻지 않아, 끝난 판에 계속 막힐 수 있다(12-08 재리뷰 1). 못 물으면 보낸다(07 quit07은 스스로 한 번 더 본다)
+    if (k && !RS.off && (RS.st === 'run' || RS.inGo)) {
+      s.busy = kind; s.err = ''; render();
+      post07({ action: 'sync_state' }).then(function (x) {
+        s.busy = null;
+        if (x && x.ok && x.busy) { s.err = '서류철 시트에 새 아동 줄을 넣는 중이에요. 2~3분 뒤 다시 눌러 주세요.'; render(); } else goTerm();
+      }, function () { s.busy = null; goTerm(); });
+      return;
+    }
+    goTerm();
+  }
   function addChips(s) {
     s.inp.split(/[,，\s]+/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (p) { if (s.chips.indexOf(p) < 0) s.chips.push(p); });
     s.inp = ''; s.err = '';
@@ -1094,8 +1303,14 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     if (a === 'retry') { msg('불러오는 중이에요…'); load(true); return; }
     if (a === 'pbre') { pbReload(); pbKick(); return; }   // 넣는 중이 오래 걸릴 때 — 화면을 지우지 않고 새로 읽음
     if (!D) return;
-    if (staleBlock(a)) return;   // 지난번 명단을 그린 동안 = 보기만(12-24)
-    if (a === 'view' || a === 'pick') touched = true;
+    if (a === 'chgOk') { CHG = []; render(); return; }
+    if (staleBlock(a)) return;   // 새 명단을 끝내 못 받음 = 보기만(12-24)
+    touched = true;
+    if (STALE) {
+      if (staleCopy(a, b) || staleLater(a, b)) return;
+      var rel = /^r(sel|prov|ctr|undo)$/.test(a) && b.closest('[data-ri]'), rr = rel && D.recs && D.recs[+rel.dataset.ri];
+      if (rr) RTOUCH[rr.k] = rr;
+    }
     if (recClick(a, b)) return;   // 아청심 선정 확인 탭(11-29)
     if (a === 'view') { view = b.dataset.v; render(); window.scrollTo({ top: 0 }); return; }
     if (a === 'pretry') {   // 포스터 다시 불러오기(기본, 행복, 다른 판 다 — 받은 그림은 안 다시 받음)
@@ -1105,7 +1320,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       render(); loadPoster(); loadPosterH(); loadPosterV(); loadPosterM(); return;
     }
     if (a === 'rsvMore') { b.classList.toggle('open'); return; }
-    if (a === 'rsvUndo') { (b.dataset.g === '1' ? [0, 1] : [2]).forEach(function (k) { SENT.notice[k] = false; }); saveSent(); render(); return; }
+    if (a === 'rsvUndo') { dropPend('rsv', b.dataset.g === '1' ? [0, 1] : [2]); (b.dataset.g === '1' ? [0, 1] : [2]).forEach(function (k) { SENT.notice[k] = false; }); saveSent(); render(); return; }
     if (a === 'rsvCopy') {
       var i = +b.dataset.i, n = D.notice || {};
       var p = i === 0 ? savePoster(n.poster) : copyText(i === 1 ? n.text : n.pair);
@@ -1126,12 +1341,10 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
         var pp = ci === 0 ? copyText(c.text) : ci === 1 ? copyImage(mpc.src, mpc.tag) : copyText(mFwd(c));
         pp.then(function (ok) {
           if (!ok) { toast('복사하지 못했어요', true); return; }
-          var was3 = mSent(c).every(Boolean);
-          var ms2 = SENT.m[mKey(c)] || (SENT.m[mKey(c)] = []); ms2[ci] = true; saveSent(); render();   // 그 사이 화면을 다시 받았으면 새 SENT에(4차 리뷰 6)
+          missMark(c, ci); render();   // 그 사이 화면을 다시 받았으면 새 SENT에(4차 리뷰 6)
           toast(ok === 'file' ? '그림 파일을 내려받았어요' : '복사했어요');
-          if (!was3 && mSent(c).every(Boolean)) { carry(c, true); saveSent(); cardMark(c, true); }   // 아이 표시는 07 기록 전에(응답만 실패해도 보낸 아이 — 3차 리뷰 3)
         });
-      } else if (a === 'mundo') { SENT.m[mk] = []; carry(c, false); saveSent(); render(); cardMark(c, false); }
+      } else if (a === 'mundo') { dropPend('miss', mk); SENT.m[mk] = []; carry(c, false); saveSent(); render(); cardMark(c, false); }
       else if (a === 'mmore') { MORE[mk] = !MORE[mk]; render(); }   // 카드 키(한 선생님이 두 장일 수 있다 — 행복 판)
       return;
     }
@@ -1144,22 +1357,9 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
           if (!ok) { toast('복사하지 못했어요', true); return; }
           toast('복사했어요');
           if (pm.done) return;                     // 다시 복사만(기록은 이미 있다)
-          pm.done = true; pm.busy = true; render();  // 바로 흐리게 — 07에 적는 건 뒤에서(같은 달, 선생님, 아이는 한 줄이라 다시 눌러도 된다)
-          var undoMark = function (m) { pm.done = false; pm.busy = false; render(); toast(m, true); };
-          write07({ action: 'photo_sent', teacher: pcard.name, kind: pm.kind, kids: pm.kids }).then(function (d) {
-            if (!d || !d.ok) return undoMark(d && d.error === 'busy' ? '센터 발송이 돌고 있어요. 잠시 뒤 다시 눌러 주세요.' : '복사는 했는데 기록을 못 남겼어요. 한 번 더 눌러 주세요.');
-            pm.busy = false; render();
-          }, function () { undoMark('복사는 했는데 기록을 못 남겼어요. 한 번 더 눌러 주세요.'); });
+          photoMark(pcard, pm);
         });
-      } else if (a === 'pundo') {
-        var pms = pcard.msgs.filter(function (m) { return m.done && !m.busy; }), pk = [];   // 적는 중인 글은 그대로(적기가 늦게 끝나면 기록과 어긋난다)
-        pms.forEach(function (m) { pk = pk.concat(m.kids); });
-        if (!pk.length) return;
-        write07({ action: 'photo_unsent', teacher: pcard.name, kids: pk }).then(function (d) {
-          if (!d || !d.ok) { toast(writeFailText(d), true); return; }
-          pms.forEach(function (m) { m.done = false; }); render();
-        }, function () { toast('되돌리지 못했어요. 다시 눌러 주세요.', true); });
-      }
+      } else if (a === 'pundo') { dropPend('photo', pcard.name); photoUndo(pcard); }
       return;
     }
     var tc = b.closest('[data-ti]');
@@ -1173,13 +1373,14 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
           cur[mi] = true; saveSent(); render(); toast('복사했어요');
           if (!wasAny) listMark(t.name, true);
         });
-      } else if (a === 'undo') { SENT.t[t.name] = []; saveSent(); render(); listMark(t.name, false); }
+      } else if (a === 'undo') { dropPend('list', t.name); SENT.t[t.name] = []; saveSent(); render(); listMark(t.name, false); }
       return;
     }
     if (a === 'pick') { sel = b.dataset.t; view = 'ans'; render(); var el = document.getElementById('sel'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
     var card = b.closest('[data-t]'); if (!card) return;
     var tt = teacher(card.dataset.t); if (!tt) return;
     var s = st(tt.name);
+    if (a === 'close' && LATER.some(function (fn) { return fn.u === 'term|' + tt.name; })) { LATER = LATER.filter(function (fn) { return fn.u !== 'term|' + tt.name; }); s.busy = null; toast('적지 않았어요'); }   // 새 명단을 기다리던 종결 = 닫으면 취소
     if (a === 'openMiss') { s.open = 'miss'; s.err = ''; s.note = ''; render(); focusInput(); }
     else if (a === 'openQuit') { s.open = 'quit'; s.pick = null; s.err = ''; s.note = ''; s.openedAt = Date.now(); render(); setTimeout(function () { if (s.open === 'quit') render(); }, 460); }
     else if (a === 'close') { s.open = null; s.chips = []; s.inp = ''; s.pick = null; s.err = ''; render(); }
@@ -1190,30 +1391,11 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       if (a === 'copyMiss') copyText(D.missText).then(function (ok) { if (!ok) toast('복사하지 못했어요', true); });
       recordMiss(tt, rec, a === 'saveWait' ? '적어 뒀어요. 지도에서 배정해 주세요' : '복사했어요');
     }
-    else if (a === 'unmiss') {
-      var nm = b.dataset.n;
-      write07({ action: 'unmiss', teacher: tt.name, name: nm }).then(function (d) {
-        if (!d || !d.ok) { toast(writeFailText(d), true); return; }
-        D.answers = D.answers.filter(function (x) { return !(x.t === tt.name && x.kind === '누락' && norm(x.n) === norm(nm)); });
-        render(); toast(jo(nm, '을를') + ' 뺐어요');
-      }, function () { toast('빼지 못했어요. 다시 눌러 주세요.', true); });
-    }
+    else if (a === 'unmiss') unmiss(tt.name, b.dataset.n);
     else if (a === 'sel') { if (Date.now() - s.openedAt < 450) return; s.pick = +b.dataset.i; render(); }
     else if (a === 'term') {
       if (Date.now() - s.openedAt < 450 || s.pick == null || s.busy) return;
-      var k = (s._all || [])[s.pick], kind = b.dataset.kind;
-      var goTerm = function () { if (k && k.t06) terminate(tt, k, kind, false); else if (k) terminate07(tt, k, kind); };
-      //  서류철 줄을 넣는 중일 수 있으면 07에 한 번 물어 정말 도는 중일 때만 막는다 — 그때 적은 종결 칸은 다시 쓰기에 묻힌다(06이 쓰는 길은 07이 못 막는다).
-      //   화면 기억(RS)만 믿지 않는다: 이 보기에선 끝을 묻지 않아, 끝난 판에 계속 막힐 수 있다(12-08 재리뷰 1). 못 물으면 보낸다(07 quit07은 스스로 한 번 더 본다)
-      if (k && !RS.off && (RS.st === 'run' || RS.inGo)) {
-        s.busy = kind; s.err = ''; render();
-        post07({ action: 'sync_state' }).then(function (x) {
-          s.busy = null;
-          if (x && x.ok && x.busy) { s.err = '서류철 시트에 새 아동 줄을 넣는 중이에요. 2~3분 뒤 다시 눌러 주세요.'; render(); } else goTerm();
-        }, function () { s.busy = null; goTerm(); });
-        return;
-      }
-      goTerm();
+      termGo(tt, (s._all || [])[s.pick], b.dataset.kind);
     }
   });
   document.addEventListener('input', function (e) {
@@ -1391,11 +1573,13 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     });
   }
   // 명단 글 복사 / 되돌리기 = 07에도(다른 PC에서 그 선생님 아이가 추가 글 길로 가게). 못 적어도 이 PC 표시는 남는다
+  var LIST_Q = Promise.resolve();
   function listMark(name, on) {
     if (!D.lat) D.lat = [];
     var i = D.lat.indexOf(name);
     if (on && i < 0) D.lat.push(name); else if (!on && i >= 0) D.lat.splice(i, 1);
-    write07({ action: 'listcopy', t: name, on: on }).then(function (d) { if (!d || !d.ok) toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 안 보일 수 있어요.', true); },
+    LIST_Q = LIST_Q.then(function () { return write07({ action: 'listcopy', t: name, on: on }); }); LIST_Q.catch(function () {}); var sent = LIST_Q; LIST_Q = LIST_Q.catch(function () {});   // 켬, 끔이 07에 뒤집혀 들어가지 않게(cardMark와 같은 결)
+    sent.then(function (d) { if (!d || !d.ok) toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 안 보일 수 있어요.', true); },
       function () { toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 안 보일 수 있어요.', true); });
   }
   // 계약 끝 카드(cont, fix) 다 복사 = 07 기록(다음엔 「이미 보낸 아이」로) / 되돌리기 = 기록 지움
@@ -1425,6 +1609,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
     else if (e === 'gone') { toast('이 아이는 지금 목록에 없어요. 새로 불러올게요.', true); recRefresh(); }
     else toast(writeFailText(d), true);
   }
+  function raddWrite(k) { var no = function () { toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 다시 나올 수 있어요.', true); }; write07({ action: 'radd', k: k }).then(function (d) { if (!d || !d.ok) no(); }, no); }
   function recClick(a, b) {
     if (!/^r(sel|prov|ctr|undo|more|rn)$|^radd$/.test(a)) return false;
     var rc = b.closest('[data-ri]'), r = rc && D.recs && D.recs[+rc.dataset.ri];
@@ -1452,7 +1637,7 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
       copyText(r.addText || '').then(function (ok) {
         if (!ok) { toast('복사하지 못했어요', true); return; }
         s.add = true; render(); toast('복사했어요');
-        write07({ action: 'radd', k: r.k }).then(function (d) { if (!d || !d.ok) toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 다시 나올 수 있어요.', true); }, function () { toast('복사는 했는데 기록을 못 남겼어요. 다른 컴퓨터에선 다시 나올 수 있어요.', true); });
+        raddWrite(r.k);
       });
       return true;
     }
