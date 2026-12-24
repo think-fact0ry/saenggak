@@ -43,7 +43,7 @@
   }
   var SRC = 'legacy-' + bucket();   // 최장 'legacy-search-google' 20자 — 06 _srcBucket_ 상한 32·허용문자 [A-Za-z0-9:_.-] 안
   // GAS 폼 출처만 — 호스트네임 정확/접미 매칭(부분문자열 'google'은 google.attacker.com도 통과해 위험). contact.html okGasOrigin과 동일.
-  function okGasOrigin(o) { try { var h = new URL(o).hostname; return h === 'script.google.com' || h.endsWith('.googleusercontent.com'); } catch (e) { return false; } }
+  function okGasOrigin(o) { if (o === 'https://think-factory.kr') return true; /* 12-24부터 신청서 = kr 정적판 */ try { var h = new URL(o).hostname; return h === 'script.google.com' || h.endsWith('.googleusercontent.com'); } catch (e) { return false; } }
   window.addEventListener('message', function (e) {
     if (!okGasOrigin(e.origin)) return;
     var d = e.data; if (!d || d.tfApply !== 1) return;
@@ -88,7 +88,7 @@
   </div>
 </div>
 <iframe class="apply-frame" title="오감쑥쑥 바우처 신청폼"
-  src="https://script.google.com/macros/s/AKfycbyDLm7VCcRNmPrK08waOFx3JHt9lvxP22coImDfK9xfWNheiS11My2xcJJrqrE6GVRPSw/exec"></iframe>
+  src="https://think-factory.kr/apply-form/"></iframe>
 <script>
   if (window.tfFormWait) window.tfFormWait({ frame: document.querySelector('.apply-frame'), skel: document.getElementById('applySkel'), card: document.querySelector('#applySkel .sk-card'), obj: '신청서를' });
 </script>
