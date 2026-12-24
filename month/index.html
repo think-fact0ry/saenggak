@@ -352,9 +352,9 @@ h1{font-size:24px;margin:0 0 14px;letter-spacing:-.01em}
   //  마지막으로 받은 07 답을 이 브라우저에 두고(mp-snap) 열자마자 그린 뒤, 뒤에서 새로 받아 갈아 끼운다.
   //  새 답이 오기 전(STALE) = 보기만: 복사, 적기, 종결 다 막는다(유성 10-25 「딜레이 있으면 잘못 된 걸 보낼까봐」, 그만둔 아이 고르기는 줄 번호라 명단이 바뀌면 다른 아이가 된다).
   //   01, 07을 움직이는 pbKick도 막는다. 막는 곳 = 누름 처리 맨 앞 staleBlock 하나 — 보기만 하는 단추를 새로 만들면 STALE_OK와 위 .stale 색 규칙에 더한다.
-  //  쓰는 조건 = 저장된 열쇠로 연 때(새 # 열쇠면 서버가 받아 준 뒤에만), 지금 볼 달과 같은 달(16일 넘어가면 버림 — 07 _maScreenTarget_과 같은 셈), 7일 안. 열쇠가 틀리면 지운다.
+  //  쓰는 조건 = 저장된 열쇠로 연 때(새 # 열쇠면 서버가 받아 준 뒤에만), 지금 볼 달과 같은 달(16일 넘어가면 버림 — 07 _maScreenTarget_과 같은 셈), 31일 안(25일 명단 → 다음 달 초까지 — 7일이면 1일 업무 때 이미 지남). 지난 것은 다음에 열 때 지운다. 열쇠가 틀리면 지운다.
   //  담는 것 = 07 답 그대로(아이 이름, 생년 6자리 — 전화, 주민등록번호 없음). 07 답에 새 칸을 더할 때 이 줄을 다시 본다. 답 모양이 바뀌면 SNAP_V를 올린다.
-  var SNAP_KEY = 'mp-snap', SNAP_V = 1, SNAP_MS = 7 * 86400000, STALE = '', touched = false;   // STALE: '' 새 명단 / 'wait' 받는 중 / 'fail' 못 받음
+  var SNAP_KEY = 'mp-snap', SNAP_V = 1, SNAP_MS = 31 * 86400000, STALE = '', touched = false;   // STALE: '' 새 명단 / 'wait' 받는 중 / 'fail' 못 받음
   var STALE_OK = { view: 1, pick: 1, mmore: 1, rsvMore: 1 };
   function snapDrop() { try { localStorage.removeItem(SNAP_KEY); } catch (e) {} }
   function snapYm() { var n = new Date(), i = Math.max(n.getFullYear() * 12 + n.getMonth() + (n.getDate() >= 16 ? 1 : 0), 2026 * 12 + 10); return String(Math.floor(i / 12)).slice(2) + ('0' + (i % 12 + 1)).slice(-2); }
