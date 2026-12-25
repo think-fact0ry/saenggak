@@ -3,12 +3,13 @@ on: {push: {branches: [ios-probe]}}
 permissions: {contents: read}
 jobs:
   probe:
-    runs-on: macos-26
+    runs-on: ${{ matrix.os }}
+    strategy: {fail-fast: false, matrix: {os: [macos-15, macos-26]}}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: |
-          xcodebuild -version; xcrun simctl list runtimes | grep iOS; xcrun simctl list devices available | grep iPhone | head -20
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; xcrun simctl list runtimes | grep iOS; xcrun simctl list devices available | grep iPhone | head -20
           which xcodegen || brew install -q xcodegen
           xcodegen -q
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
@@ -21,4 +22,4 @@ jobs:
           grep -E "MARK|error|Executed" /tmp/x.log | tail -80
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: out, path: out, retention-days: 3}
+        with: {name: "out-${{ matrix.os }}", path: out, retention-days: 3}
