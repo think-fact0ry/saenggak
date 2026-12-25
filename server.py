@@ -16,5 +16,5 @@ class H(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
     def end_headers(s): s.send_header('cache-control','no-store');super().end_headers()
     def log_message(s,*a): pass
-h=functools.partial(H,directory='web2')
+h=functools.partial(H,directory=__import__('os').environ.get('WEB','web2'))
 for p in(8000,8001): threading.Thread(target=http.server.ThreadingHTTPServer(('',p),h).serve_forever).start()
