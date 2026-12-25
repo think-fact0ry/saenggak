@@ -8,4 +8,17 @@ addEventListener('message',async function(e){
   async function done(r){var ms=Math.round(performance.now()-t),b=await st();e.source.postMessage({geo:1,a:a,r:r,ms:ms,b:b},e.origin)}
 });
 parent.postMessage({ready:1},'https://think-factory.kr');
+/* ?rec=1 = 누름 신호 적기(12-25 셋째 판) — q/check/index.html 의 rec 와 같은 것 */
+function rec(say){
+  ['blur','focus','pagehide','pageshow','resize','scroll','orientationchange'].forEach(function(n){addEventListener(n,function(){say(n)})});
+  ['visibilitychange','focusin','focusout','selectionchange','freeze','resume'].forEach(function(n){document.addEventListener(n,function(){say(n+(n==='visibilitychange'?' '+document.visibilityState:''))})});
+  ['pointercancel','touchcancel','pointerdown','mouseleave'].forEach(function(n){document.addEventListener(n,function(){say(n)},true)});
+  if(window.visualViewport)['resize','scroll'].forEach(function(n){visualViewport.addEventListener(n,function(){say('vv '+n+' '+Math.round(visualViewport.height)+'+'+Math.round(visualViewport.offsetTop))})});
+  var st=function(){return 'focus '+document.hasFocus()+' h'+innerHeight+' o'+outerHeight+' y'+screenTop},s0=st(),t1=Date.now(),r1=performance.now();
+  setInterval(function(){var s=st(),d=Date.now()-t1;t1=Date.now();if(s!==s0){s0=s;say(s)}if(d>500)say('타이머 멈춤 '+d+'ms')},150);
+  (function f(){requestAnimationFrame(function(t){var d=t-r1;r1=t;if(d>250)say('그리기 멈춤 '+Math.round(d)+'ms');f()})})();
+  say('시작 '+s0);
+}
+if(/rec=1/.test(location.search)){document.documentElement.style.height=document.body.style.height='100%';document.body.style.margin=0;rec(function(x){parent.postMessage({rec:x},'https://think-factory.kr')})}
+
 </script></body></html>
