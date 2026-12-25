@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>f</title>
+<style>html,body{margin:0;height:100%;background:#1b1f24;color:#fff;font:20px sans-serif;overflow:hidden}.h{position:fixed;left:40%;top:45%;width:40px;height:30px;opacity:.02;font-size:16px}</style>
+<p id=m style="margin:120px 20px"></p><p id=txt style="margin:20px">select me text</p>
+<input class=h id=in-none inputmode=none><input class=h id=in-ro readonly><input class=h id=in-ro-none readonly inputmode=none><input class=h id=in-plain><div class=h id=ce-none contenteditable inputmode=none>x</div><div class=h id=ce-plain contenteditable>x</div><button class=h id=btn>b</button><div class=h id=tabx tabindex=0>t</div><select class=h id=selx><option>a</select>
+<script src=rec.js></script><script>m.textContent=M;document.addEventListener('click',function(){if(/^t-/.test(M))parent.postMessage('tap','*');else hold()})</script>

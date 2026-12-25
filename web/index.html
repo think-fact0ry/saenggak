@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>probe</title>
+<style>html,body{margin:0;height:100%;background:#234;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}#t-none,#t-ce{position:fixed;left:40%;top:45%;width:40px;height:30px;opacity:.02;font-size:16px}</style>
+<input id=t-none inputmode=none><div id=t-ce contenteditable inputmode=none>x</div><iframe id=f></iframe>
+<script src=rec.js></script><script>f.src='http://localhost:8001/frame.html'+location.search;addEventListener('message',function(e){if(e.data==='tap'&&/^t-/.test(M))hold()})</script>
