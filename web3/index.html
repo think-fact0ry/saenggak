@@ -38,7 +38,7 @@ function top3(who,a,b){return cut(who,a,b).sort(function(x,y){return (y[1]-y[2])
 function pct(v,p){v=v.sort(function(a,b){return a-b});return v.length?v[Math.min(v.length-1,Math.floor(v.length*p))]:-1}
 function close(){if(at<1)return;var a=t0,b=Date.now(),g=raf.filter(function(x){return x[0]>=a&&x[0]<b}).map(function(x){return x[1]});
   if(S[at][0]==='가만'){var v=cut('겉',a,b).map(function(x){return x[1]-x[2]});line=Math.max(12,3*pct(v,.995))}
-  R.push(S[at][0]+' 겉 '+(top3('겉',a,b)||'-')+' | 칸 '+(top3('칸',a,b)||'-')+' | 그림 '+Math.round(pct(g.slice(),.5))+'/'+Math.round(Math.max.apply(0,g.concat(0)))+($('hit').style.visibility==='visible'?' 알아챔':''))}
+  R.push(S[at][0]+' 겉 '+(top3('겉',a,b)||'-')+' | 칸 '+(top3('칸',a,b)||'-')+' | 그림 '+Math.round(pct(g.slice(),.5))+'/'+Math.round(Math.max.apply(0,g.concat(0)))+' | 만짐 '+(taps.filter(function(x){return x>=a+50&&x<=b}).slice(0,3).map(function(x){return ((x-a)/1000).toFixed(1)}).join(',')||'-')+($('hit').style.visibility==='visible'?' 알아챔':''))}
 function next(){close();at++;t0=Date.now();var s=S[at];$('hit').style.visibility='hidden';
   $('n').textContent=at&&at<S.length-1?at+' / '+(S.length-2):'';$('say').innerHTML=s[1];$('go').style.display=s[2]?'block':'none';$('go').textContent=s[2]||'';
   if(s[3])setTimeout(next,s[3]*1000);

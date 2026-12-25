@@ -3,8 +3,8 @@ on: {push: {branches: [ios-probe]}}
 permissions: {contents: read}
 jobs:
   probe:
-    runs-on: macos-15
-    strategy: {fail-fast: false, matrix: {dev: [iPhone 17, iPhone 16e]}}
+    runs-on: ${{ matrix.os }}
+    strategy: {fail-fast: false, matrix: {os: [macos-15, macos-26, macos-15-intel], dev: [iPhone 17]}}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -22,4 +22,4 @@ jobs:
           grep -E "POINTS|RESULT|겉|NOMENU|error|Executed" /tmp/x.log | tail -40; ls -la out
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "out-${{ matrix.dev }}", path: out, retention-days: 3}
+        with: {name: "out-${{ matrix.os }}", path: out, retention-days: 3}
