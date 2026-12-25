@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>칸</title></head><body><script>
+/* think-factory.kr/q/check/ 안에 끼우는 칸(08 반출납 앱이 구글 칸 안에 있는 것과 같은 꼴) — 위치 권한 상태와 답 걸린 시간만 겉 페이지에 돌려준다. 좌표는 안 읽는다 */
+async function st(){try{return (await navigator.permissions.query({name:'geolocation'})).state}catch(e){return 'X'}}
+addEventListener('message',async function(e){
+  if(e.origin!=='https://think-factory.kr'||e.data!=='geo')return;
+  var a=await st(),t=performance.now();
+  navigator.geolocation.getCurrentPosition(function(){done('됨')},function(x){done('거절'+x.code)},{maximumAge:0,timeout:20000});
+  async function done(r){var ms=Math.round(performance.now()-t),b=await st();e.source.postMessage({geo:1,a:a,r:r,ms:ms,b:b},e.origin)}
+});
+parent.postMessage({ready:1},'https://think-factory.kr');
+</script></body></html>
