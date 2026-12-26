@@ -28,17 +28,18 @@ li.now{color:var(--g900);font-weight:600}li.now i{border-color:var(--green600);b
 @media(prefers-reduced-motion:reduce){li.now i{animation:none}}
 button,a.btn{font:inherit;border:0;cursor:pointer}
 .soft{background:var(--g100);color:var(--g700);border-radius:10px;padding:0 16px;height:44px;font-size:15px;font-weight:600}
+.alt{display:block;width:100%;max-width:432px;margin:0 auto 8px;height:56px;border-radius:var(--r-md);background:var(--g100);color:var(--g700);font-size:17px;font-weight:600}.alt:active{background:var(--g200)}.alt[hidden]{display:none}
 a.btn{display:block;text-align:center;text-decoration:none;margin-top:16px;background:#fff;color:var(--green700);border-radius:var(--r-md);line-height:48px;font-size:15px;font-weight:600}
 .foot{position:fixed;left:0;right:0;bottom:0;padding:12px 24px calc(16px + env(safe-area-inset-bottom));background:#fff}
 .go{display:block;width:100%;max-width:432px;margin:0 auto;height:56px;border-radius:var(--r-md);background:var(--green600);color:#fff;font-size:17px;font-weight:600;transition:transform .1s}
 .go:active{transform:scale(.98)}.go:disabled{background:var(--p-disabled);transform:none}
 .err{color:var(--red);font-size:15px;margin:0 0 12px}
 </style></head><body><main id="m"><h1>이동시간 점검</h1><p class="sub">주안 PC 상태를 보는 중이에요</p></main>
-<div class="foot" id="f" hidden><button class="go" id="go"></button></div>
+<div class="foot" id="f" hidden><button class="alt" id="alt" hidden>서구 PC에서 점검하기</button><button class="go" id="go"></button></div>
 <script>
 (function () {
   var GAS = 'https://script.google.com/macros/s/AKfycbw8trsIikpgkujGBPNLA6zCxLxagZNE0bj0oxhJcqhl7QZ5EDfFLz2cJPrbEEqPp0jEvA/exec', STORE = 'mv-key';
-  var m = document.getElementById('m'), f = document.getElementById('f'), go = document.getElementById('go');
+  var m = document.getElementById('m'), f = document.getElementById('f'), go = document.getElementById('go'), alt = document.getElementById('alt');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var saved = ''; try { saved = localStorage.getItem(STORE) || ''; } catch (e) {}
   var h = location.hash.slice(1), key = /^[0-9a-f]{32}$/.test(h) ? h : saved, d = null, err = '', busy = false, offAsk = 0, timer = 0, wokeAt = 0;
@@ -57,6 +58,8 @@ a.btn{display:block;text-align:center;text-decoration:none;margin-top:16px;backg
   function wake(url) { if (url) { wokeAt = Date.now(); fetch(url, { mode: 'no-cors' }).catch(function () { err = 'PC를 켜는 신호를 못 보냈어요. 다시 눌러 주세요.'; draw(); }); } }
 
   // 시킨 일이 어디까지 갔나: 0 켜는 중, 1 받기를 기다림, 2 사람이 써서 기다림이나 시작 직전, 3 점검하는 중, 4 끝
+  // 주안 PC가 꺼졌거나, 누가 쓰는 중이거나, 멈췄을 때만 서구 PC로 할 수 있게(서구가 켜져 있을 때)
+  function canSpare(s, say) { return d.pc !== '서구' && d.backup && d.backup.live && s !== 3 && (!d.live || s === 2 && /기다리는/.test(say) || s < 0 && d.result && !d.result.ok && d.result.pc !== '서구'); }
   function stage() {
     var o = d.order; if (!o || o.job !== 'full') return -1;
     var r = d.result, end = r && r['때'].replace(' ', 'T') >= o.at.slice(0, 16) && o.taken;
@@ -70,7 +73,7 @@ a.btn{display:block;text-align:center;text-decoration:none;margin-top:16px;backg
     var s = stage(), run = s >= 0 && s < 4, say = (d.state && d.state['지금']) || '', H = '';
     H += '<h1>' + (run ? '점검을 맡겼어요' : '이동시간 점검') + '</h1><p class="sub">' + (run ? '이 화면은 닫아도 돼요. 볼 건이 있으면 카톡이 가요.' : '오늘 결제를 받아서 점검해요.') + '</p>';
     if (err) H += '<p class="err">' + esc(err) + '</p>';
-    H += '<div class="pc' + (d.live ? ' on' : '') + '"><span class="dot"></span><span>주안 PC ' + (d.live ? '켜져 있음' + (d.state['만짐'] ? ', 켜진 뒤 누가 씀' : '') : '꺼져 있음') + '</span>' +
+    H += '<div class="pc' + (d.live ? ' on' : '') + '"><span class="dot"></span><span>' + esc(d.pc || '주안') + ' PC ' + (d.live ? '켜져 있음' + (d.state['만짐'] ? ', 켜진 뒤 누가 씀' : '') : '꺼져 있음') + '</span>' +
       (d.live && !run ? '<button class="soft" id="off">' + (offAsk ? '한 번 더 누르면 꺼요' : 'PC 끄기') + '</button>' : '') + '</div>';
     if (d.live && /^안 껐어요/.test(say)) H += '<div class="card warn"><h2>PC를 안 껐어요</h2><p>' + esc(say.replace(/^안 껐어요\(|\)$/g, '')) + '</p></div>';
     if (run) {
@@ -79,18 +82,19 @@ a.btn{display:block;text-align:center;text-decoration:none;margin-top:16px;backg
       if (s === 2 && /기다리는/.test(say)) H += '<div class="card warn"><h2>아직 시작 못 했어요</h2><p>' + esc(say.replace('기다리는 중: ', '')) + '</p><div class="t">3분 동안 비면 저절로 시작해요. 2시간 안에 못 하면 카톡이 가요.</div></div>';
       if (s === 0 && Date.now() - new Date(d.order.at + '+09:00').getTime() > 6 * 60000) H += '<div class="card warn"><h2>PC가 안 켜져요</h2><p>6분이 지났어요. 아래를 한 번 더 눌러 주세요.</p></div>';
     }
-    if (d.result) H += '<div class="card"><h2>마지막 점검</h2><p' + (d.result.ok ? '' : ' style="color:var(--red)"') + '>' + esc(d.result['글']) + '</p><div class="t">' + esc(+d.result['때'].slice(5, 7) + '월 ' + +d.result['때'].slice(8, 10) + '일 ' + d.result['때'].slice(11)) + '에 끝남</div>' +
+    if (d.result) H += '<div class="card"><h2>마지막 점검</h2><p' + (d.result.ok ? '' : ' style="color:var(--red)"') + '>' + esc(d.result['글']) + '</p><div class="t">' + esc(+d.result['때'].slice(5, 7) + '월 ' + +d.result['때'].slice(8, 10) + '일 ' + d.result['때'].slice(11)) + '에 ' + (d.result.pc === '서구' ? '서구 PC에서 ' : '') + '끝남</div>' +
       (/^https:\/\/docs\.google\.com\//.test(d.result.link || '') ? '<a class="btn" href="' + esc(d.result.link) + '">건별 기록 열기</a>' : '') + '</div>';
-    m.innerHTML = H; f.hidden = false;
+    m.innerHTML = H; f.hidden = false; alt.hidden = busy || !canSpare(s, say); m.style.paddingBottom = alt.hidden ? '' : 'calc(184px + env(safe-area-inset-bottom))';
     var stuck = s === 0 && Date.now() - new Date(d.order.at + '+09:00').getTime() > 6 * 60000;
     go.disabled = busy || (run && !stuck);
     go.textContent = busy ? '보내는 중' : stuck ? 'PC 다시 켜기' : s === 3 ? '점검하고 있어요' : run ? '맡겨 뒀어요' : d.live ? '지금 점검하기' : 'PC 켜고 점검하기';
     var off = document.getElementById('off');
     if (off) off.onclick = function () {
       if (!offAsk) { offAsk = 1; draw(); setTimeout(function () { offAsk = 0; draw(); }, 4000); return; }
-      offAsk = 0; ask({ remote: 'go', job: 'off' }).then(function () { if (!err) { off = document.getElementById('off'); if (off) { off.disabled = true; off.textContent = '1분 뒤 꺼짐'; } } });
+      offAsk = 0; ask({ remote: 'go', job: 'off', pc: d.pc }).then(function () { if (!err) { off = document.getElementById('off'); if (off) { off.disabled = true; off.textContent = '1분 뒤 꺼짐'; } } });
     };
   }
+  alt.onclick = function () { busy = true; draw(); ask({ remote: 'go', pc: '서구' }).then(function () { busy = false; draw(); }); };
   go.onclick = function () {
     if (!d) { ask({ remote: 'look' }); return; }
     busy = true; draw();
