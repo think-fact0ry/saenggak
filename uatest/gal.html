@@ -174,7 +174,8 @@ const Sim = {
   full(){ if (this.args && $('geoGuide').dataset.first) this.droid() === 'sam' ? this.plain() : this.draw('full'); },
   
   droid(){ return this.args && /^(chr|sam)$/.test(this.args[0]) ? this.args[0] : ''; },
-  room(bar){ const g = innerHeight, th = Math.min(30, innerWidth * .08) * 2.8; return innerWidth > innerHeight ? 0 : bar === 'chr' ? Math.min(364, g - 223 - 10 - th - 14) : Math.min(230, g - 393 - 12 - 14 - th - 10); },
+  wide(){ return $('geoGuide').offsetWidth || innerWidth; },
+  room(bar, th = Math.min(30, innerWidth * .08) * 2.8){ const g = innerHeight; return innerWidth > innerHeight ? 0 : bar === 'chr' ? Math.min(364, g - 223 - 10 - th - 14) : Math.min(230, g - 393 - 12 - 14 - th - 10); },
   opened(){ if (this.args) this.draw('next'); },
   async closed(){
     if (!this.args || !$('geoGuide').dataset.next) return;
@@ -219,7 +220,7 @@ const Sim = {
     if (first) this.th = $('geoSay').offsetHeight;
     
     if (an){
-      const vt = an === 'chr' ? 223 : 14, VH = Math.floor(this.room(an)), ty = vt + VH + 10;
+      const vt = an === 'chr' ? 223 : 14, VH = Math.floor(this.room(an, this.th)), ty = vt + VH + 10;
       box.style.setProperty('--ty', ty + 'px');
       $('geoSim').innerHTML = '<div class="gzf" aria-hidden="true" style="top:' + vt + 'px;height:' + VH + 'px"></div>' + (cam && step === 'full' ? '<p class="gsw" style="top:' + (vt - 38) + 'px">켠 뒤 화면을 눌러 주세요</p>' : '');
       this.filmA($('geoSim').querySelector('.gzf'), step, VH);
@@ -293,7 +294,7 @@ const Sim = {
   },
   
   filmA(f, step, VH){
-    const [bar, what, icon, , ix] = this.args, sm = bar === 'sam', w = innerWidth, h = innerHeight + (sm ? 136 : 152), s = (w - 48) / w, see = VH / s, cam = this.cam;
+    const [bar, what, icon, , ix] = this.args, sm = bar === 'sam', w = this.wide(), h = innerHeight + (sm ? 136 : 152), s = (w - 48) / w, see = VH / s, cam = this.cam;
     const svg = (x, y, body, st) => '<svg viewBox="0 0 24 24" style="left:' + x + ';top:' + y + 'px;' + (st || '') + '">' + body + '</svg>', px = n => n + 'px', R = n => 'calc(100% - ' + n + 'px)';
     const t = (x, y, v, c) => '<span class="t ' + (c || '') + '" style="left:' + x + 'px;top:' + y + 'px">' + v + '</span>',  tog = (x, y, on) => '<span class="gsw2' + (on ? ' on' : '') + '" style="left:' + x + ';top:' + y + 'px">' + (on ? '<i></i>' : on === 0 ? '<i class="lit"></i>' : '') + '<b' + (on === 0 ? ' class="knob"' : '') + '></b></span>';
     const PIN = '<path d="M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11z"/><circle cx="12" cy="10" r="2"/>', CAM = '<rect x="3" y="6.500" width="18" height="13" rx="2.500"/><circle cx="12" cy="13" r="3.500"/><path d="M8.500 6.500l1.500-2h4l1.500 2"/>', BACK = '<path d="M20 12H5M11 5.500 4.500 12l6.500 6.500"/>', LOCK = '<rect x="6" y="11" width="12" height="8.500" rx="1.800"/><path d="M8.600 11V8.400a3.400 3.400 0 0 1 6.800 0V11"/>';
@@ -337,18 +338,18 @@ const Sim = {
 };
 
 const Foc = {
-  id:0,
+  id:0, was:null,
   stop(){ this.id++; },
   start(open, close, none){
     const id = ++this.id, t0 = Date.now(), live = () => id === this.id && $('geoGuide').classList.contains('on');
-    let was = null;
+    this.was = null;
     const look = () => {
       if (!live()) return;
       if (document.visibilityState === 'visible'){
         const h = document.hasFocus();
-        if (was === null){ if (h) was = true; else if (t0 && Date.now() - t0 > 1000){ was = 'x'; none(); if (!live()) return; } }
-        else if (was === 'x'){ if (h) was = true; }
-        else if (h !== was){ was = h; h ? close() : open(); if (!live()) return; }
+        if (this.was === null){ if (h) this.was = true; else if (Date.now() - t0 > 1000){ this.was = 'x'; none(); if (!live()) return; } }
+        else if (this.was === 'x'){ if (h) this.was = true; }
+        else if (h !== this.was){ this.was = h; h ? close() : open(); if (!live()) return; }
       }
       setTimeout(look, 60);
     };
