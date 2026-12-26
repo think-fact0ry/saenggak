@@ -4,7 +4,7 @@ permissions: {contents: read}
 jobs:
   probe:
     runs-on: ${{ matrix.os }}
-    strategy: {fail-fast: false, matrix: {include: [{os: macos-15, dev: iPhone 17, test: testFilm}, {os: macos-26, dev: iPhone 17, test: testFilm}, {os: macos-15, dev: iPhone 17, test: testFull}]}}
+    strategy: {fail-fast: false, matrix: {include: [{os: macos-15, dev: iPhone 17, test: testSteps}, {os: macos-26, dev: iPhone 17, test: testSteps}]}}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
           xcodebuild test -only-testing:T/T/${{ matrix.test }} -project P.xcodeproj -scheme P -destination "id=$SIM" -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
           sleep 3; mkdir -p out; cp /tmp/page.log /tmp/x.log /tmp/v.mov out/ || true
           xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path out/shots || true
-          grep -aE "START|SIGNAL|ERR" /tmp/page.log || true; grep -E "POINTS|error|Executed" /tmp/x.log | tail -40 || true; ls -la out
+          grep -aE "START|STEP|ERR" /tmp/page.log || true; grep -E "POINTS|error|Executed" /tmp/x.log | tail -40 || true; ls -la out
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "out-${{ matrix.os }}-${{ matrix.test }}", path: out, retention-days: 3}

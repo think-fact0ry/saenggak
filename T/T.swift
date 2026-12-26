@@ -39,4 +39,13 @@ final class T: XCTestCase {
   func testFilm() throws { film("") }
   func testStill() throws { film("?still=1") }
   func testFull() throws { film("?full=1") }
+  func testSteps() throws {
+    continueAfterFailure = true
+    s.launch(); sleep(3); s.open(URL(string: "http://localhost:8000/")!)
+    let b = s.webViews.buttons.firstMatch; _ = b.waitForExistence(timeout: 40); sleep(5)
+    let menu = mid(s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch), go = mid(b); print("POINTS menu \(menu) go \(go)")
+    sleep(1); for _ in 0..<3 { at(go.x, go.y).tap(); sleep(2) }; sleep(12); mark("start"); sleep(10)
+    for i in 1...5 { mark("open\(i)"); at(menu.x, menu.y).tap(); sleep(8); shot("open\(i)"); mark("close\(i)"); at(200, 160).tap(); sleep(6); shot("closed\(i)") }
+    for i in 1...4 { mark("open_m\(i)"); at(menu.x, menu.y).tap(); sleep(4); mark("dots\(i)"); at(356, 827).tap(); sleep(4); shot("menu\(i)"); mark("x\(i)"); at(41, 98).tap(); sleep(6); shot("back\(i)") }
+  }
 }
