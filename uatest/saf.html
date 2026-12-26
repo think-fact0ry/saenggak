@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>칸</title>
+<style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;background:#292929;color:#fff;font:800 28px/1.45 Pretendard,-apple-system,sans-serif;text-align:center;word-break:keep-all}</style></head><body><p>화면을 누르면<br>Safari로 열려요</p><script>
+/* think-factory.kr/q/check/saf.html 안에 끼우는 칸 — 칸 안에서 Safari로 넘어가나(08 반출납, 2026-12-26). 앱의 openSafari와 같은 길. 다 재면 지운다 */
+document.addEventListener('click',function(){var a=document.createElement('a');a.href='x-safari-https://think-factory.kr/q/check/saf.html?from=chrome';a.target='_top';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){document.querySelector('p').innerHTML='안 넘어갔어요<br>이 화면을 찍어 주세요'},2500)});
+</script></body></html>
