@@ -1,0 +1,426 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>갤럭시 안내 재기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><style>
+:root{
+  
+
+  
+  --g50:#f9fafb; --g100:#f2f4f6; --g200:#e5e8eb; --g300:#d1d6db;
+  --g400:#b0b8c1; --g500:#8b95a1; --g600:#6b7684; --g700:#4e5968;
+  --g800:#333d4b; --g900:#191f28;
+  
+  --green50:#f8fbf9; --green100:#f0f8f3; --green200:#d5efde; --green300:#aee5c3; --green400:#7fca9e;
+  --green500:#57a77a; --green600:#3a8a5f; --green700:#166841; --green800:#01492a; --green900:#002614;
+  --green:var(--green600); --green-dark:var(--green700); --green-bg:var(--green100);  
+  
+  --red:#f04452;           
+  --warn:#f5a623;          
+  --warn-weak-bg:#fef4e2; --warn-weak-fg:#8a5a00;   
+  --ink-on-dark:#F9FBFA;   
+  
+  --dark:#525966;          
+  --danger:#D25357;        
+  --danger-weak-bg:#fdecee; --danger-weak-fg:#c0392b;   
+  --p-disabled:#b7e0c8; --dark-disabled:#c8ccd0; --danger-disabled:#f2cdce;   
+  
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  
+  --toast-bg:var(--g800); --toast-fg:#F9FBFA; --toast-r:23px; --toast-ck:18px;
+  
+  --fs-display:clamp(28px,6vw,42px); --fs-h1:clamp(24px,3.4vw,30px); --fs-h2:clamp(20px,2.6vw,26px); --fs-sheet:21px; --fs-h3:20px;
+  --fs-title:17px; --fs-body:15px; --fs-sm:13.5px; --fs-caption:12px;
+  
+  --sf-bot:linear-gradient(to bottom,rgba(22,104,65,0) 0%,rgba(22,104,65,.055) 100%),
+           linear-gradient(to bottom,rgba(22,104,65,0) 58%,rgba(22,104,65,.115) 100%);
+  --sf-top:linear-gradient(to top,rgba(22,104,65,0) 0%,rgba(22,104,65,.055) 100%),
+           linear-gradient(to top,rgba(22,104,65,0) 58%,rgba(22,104,65,.115) 100%);
+  
+  
+  --sh1: 0 1px 2px rgba(25,31,40,.06), 0 4px 10px rgba(25,31,40,.08);
+  --sh2: 0 1px 3px rgba(25,31,40,.08), 0 8px 20px rgba(25,31,40,.10);
+  --peek:54px;   
+  --fw:min(46vw,170px);   
+  
+  --swap-dur:380ms; --sweep-dur:380ms; --fill-delay:300ms; --fill-dur:300ms;
+}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;font-family:"Pretendard Variable",Pretendard,sans-serif;background:#fff;word-break:keep-all;overscroll-behavior:none}.bwrap{position:fixed;inset:0;background:rgba(0,0,0,.84);display:none}.bwrap.on{display:block}
+#go{position:fixed;left:60px;right:60px;top:300px;height:80px;font-size:22px}
+.gswap{ position:relative; flex:1; min-width:0; height:23px; overflow:hidden; }
+.gswap .t{ position:absolute; inset:0; line-height:23px; white-space:nowrap;
+  font-size:var(--fs-body); font-weight:700; letter-spacing:-.2px; }
+.gswap .t em{ font-style:normal; color:var(--green-dark); }
+.gswap .t i{ font-style:normal; color:var(--warn-weak-fg); }
+.gswap .t.out{ animation:gOut var(--swap-dur) cubic-bezier(.32,.72,.28,1) forwards; }
+.gswap .t.in { animation:gIn  var(--swap-dur) cubic-bezier(.32,.72,.28,1) backwards; }
+.gguide > svg{ position:absolute; left:14px; top:4px; width:80px; height:130px; overflow:visible; fill:none; stroke:#fff; stroke-width:5;
+  stroke-linecap:round; stroke-linejoin:round; }
+.gguide p{ position:absolute; left:88px; top:92px; right:16px; margin:0; color:#fff; font-size:min(30px, 8vw); font-weight:800; letter-spacing:-.9px; line-height:1.4; word-break:keep-all; }
+.gguide.flat > svg{ display:none; }
+.gguide.flat p{ left:24px; top:30%; right:24px; }
+.gguide.down > svg{ left:calc(50% - 20px); top:14px; width:40px; height:74px; }
+.gguide.down p{ left:24px; right:24px; top:112px; text-align:center; }
+.gguide.ios > svg{ left:calc(var(--ix, 48px) - 20px); top:auto; bottom:10px; width:40px; height:74px; }
+.gguide.ios p{ left:24px; right:24px; top:auto; bottom:104px; }
+.gguide.iup > svg{ left:calc(var(--ix, 39px) - 20px); top:10px; width:40px; height:74px; }
+.gguide.iup p{ left:24px; right:24px; top:104px; }
+.gguide.iboth > svg{ left:calc(var(--ix, 44px) - 20px); top:10px; bottom:10px; width:40px; height:calc(100% - 20px); }
+.gguide.iboth p{ left:24px; right:24px; top:0; bottom:0; display:flex; flex-direction:column; justify-content:center; }
+.gguide.card > svg{ display:none; }
+.gguide.card p{ left:24px; right:24px; top:0; bottom:0; display:flex; flex-direction:column; justify-content:center; }
+.gguide.back > svg{ left:calc(var(--bx, 90px) - 18px); }
+.gguide.back p{ left:24px; top:140px; }
+.gguide .tune{ display:inline-block; width:1.24em; height:1.24em; vertical-align:-.3em; margin:0 .06em; border-radius:.36em; background:#fff; fill:none; stroke:#111; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.gguide .tune.rd{ border-radius:50%; }
+.gguide .tune.dt{ width:1em; height:1em; vertical-align:-.14em; }
+.gguide .tune .f{ fill:#111; stroke:none; }
+.gguide .tune text{ fill:#111; stroke:none; font-weight:700; letter-spacing:0; }
+.gguide .tune .cg{ display:none; fill:#5ec466; stroke:none; }
+.hostcam .gguide .tune .cg{ display:inline; }
+.hostcam .gguide .tune .pg{ display:none; }
+.gsim{ display:none; }
+.gdone{ align-self:center; width:84px; height:84px; margin-bottom:22px; border-radius:50%; background:var(--green600); fill:none; stroke:#fff; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.gdone + span{ text-align:center; }
+.gguide[data-sim] #geoSay{ top:var(--ty); bottom:auto; left:12px; right:12px; text-align:center; }
+.gguide[data-sim] .gsim{ display:block; position:absolute; inset:0; color:#fff; pointer-events:none; }
+.gguide .gsw{ position:absolute; top:auto; left:12px; right:12px; text-align:center; white-space:pre-line; font-size:var(--fs-title); font-weight:600; letter-spacing:-.3px; line-height:26px; color:var(--ink-on-dark); }
+.gguide[data-sim]:not([data-lost]) #geoArrow, .gguide[data-next] #geoArrow{ display:none; }
+.gguide.iup[data-sim] #geoArrow{ left:calc(var(--ix) - 13px); top:8px; width:26px; height:48px; }
+.gguide .ghl{ display:inline-block; padding:0 .18em; border-radius:10px; background:var(--green600); font-weight:inherit; }
+.gzf{ position:absolute; left:24px; right:24px; border-radius:22px; overflow:hidden; background:#292929; box-shadow:0 0 0 3px rgba(255,255,255,.6); pointer-events:auto; color:#000; font-size:17px; line-height:1.3; letter-spacing:-.3px; }
+.gzi{ position:absolute; left:0; top:0; transform-origin:0 0; background:#fff; overflow:hidden; }
+.gzi svg{ display:block; }
+.gzpg{ position:absolute; left:0; right:0; background:#292929; }
+.gzbar{ position:absolute; border-radius:24px; background:#fff; box-shadow:0 0 14px rgba(0,0,0,.14); display:flex; align-items:center; justify-content:center; white-space:nowrap; overflow:hidden; font-size:min(16px,4.1vw); }
+.gzbar svg{ width:24px; height:24px; flex:none; fill:none; stroke:#000; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.gzbar .f{ fill:#000; stroke:none; }
+.gzbar .gzp{ position:absolute; top:50%; margin:-12px 0 0 -12px; }
+.gzbar .cg{ display:none; fill:#5ec466; stroke:none; }
+.hostcam .gzbar .cg{ display:inline; }
+.hostcam .gzbar .pg{ display:none; }
+.gzpop{ position:absolute; left:8px; right:8px; bottom:8px; height:192px; border-radius:34px; background:#ececec; padding:16px 15px; font-weight:500; box-shadow:0 0 30px rgba(0,0,0,.15); }
+.gzpop .a{ background:#dedede; border-radius:24px; padding-left:54px; }
+.gzpop .a div{ position:relative; height:50px; display:flex; align-items:center; }
+.gzpop .a div + div{ border-top:1px solid #c9c9c9; }
+.gzpop .a svg{ position:absolute; left:-38px; top:13px; }
+.gzpop .b{ display:flex; gap:8px; margin-top:15px; }
+.gzpop .b span{ width:46px; height:46px; border-radius:23px; background:#dedede; display:flex; align-items:center; justify-content:center; flex:none; }
+.gzpop .b span:nth-child(2){ flex:1; justify-content:space-around; }
+.gzpop svg, .gzmn .ic svg{ width:24px; height:24px; fill:none; stroke:#111; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.gzpop .f, .gzmn .f{ fill:#111; stroke:none; }
+.gzmn{ position:absolute; left:0; right:0; top:57px; bottom:0; background:#f1f1f6; border-radius:38px 38px 0 0; overflow:hidden; }
+.gzmn .h{ position:absolute; left:0; right:0; top:0; height:76px; z-index:2; background:linear-gradient(#f1f1f6 78%,rgba(241,241,246,0)); text-align:center; font-weight:600; padding-top:27px; font-size:16.5px; }
+.gzmn .h i{ position:absolute; top:16px; height:44px; border-radius:22px; background:#fbfbfe; box-shadow:0 3px 16px rgba(0,0,0,.08); font-style:normal; font-weight:500; display:flex; align-items:center; justify-content:center; }
+.gzmn .h i:first-child{ left:16px; width:44px; }
+.gzmn .h i:last-child{ right:16px; width:62px; }
+.gzmn .h svg{ width:22px; height:22px; fill:none; stroke:#111; stroke-width:2.4; stroke-linecap:round; }
+.gzmn .sc{ position:absolute; left:0; right:0; top:0; padding:78px 16px 50px; }
+.gzmn b{ display:block; margin:0 16px 10px; font-size:15.5px; font-weight:600; color:#85858b; line-height:20px; white-space:nowrap; }
+.gzmn .g{ background:#fff; border-radius:26px; margin-bottom:26px; padding:0 16px; }
+.gzmn .g:last-child{ margin:0; }
+.gzmn .g div{ position:relative; height:52px; display:flex; align-items:center; font-weight:500; font-size:16px; white-space:nowrap; }
+.gzmn .g div + div{ border-top:1px solid #e4e4e8; }
+.gzmn .ic div{ padding-left:40px; }
+.gzmn .ic svg{ position:absolute; left:0; top:14px; }
+.gzmn em{ margin-left:auto; font-style:normal; color:#8a8a8f; display:flex; align-items:center; gap:9px; }
+.gzmn em svg{ width:12px; height:18px; fill:none; stroke:#b9b9be; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.gzmn u{ margin-left:auto; flex:none; width:63px; height:28px; border-radius:14px; background:#c4c4c7; position:relative; }
+.gzmn u::after{ content:''; position:absolute; left:2px; top:2px; width:37px; height:24px; border-radius:12px; background:#fff; }
+.gzls{ position:absolute; right:16px; width:250px; height:146px; border-radius:30px; background:rgba(250,250,252,.97); box-shadow:0 8px 50px rgba(0,0,0,.18); padding:10px 0; }
+.gzls div{ position:relative; height:42px; display:flex; align-items:center; padding-left:40px; font-size:16.5px; font-weight:500; }
+.gzls .ck::before{ content:'✓'; position:absolute; left:14px; font-weight:700; }
+.gza{ --bg:#fff; --pl:#eceff4; --tx:#1f1f1f; --sub:#5b5f66; --ln:#dfe2e7; --on:#0b57d0; --kn:#fff; --off:#8b9097; background:var(--bg); color:var(--tx); font-size:15px; letter-spacing:-.4px; }
+.gza.dk{ --bg:#1d1d1f; --pl:#3f3f43; --tx:#e6e6e8; --sub:#c0c0c6; --ln:#3d3d41; --on:#a5c4fb; --kn:#1b3a70; --off:#8b9097; }
+.gza svg:not(.gzhand){ position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.gza svg .f{ fill:currentColor; stroke:none; }
+.gza .p{ position:absolute; left:15px; right:15px; top:39px; height:38px; border-radius:19px; background:var(--pl); }
+.gza .t{ position:absolute; white-space:nowrap; line-height:20px; margin-top:-10px; }
+.gza .t.s{ font-size:13px; color:var(--sub); }
+.gza hr{ position:absolute; left:0; right:0; margin:0; border:0; border-top:1px solid var(--ln); }
+.gcs{ position:absolute; left:0; right:0; top:0; background:var(--bg); border-radius:0 0 18px 18px; }
+.gdim{ position:absolute; inset:0; background:rgba(0,0,0,.3); }
+.gsw2{ position:absolute; width:38px; height:23px; margin:-11.5px 0 0 -19px; border-radius:12px; background:var(--off); }
+.gsw2 i{ position:absolute; inset:0; border-radius:12px; background:var(--on); }
+.gsw2 b{ position:absolute; left:3px; top:3px; width:17px; height:17px; border-radius:50%; background:#fff; }
+.gsw2.on b{ left:18px; background:var(--kn); }
+.gza.sm{ --bg:#f7f7f9; --pl:#fff; --tx:#000; --sub:#7a7a80; --ln:#d5d5da; --on:#3e77f5; --off:#a9a9ad; }
+.gza.sm .p{ left:13px; right:13px; top:36px; height:36px; border-radius:12px; }
+.gza.sm .t{ font-weight:500; }
+.gss{ position:absolute; left:10px; right:10px; background:#fcfcfe; border-radius:26px; }
+.gguide.sam[data-lost]:not([data-next]) .gzf{ display:none; }
+.gzpt{ position:absolute; left:0; top:0; width:0; height:0; }
+.gzhand{ position:absolute; left:-25px; top:9px; width:58px; height:70px; filter:drop-shadow(0 2px 5px rgba(0,0,0,.4)); overflow:visible; }
+.gzhand path{ fill:#fff; stroke:#111; stroke-width:2.4; stroke-linejoin:round; stroke-linecap:round; }
+.gztap{ position:absolute; left:-32px; top:-32px; width:64px; height:64px; box-sizing:border-box; border-radius:50%; border:5px solid var(--green600); background:rgba(58,138,95,.22); opacity:0; }
+.gguide .why{ display:block; margin-top:18px; font-size:var(--fs-title); font-weight:600; letter-spacing:-.3px; line-height:1.5; color:var(--ink-on-dark); opacity:.75; }
+.gguide.on svg .ln{ stroke-dasharray:140; animation:gdraw .7s .15s cubic-bezier(.22,.7,.25,1) backwards; }
+.gguide.on svg .hd{ animation:gfade .2s .75s backwards; }
+@keyframes gdraw{ from{ stroke-dashoffset:140; } }
+@keyframes gfade{ from{ opacity:0; } }
+</style></head><body><div class="bwrap gguide" id="geoGuide"><svg id="geoArrow"></svg><p id="geoSay"></p><p class="gone" id="geoOne"></p><div class="gsim" id="geoSim"></div></div>
+<script>
+const $=id=>document.getElementById(id),Geo={noN:()=>0,then:null,ios:()=>false,st:'denied',
+  async perm(){try{return this.st=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){return ''}},camAgain(){return true},
+  paint(kind,what,plain){const b=$('geoGuide'),a=$('geoArrow'),sam=Geo.br==='sam',back=sam||Geo.ix>60;Sim.stop();b.className='bwrap gguide '+(back?'back':'');b.style.setProperty('--bx',(sam?58:90)+'px');a.setAttribute('viewBox','0 0 80 130');a.innerHTML='<path class="ln" d="M62 112C22 104 6 66 17 12"/><path class="hd" d="M2 28 18 8l16 20"/>';
+   $('geoSay').innerHTML='<span>'+(sam?LOCK:TUNE)+' 누르고<br>권한에서<br>'+what+'를 켜&nbsp;주세요</span>';b.classList.add('on');if(!plain&&Sim.room(Geo.br)>=(sam?96:205)){if(sam)b.classList.add('sam');Sim.start(Geo.br,what,sam?LOCK:TUNE,DOTS,Geo.ix)}}};
+const Sim = {
+  poked:false, pokeAt:0, hint:false, cam:false, args:null, an:[], at:{}, th:0,
+  I:{'개인정보 보호 리포트':'<path d="M12 3.500l7 2.500v5c0 5-3 8-7 9.500C8 19 5 16 5 11V6z"/><path class="f" d="M12 3.500V20.500C8 19 5 16 5 11V6z"/>','도구 막대 가리기':'<path d="M4.5 10V4.500H10M4.5 4.500l6 6M19.5 14v5.500H14M19.5 19.500l-6-6"/>','데스크탑 웹사이트 요청':'<rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path class="f" d="M9 17h6v3H9zM3 14h18v2.500H3z"/>','프린트':'<rect x="3" y="8" width="18" height="10" rx="2"/><path d="M7 8V4.500h10V8"/><rect x="7" y="12" width="10" height="8" fill="#fff"/><path d="M9.5 15h5M9.5 17.500h5"/>','웹사이트 문제 리포트':'<path d="M6 4.500h12a2.5 2.5 0 0 1 2.5 2.500v7a2.5 2.5 0 0 1-2.5 2.500h-7L7 20v-3.500H6A2.5 2.5 0 0 1 3.5 14V7A2.5 2.5 0 0 1 6 4.500zM12 7.500v4M12 13.700v.1"/>','연결 보안 세부사항':'<rect x="6" y="10.5" width="12" height="10" rx="2"/><path d="M8.5 10.500V7a3.5 3.5 0 0 1 7 0v3.5"/>','즐겨찾기에 추가':'<path d="M12 3.500l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.900l6.1-.8z"/>','북마크 추가':'<path d="M12 6.500C10 4.5 6 4.5 3 5.500v13c3-1 7-1 9 1 2-2 6-2 9-1v-13c-3-1-7-1-9 1zM12 6.500v13"/>','빠른 메모에 추가':'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path class="f" d="M4 4.500h16V8H4z"/><path d="M8 16l2.5-4 .5 4 2.5-4 .5 4 2-1"/>','읽기 목록에 추가':'<circle cx="6.5" cy="12" r="4"/><circle cx="17.5" cy="12" r="4"/><path d="M10.5 11.500c1-1 2-1 3 0M2.5 12H1M21.5 12H23"/>','탭 그룹으로 이동':'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 15l6-6M10 9h5v5"/>','탭 고정':'<path d="M8 3.500h8M9 3.500l.5 6C7.5 10.5 6 12 6 14h12c0-2-1.5-3.5-3.5-4.500l.5-6M12 14v7"/>','방해 요소 가리기':'<path class="f" d="M2 12c3-5 6-6.5 10-6.500S19 7 22 12c-3 5-6 6.5-10 6.500S5 17 2 12z"/><circle cx="12" cy="12" r="3.5" style="stroke:#dedede"/><path d="M4 4l16 16" style="stroke:#dedede;stroke-width:4"/><path d="M4 4l16 16"/>'},
+  UD:'<svg viewBox="0 0 12 18"><path d="M2 6l4-4 4 4M2 12l4 4 4-4"/></svg>',
+  stop(){ const b = $('geoGuide'); Pop.stop(); Foc.stop(); this.args = null; this.an = []; delete b.dataset.sim; delete b.dataset.lost; delete b.dataset.first; delete b.dataset.next; $('geoSim').innerHTML = ''; },
+  
+  signal(){ if (this.args) this.draw($('geoGuide').dataset.next ? 'full' : 'next'); },
+  
+  back(){ if (this.args && !this.droid() && $('geoGuide').dataset.next && $('geoGuide').classList.contains('on')) this.draw(this.poked ? 'full' : 'first'); },
+  
+  full(){ if (this.args && $('geoGuide').dataset.first) this.droid() === 'sam' ? this.plain() : this.draw('full'); },
+  
+  droid(){ return this.args && /^(chr|sam)$/.test(this.args[0]) ? this.args[0] : ''; },
+  room(bar){ const g = innerHeight, th = Math.min(30, innerWidth * .08) * 2.8; return innerWidth > innerHeight ? 0 : bar === 'chr' ? Math.min(364, g - 223 - 10 - th - 14) : Math.min(230, g - 393 - 12 - 14 - th - 10); },
+  opened(){ if (this.args) this.draw('next'); },
+  async closed(){
+    if (!this.args || !$('geoGuide').dataset.next) return;
+    if (this.cam) return Geo.camAgain();
+    if (await Geo.perm() === 'denied' && this.args && $('geoGuide').dataset.next) this.draw(this.poked && this.droid() === 'chr' ? 'full' : 'first');
+  },
+  
+  plain(){ const w = this.args[1]; this.stop(); Geo.paint('blocked', w, true); },
+  
+  poke(e){
+    if (Date.now() - this.pokeAt < 800) return true;
+    if (!this.args || this.poked) return false;
+    const d = $('geoGuide').dataset, film = !!e.target.closest('.gzf');
+    if (d.first && film && !this.hint){ this.hint = true; d.lost = 1; this.pokeAt = Date.now(); this.say('이건 영상이에요<br>화살표 끝을 눌러 주세요'); this.again(); return true; }
+    if (this.droid() === 'sam'){ this.pokeAt = Date.now(); this.poked = true; this.plain(); return true; }
+    if (this.cam && !d.first){
+      const b = document.querySelector('#geoSim .gztap').getBoundingClientRect();
+      if (!film || Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) > 50) return false;
+    }
+    this.draw('full'); d.lost = 1; this.poked = true; this.pokeAt = Date.now();
+    if (film || !this.cam) this.say((film ? '이건 영상이에요' : '아직 안 바뀌었어요') + '<br>영상대로 해 주세요');
+    this.again(); return true;
+  },
+  say(x){ $('geoSay').innerHTML = '<span>' + x + '</span>'; },
+  again(){ const a = $('geoArrow'); a.innerHTML = a.innerHTML; },
+  freeze(t){ this.an.forEach(a => { a.pause(); a.currentTime = t; }); },
+  
+  start(bar, what, page, dots, ix){
+    this.poked = this.hint = false; this.pokeAt = 0; delete $('geoGuide').dataset.lost; this.args = [bar, what, page, dots, ix]; this.draw('first');
+    if (this.droid()) Foc.start(() => this.opened(), () => this.closed(), () => this.full());
+    else Pop.start(() => this.signal(), () => this.full());
+  },
+  draw(step){
+    const [bar, what] = this.args, next = step === 'next', first = step === 'first', cam = this.cam = what === '카메라';
+    const box = $('geoGuide'), top = bar === 'top', gh = innerHeight;
+    box.dataset.sim = bar;
+    if (next) box.dataset.next = 1; else delete box.dataset.next;
+    if (first) box.dataset.first = 1; else delete box.dataset.first;
+    const an = this.droid();
+    this.say(next && an ? '권한에서<br><b class="ghl">' + what + '</b>를 켜 주세요' : next ? '메뉴 ' + (cam ? '아래쪽의 카메라를' : '맨 아래의 위치를') + '<br><b class="ghl">허용</b>으로 바꿔 주세요'
+      : cam ? '물품을 비추려면<br>카메라를 켜야 해요' : (Geo.then ? '반납하려면' : '빌리고 반납하려면') + '<br>위치를 켜야 해요');
+    if (first) this.th = $('geoSay').offsetHeight;
+    
+    if (an){
+      const vt = an === 'chr' ? 223 : 14, VH = Math.floor(this.room(an)), ty = vt + VH + 10;
+      box.style.setProperty('--ty', ty + 'px');
+      $('geoSim').innerHTML = '<div class="gzf" aria-hidden="true" style="top:' + vt + 'px;height:' + VH + 'px"></div>' + (cam && step === 'full' ? '<p class="gsw" style="top:' + (vt - 38) + 'px">켠 뒤 화면을 눌러 주세요</p>' : '');
+      this.filmA($('geoSim').querySelector('.gzf'), step, VH);
+      if (matchMedia('(prefers-reduced-motion:reduce)').matches) this.freeze(next ? this.at.perm || this.at.sw : this.at.icon);
+      return;
+    }
+    const cut = gh - (top ? 160 : bar === 'cmp' ? 156 : 101), vt = top ? 64 : 22 + this.th + 12, VH = Math.min(392, cut - 12 - vt - (top ? this.th + 10 : cam ? 8 : 0)), ty = top ? vt + VH + 10 : 22;
+    box.style.setProperty('--ty', ty + 'px');
+    $('geoSim').innerHTML = '<div class="gzf" aria-hidden="true" style="top:' + vt + 'px;height:' + VH + 'px"></div>'
+      + (cam && !first ? '<p class="gsw" style="top:' + (next ? cut + 12 : top ? ty + this.th + 6 : vt + VH + 8) + 'px">바꾼 뒤 화면을 눌러 주세요</p>' : '');
+    this.film($('geoSim').querySelector('.gzf'), step, VH);
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) this.freeze(next ? this.at.dots : this.at.icon);
+  },
+  
+  film(f, step, VH){
+    const [bar, , page, dots] = this.args, cam = this.cam, top = bar === 'top', gh = innerHeight, w = innerWidth, h = gh + (bar === 'cmp' ? 145 : 200), s = (w - 48) / w, see = VH / s, bot = Math.max(0, h - see);
+    const inner = x => x.replace(/^<svg[^>]*>|<\/svg>$/g, ''), svg = x => '<svg viewBox="0 0 24 24">' + inner(x) + '</svg>', D = svg(dots);
+    const rows = a => a.map(n => '<div>' + (this.I[n] ? svg(this.I[n]) : '') + n + '</div>').join('');
+    const val = (n, v) => '<div>' + n + '<em>' + v + this.UD + '</em></div>';
+    const pill = (css, body) => '<div class="gzbar" style="' + css + '">' + body + '</div>';
+    const addr = svg(page).replace('<svg', '<svg class="gzp" style="left:' + (top ? 23 : 24) + 'px"') + '<span style="padding-left:' + Math.max(18, 34 - (w - 320) * .3) + 'px">think-factory.kr</span>';
+    const tools = '<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg><svg viewBox="0 0 24 24" style="opacity:.3"><path d="M9 4l8 8-8 8"/></svg><svg viewBox="0 0 24 24"><path d="M8 9H6v11h12V9h-2M12 14V3M8.500 6 12 2.500 15.500 6"/></svg><svg viewBox="0 0 24 24">' + this.I['북마크 추가'] + '</svg><svg viewBox="0 0 24 24"><rect x="4" y="4" width="12" height="12" rx="2.500"/><path d="M8 19.500h9.500a2 2 0 0 0 2-2V8"/></svg>';
+    const row = 'justify-content:space-around;height:48px;';
+    const bars = bar === 'cmp' ? pill('left:34px;width:48px;height:48px;bottom:34px', '<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>') + pill('left:90px;right:90px;height:48px;bottom:34px', addr) + pill('right:34px;width:48px;height:48px;bottom:34px', D)
+      : top ? pill('left:16px;right:16px;height:44px;top:47px', addr) + pill(row + 'left:28px;right:28px;bottom:28px', tools)
+      : pill('left:24px;right:24px;height:48px;bottom:71px;background:#f0f0f0;box-shadow:none', addr) + pill(row + 'left:24px;right:24px;bottom:18px;box-shadow:none', tools);
+    const up = cam ? 104 : 0;
+    f.innerHTML = '<div class="gzi" style="width:' + w + 'px;height:' + h + 'px"><div class="gzpg" style="top:' + (top ? 107 : 47) + 'px;height:' + gh + 'px"></div>' + bars
+      + '<div class="gzpop"><div class="a">' + rows(['방해 요소 가리기', '웹사이트 문제 리포트']) + '</div><div class="b"><span><svg viewBox="0 0 24 24"><rect x="5" y="3" width="13" height="17" rx="2"/><path d="M8 7h7M8 10h7"/></svg></span><span><small>가</small><big>가</big></span><span>' + D + '</span></div></div>'
+      + (step === 'first' ? '' : '<div class="gzmn"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></svg></i>페이지 메뉴<i>편집</i></div><div class="sc"><b>페이지 동작</b><div class="g ic">' + rows(['개인정보 보호 리포트', '도구 막대 가리기', '데스크탑 웹사이트 요청', '프린트', '웹사이트 문제 리포트', '연결 보안 세부사항'])
+      + '</div><b>탭 동작</b><div class="g ic">' + rows(['즐겨찾기에 추가', '북마크 추가', '빠른 메모에 추가', '읽기 목록에 추가', '탭 그룹으로 이동', '탭 고정']) + '</div><b>think-factory.kr에 대한 웹사이트 설정</b><div class="g"><div>데스크탑 웹사이트 요청<u></u></div><div>자동으로 읽기 도구 사용<u></u></div>'
+      + val('카메라', cam ? '거부' : '묻기') + val('마이크', '묻기') + val('위치', cam && !Geo.noN() ? '묻기' : '거부') + '</div></div></div>'
+      + '<div class="gzls" style="top:' + (h - 244 - up) + 'px"><div>묻기</div><div class="ck">거부</div><div>허용</div></div>')
+      + '<div class="gzpt"><div class="gztap"></div><svg class="gzhand" viewBox="0 0 58 70"><path d="M21 6c0-5 9-5 9 0v24l14 3c7 1.500 9 5 8 11l-3 15c-1 5-4 8-9 8H28c-4 0-7-2-9-5L6 46c-3-5 3-10 8-6l7 6z"/></svg></div></div>';
+    const q = x => f.querySelector(x), T = {}, put = (k, t, v, ms) => (T[k] = T[k] || []).push([t, v, ms || 0]);
+    const view = (t, y, ms) => put('view', t, 'translateY(' + (-Math.max(0, Math.min(bot, y)) * s) + 'px) scale(' + s + ')', ms), hand = (t, x, y, ms) => put('hand', t, 'translate(' + x + 'px,' + y + 'px)', ms), show = (k, t, on, ms) => put(k, t, on, ms);
+    const hit = (t, k) => { this.at[k] = t + 160; put('ring', t, 1, 120); put('ring', t + 160, 0, 480); put('ringS', t, 'scale(1.25)', 640); put('ringS', t + 700, 'scale(.4)'); };
+    this.at = {}; put('ring', 0, 0); put('ringS', 0, 'scale(.4)');
+    const ix = bar === 'cmp' ? 114 : top ? 39 : 48, iy = bar === 'cmp' ? h - 58 : top ? 69 : h - 95, popup = 'translateY(0)', under = 'translateY(230px)';
+    
+    let b = 0, len = 2000;
+    put('fade', 0, 1);
+    if (step === 'next'){ view(0, bot); put('pop', 0, popup); }
+    else { view(0, top ? 0 : bot); put('pop', 0, under); hand(0, ix, iy); show('handO', 0, 1); hit(350, 'icon'); }
+    if (step === 'full'){
+      hit(2350, 'icon2'); show('handO', 3300, 0, 150); put('pop', 3300, popup, 300); if (top) view(3300, bot, 450);
+      b = 4000; hand(b - 200, w - 46, h - 47); show('handO', b - 100, 1, 150);
+    }
+    if (step !== 'first'){
+      const end = Math.max(Math.min(bot, h - 254 - up), h - 46 - up - see),
+        sc = q('.sc'), low = 'translateY(' + -(sc.offsetHeight - (h - 57)) + 'px)';
+      put('menu', 0, 'translateY(' + h + 'px)'); put('sc', 0, 'translateY(0)'); show('list', 0, 0);
+      if (step === 'next'){ hand(0, w - 46, h - 47); show('handO', 0, 1); }
+      hit(b + 350, 'dots'); hit(b + 2350, 'dots2');
+      put('menu', b + 3300, 'translateY(0)', 350); show('handO', b + 3300, 0, 150); view(b + 3300, 40, 450);
+      hand(b + 3800, w * .6, 40 + see * .78); show('handO', b + 3900, 1, 150);
+      hand(b + 4300, w * .6, end + see * .22, 1100); put('sc', b + 4300, low, 1100); view(b + 4300, end, 1100); this.at.swipe = b + 4800;
+      hand(b + 5700, w - 120, h - 76 - up, 500); hit(b + 6400, 'row');
+      show('list', b + 6900, 1, 200); hand(b + 7200, w - 206, h - 129 - up, 500); hit(b + 7900, 'allow'); hit(b + 9900, 'allow2');
+      put('fade', b + 11000, 0, 250); len = b + 11300;
+    }
+    this.play(T, len, { view:[q('.gzi'), 'transform'], fade:[q('.gzi'), 'opacity'], hand:[q('.gzpt'), 'transform'], handO:[q('.gzpt'), 'opacity'], ring:[q('.gztap'), 'opacity'], ringS:[q('.gztap'), 'transform'], pop:[q('.gzpop'), 'transform'], menu:[q('.gzmn'), 'transform'], sc:[q('.sc'), 'transform'], list:[q('.gzls'), 'opacity'] });
+  },
+  play(T, len, on){
+    this.an = Object.keys(T).map(k => {
+      const [el, p] = on[k], F = []; let was = T[k][0][1]; F.push({ offset:0, [p]:was });
+      T[k].slice(1).forEach(([t, v, ms]) => { F.push({ offset:t / len, [p]:was, easing:'cubic-bezier(.22,.7,.25,1)' }, { offset:(t + ms) / len, [p]:v }); was = v; });
+      F.push({ offset:1, [p]:was });
+      return el.animate(F, { duration:len, iterations:Infinity });
+    });
+  },
+  
+  filmA(f, step, VH){
+    const [bar, what, icon, , ix] = this.args, sm = bar === 'sam', w = innerWidth, h = innerHeight + (sm ? 136 : 152), s = (w - 48) / w, see = VH / s, cam = this.cam;
+    const svg = (x, y, body, st) => '<svg viewBox="0 0 24 24" style="left:' + x + ';top:' + y + 'px;' + (st || '') + '">' + body + '</svg>', px = n => n + 'px', R = n => 'calc(100% - ' + n + 'px)';
+    const t = (x, y, v, c) => '<span class="t ' + (c || '') + '" style="left:' + x + 'px;top:' + y + 'px">' + v + '</span>',  tog = (x, y, on) => '<span class="gsw2' + (on ? ' on' : '') + '" style="left:' + x + ';top:' + y + 'px">' + (on ? '<i></i>' : on === 0 ? '<i class="lit"></i>' : '') + '<b' + (on === 0 ? ' class="knob"' : '') + '></b></span>';
+    const PIN = '<path d="M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11z"/><circle cx="12" cy="10" r="2"/>', CAM = '<rect x="3" y="6.500" width="18" height="13" rx="2.500"/><circle cx="12" cy="13" r="3.500"/><path d="M8.500 6.500l1.500-2h4l1.500 2"/>', BACK = '<path d="M20 12H5M11 5.500 4.500 12l6.500 6.500"/>', LOCK = '<rect x="6" y="11" width="12" height="8.500" rx="1.800"/><path d="M8.600 11V8.400a3.400 3.400 0 0 1 6.800 0V11"/>';
+    const inner = icon.replace(/^<svg[^>]*>|<\/svg>$/g, ''), loc = !cam || /granted|denied/.test(Geo.st), locOff = !cam || Geo.st === 'denied';
+    const T = {}, put = (k, at, v, ms) => (T[k] = T[k] || []).push([at, v, ms || 0]), hand = (at, x, y, ms) => put('hand', at, 'translate(' + x + 'px,' + y + 'px)', ms);
+    const hit = (at, k) => { this.at[k] = at + 160; put('ring', at, 1, 120); put('ring', at + 160, 0, 480); put('ringS', at, 'scale(1.25)', 640); put('ringS', at + 700, 'scale(.4)'); };
+    this.at = {}; put('ring', 0, 0); put('ringS', 0, 'scale(.4)'); put('fade', 0, 1); put('handO', 0, 1);
+    let body, len = 2000, swX, swY, y = 0;
+    if (sm){
+      const row = n => h - 168 + n * 53, sub = n => n - (h - 452);
+      swX = w - 51; swY = row(cam && loc ? 1 : 0); y = step === 'first' ? 0 : Math.max(0, Math.min(h - see, swY - see / 2));
+      const line = (n, ic, name, on) => svg('37px', sub(row(n)), ic) + t(67, sub(row(n)), name) + tog(R(41), sub(row(n)), on);
+      body = '<div class="p"></div>' + svg('36px', 54, '<path d="M12 3.500l2.600 5.600 6.100.8-4.500 4.200 1.200 6-5.400-3-5.400 3 1.200-6L3.300 9.900l6.100-.8z"/>', 'color:#77777c') + svg(px(ix), 55, '<rect class="f" x="6" y="10.500" width="12" height="9.500" rx="1.800"/><path d="M8.600 11V8.200a3.400 3.400 0 0 1 6.800 0V11"/>', 'color:#77777c;width:20px;height:20px;margin:-10px 0 0 -10px')
+        + '<span class="t" style="left:0;right:0;top:55px;text-align:center;font-weight:600;padding-left:18px">think-factory.kr</span>' + svg(R(36), 54, '<path d="M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4"/>', 'color:#55555a')
+        + '<div class="gzpg" style="top:77px;height:' + innerHeight + 'px"></div>'
+        + (step === 'first' ? '' : '<div class="gdim"></div><div class="gss" style="top:' + (h - 452) + 'px;height:430px">' + t(24, 33, '개인정보보호 내용', '') + svg('37px', 88, LOCK) + t(67, 80, '안전한 연결') + t(67, 100, 'https://think-factory.kr', 's') + svg('37px', 146, '<path d="M12 3.500l7 2.500v5c0 5-3 8-7 9.500C8 19 5 16 5 11V6z"/>') + t(67, 146, '추적 시도 차단됨') + svg('37px', 198, '<circle cx="12" cy="12" r="8.500"/><path d="M9 9.500h.1M14.500 9h.1M9.500 15h.1M15 14.500h.1"/>') + t(67, 198, '사용 중인 쿠키가 없습니다')
+          + t(24, 241, '권한', 's') + '<hr style="left:58px;right:20px;top:241px">' + (loc ? line(0, PIN, '위치', cam ? !locOff : 0) : '') + line(loc ? 1 : 0, CAM, '카메라', cam ? 0 : true) + '<span class="t" style="left:0;right:0;top:395px;text-align:center;font-weight:600">확인</span></div>');
+    } else {
+      swX = w - 40; swY = cam && loc ? 279 : 207;
+      const line = (yy, ic, name, on) => svg('26px', yy, ic) + t(68, yy - 10, name) + t(68, yy + 11, on ? '허용됨' : '차단됨', 's') + tog(R(40), yy, on), host = '<span class="t" style="left:0;right:0;top:54px;text-align:center">think-factory.kr</span>';
+      body = '<div class="p"></div>' + (ix > 60 ? svg('38px', 58, BACK, 'opacity:.45') : '') + svg(px(ix), 58, inner) + t(ix + 20, 58, 'think-factory.kr/q') + svg(R(38), 58, '<circle class="f" cx="17.500" cy="5.500" r="2.800"/><circle class="f" cx="6.500" cy="12" r="2.800"/><circle class="f" cx="17.500" cy="18.500" r="2.800"/><path d="M17.500 5.500 6.500 12l11 6.500"/>')
+        + '<div class="gzpg" style="top:85px;height:' + innerHeight + 'px"></div>'
+        + (step === 'first' ? '' : '<div class="gdim"></div><div class="gcs one" style="height:296px">' + host + svg('34px', 99, LOCK) + t(68, 99, '이 연결은 안전합니다.') + '<hr style="top:122px">' + svg('34px', 145, '<circle cx="12" cy="12" r="8.500"/><path d="M9 9.500h.1M14.500 9h.1M9.500 15h.1M15 14.500h.1"/>') + t(68, 145, '쿠키 및 사이트 데이터') + '<hr style="top:168px">'
+          + svg('34px', 202, '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3M15 4v4M9 10v4M15 16v4"/>') + t(68, 191, '권한') + t(68, 213, (loc ? '위치 ' + (locOff ? '차단됨' : '허용됨') + ', ' : '') + '카메라 ' + (cam ? '차단됨' : '허용됨'), 's') + '<hr style="top:235px">' + svg('34px', 259, '<path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4M12 8v4.500l3 2"/>') + t(68, 259, '최근 방문: 오늘') + '</div>'
+          + '<div class="gcs two" style="height:' + (loc ? 390 : 318) + 'px">' + host + svg('34px', 99, BACK) + t(68, 99, '권한') + t(15, 147, '기기에 대한 이 사이트의 액세스를 제어합니다.', 's') + (loc ? line(207, PIN, '위치', cam ? !locOff : 0) : '') + line(loc ? 279 : 207, CAM, '카메라', cam ? 0 : true) + '<span class="t" style="left:26px;top:' + (loc ? 352 : 280) + 'px;color:var(--on)">권한 재설정</span></div>');
+    }
+    f.innerHTML = '<div class="gzi gza' + (sm ? ' sm' : matchMedia('(prefers-color-scheme:dark)').matches ? ' dk' : '') + '" style="width:' + w + 'px;height:' + h + 'px">' + body + '<div class="gzpt"><div class="gztap"></div><svg class="gzhand" viewBox="0 0 58 70"><path d="M21 6c0-5 9-5 9 0v24l14 3c7 1.500 9 5 8 11l-3 15c-1 5-4 8-9 8H28c-4 0-7-2-9-5L6 46c-3-5 3-10 8-6l7 6z"/></svg></div></div>';
+    const q = x => f.querySelector(x), turn = at => { put('lit', at, 1, 200); put('knob', at, 'translateX(15px)', 200); };
+    put('view', 0, 'translateY(' + -y * s + 'px) scale(' + s + ')');
+    if (step !== 'first'){ put('lit', 0, 0); put('knob', 0, 'translateX(0)'); }
+    if (step !== 'next'){ hand(0, ix, sm ? 55 : 58); hit(350, 'icon'); }
+    if (sm && step === 'next'){ hand(0, swX, swY); hit(600, 'sw'); turn(900); put('fade', 2700, 0, 200); len = 2950; }
+    if (!sm && step !== 'first'){
+      let b = 0;
+      put('one', 0, step === 'next' ? 1 : 0); put('dim', 0, step === 'next' ? 1 : 0); put('two', 0, 0);
+      if (step === 'full'){ hit(2350, 'icon2'); put('one', 3200, 1, 200); put('dim', 3200, 1, 200); b = 3600; hand(b, w * .45, 202, 400); b += 300; } else hand(0, w * .45, 202);
+      hit(b + 350, 'perm'); hit(b + 2350, 'perm2'); put('two', b + 3200, 1, 200); hand(b + 3500, swX, swY, 500); if (swY + 34 > see) put('view', b + 3500, 'translateY(' + -(swY + 34 - see) * s + 'px) scale(' + s + ')', 500); hit(b + 4300, 'sw'); turn(b + 4600); put('fade', b + 6400, 0, 200); len = b + 6650;
+    }
+    this.play(T, len, { view:[q('.gzi'), 'transform'], fade:[q('.gzi'), 'opacity'], hand:[q('.gzpt'), 'transform'], handO:[q('.gzpt'), 'opacity'], ring:[q('.gztap'), 'opacity'], ringS:[q('.gztap'), 'transform'], one:[q('.one'), 'opacity'], two:[q('.two'), 'opacity'], dim:[q('.gdim'), 'opacity'], lit:[q('.lit'), 'opacity'], knob:[q('.knob'), 'transform'] });
+  }
+};
+
+const Foc = {
+  id:0,
+  stop(){ this.id++; },
+  start(open, close, none){
+    const id = ++this.id, t0 = Date.now(), live = () => id === this.id && $('geoGuide').classList.contains('on');
+    let was = null;
+    const look = () => {
+      if (!live()) return;
+      if (document.visibilityState === 'visible'){
+        const h = document.hasFocus();
+        if (was === null){ if (h) was = true; else if (t0 && Date.now() - t0 > 1000){ was = 'x'; none(); if (!live()) return; } }
+        else if (was === 'x'){ if (h) was = true; }
+        else if (h !== was){ was = h; h ? close() : open(); if (!live()) return; }
+      }
+      setTimeout(look, 60);
+    };
+    try{ window.focus(); }catch(e){}
+    look();
+  }
+};
+
+const POP_MIN = 40, POP_MAX = 150, POP_X = 3, POP_N = 40, POP_QUIET = 1500;
+const Pop = {
+  id:0, tapAt:0, line:0, seen:[], hush:false, calm:0,
+  stop(){ this.id++; },
+  
+  again(wait){ this.line = 0; this.seen = []; this.hush = false; this.calm = performance.now() + wait; },
+  
+  start(cb, none){
+    const id = ++this.id, ch = new MessageChannel(), now = () => performance.now();
+    if (!navigator.permissions) return none();
+    let last = now(), gap = 0;
+    this.again(0);
+    const live = () => id === this.id && $('geoGuide').classList.contains('on');
+    ch.port1.onmessage = () => { const n = now(); gap = Math.max(gap, n - last); last = n; if (live()) setTimeout(() => ch.port2.postMessage(0), 2); else ch.port1.close(); };
+    ch.port2.postMessage(0);
+    const ask = async () => {
+      if (!live()) return;
+      if (document.visibilityState !== 'visible') return setTimeout(ask, 200);
+      const t = now(); gap = 0;
+      try { await navigator.permissions.query({ name:'geolocation' }); } catch(e){ if (live()){ this.stop(); none(); } return; }
+      if (!live()) return;
+      const n = now(), own = Math.max(gap, n - last), d = n - t - (own > 8 ? own : 0);
+      if (this.tapAt < t - 400){
+        if (this.hush){ if (d > this.line) this.calm = n; else if (n - this.calm > POP_QUIET) this.hush = false; }
+        else if (this.line){ if (d > this.line){
+          this.hush = true; this.calm = n;
+          setTimeout(() => { if (live() && this.tapAt < t) cb(); }, 150);
+        } }
+        else if (d > POP_MIN) this.again(0);
+        else if (this.seen.push(d) >= POP_N && n - this.calm > POP_QUIET) this.line = Math.min(POP_MAX, Math.max(POP_MIN, POP_X * this.seen.sort((a, b) => a - b)[Math.floor(this.seen.length * .9)]));
+      }
+      setTimeout(ask, 12);
+    };
+    ask();
+  }
+};
+addEventListener('pointerdown', () => { Pop.tapAt = performance.now(); }, true);
+
+document.addEventListener('visibilitychange', () => { Pop.again(600); if (document.visibilityState === 'visible') Sim.back(); });
+    const ic = (body, c) => '<svg class="tune' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24">' + body + '</svg>';
+    const PAGE = ic('<rect class="pg" x="5" y="4.6" width="14" height="8" rx="1.8"/><path class="cg" d="M6.8 4h6.6a1.8 1.8 0 0 1 1.8 1.8v5.4a1.8 1.8 0 0 1-1.8 1.8H6.8A1.8 1.8 0 0 1 5 11.2V5.800A1.8 1.8 0 0 1 6.8 4zM16.2 7.500l3.3-2.200v6.400l-3.3-2.200z"/><path d="M5 16.200h14M5 19.800h9.6"/>');
+    const DOTS = ic('<circle class="f" cx="6.5" cy="12" r="1.7"/><circle class="f" cx="12" cy="12" r="1.7"/><circle class="f" cx="17.5" cy="12" r="1.7"/>', 'rd dt');
+    const LOCK = ic('<rect x="6" y="11" width="12" height="8.5" rx="1.8"/><path d="M8.6 11V8.4a3.4 3.4 0 0 1 6.8 0V11"/>');
+    const TUNE = ic('<circle cx="8" cy="8" r="2.2"/><path d="M11.4 8H19M5 16h7.6"/><circle cx="16" cy="16" r="2.2"/>');
+
+const UA=navigator.userAgent,CV=+((UA.match(/Chrome\/(\d+)/)||[])[1]||0),SB=(UA.match(/SamsungBrowser\/([\d.]+)/)||[])[1];Geo.br=SB?'sam':'chr';Geo.ix=SB?58:CV>=150?90:32;
+const NAME=SB?'삼성 인터넷 '+SB:'크롬 '+CV,OUTER=/^(localhost|127)/.test(location.hostname)?'*':'https://think-factory.kr';
+let t0=0,done=false,pre='';setTimeout(()=>{pre=document.hasFocus()?1:0;window.focus();setTimeout(()=>{pre+='>'+(document.hasFocus()?1:0)},300)},500);      /* 아무것도 안 누른 채 초점을 데려올 수 있나 */
+const L=[],log=x=>{if(t0&&!done)L.push(((performance.now()-t0)/1000).toFixed(1)+' '+x)};
+const box=document.createElement('div');box.id='wiz';document.body.appendChild(box);
+const st=document.createElement('style');st.textContent='#wiz{position:fixed;inset:0;background:#fff;padding:28px 24px;font-size:20px;line-height:1.55;font-weight:500;letter-spacing:-.3px}#wiz h1{font-size:26px;font-weight:800;letter-spacing:-.6px;line-height:1.35;margin-bottom:14px}#wiz button{display:block;width:100%;height:60px;margin-top:24px;border:0;border-radius:14px;background:#3a8a5f;color:#fff;font-family:inherit;font-size:20px;font-weight:700}#wiz p+p{margin-top:8px}#wiz pre{font:12px/17px monospace;white-space:pre-wrap;margin-top:10px}#wiz .n{color:#d6453d;margin-top:12px}';document.head.appendChild(st);
+const show=(h,ps,b,fn)=>{box.style.display='block';box.innerHTML='<h1>'+h+'</h1>'+ps.map(x=>'<p>'+x+'</p>').join('')+(b?'<button>'+b+'</button><p class="n"></p>':'');if(b)box.querySelector('button').onclick=fn};
+async function step(miss){const s=await Geo.perm();
+ if(s==='denied')return show('이제 안내가 나와요',['첫 번째는 안내대로 눌러 칸을 열었다가 <b>그냥 닫아</b> 주세요.','두 번째에 안내대로 위치를 <b>켜</b> 주세요.'],'시작',go);
+ if(s==='granted')show('먼저 위치를 꺼 주세요',['주소 왼쪽 '+(SB?'자물쇠를':'그림을')+' 누르고, 권한에서 위치를 꺼 주세요.','끄고 나서 칸을 닫고 아래를 눌러 주세요.'],'껐어요',()=>step(1));
+ else show('먼저 위치를 막을게요',['아래를 누르면 위치를 묻는 창이 떠요.','<b>'+(SB?'차단':'허용 안함')+'</b>을 눌러 주세요.'],'창 띄우기',()=>navigator.geolocation.getCurrentPosition(()=>step(1),()=>step(1),{maximumAge:0,timeout:20000}));
+ if(miss)box.querySelector('.n').textContent='아직 '+(s==='granted'?'켜져 있어요':'안 막혔어요');}
+function go(){box.style.display='none';t0=performance.now();L.length=0;log('시작 '+innerWidth+'×'+innerHeight+' 배율'+devicePixelRatio.toFixed(2)+' 어두움'+(matchMedia('(prefers-color-scheme:dark)').matches?1:0)+' 누르기 전 초점'+pre+' 지금'+(document.hasFocus()?1:0));
+ const d=Sim.draw;Sim.draw=function(s){log('→ '+({first:'1장',next:'2장',full:'전부'})[s]);d.call(this,s)};Geo.paint('blocked','위치');if(!Sim.args)log('화살표와 글');setTimeout(()=>log('1.3초 뒤 초점'+(document.hasFocus()?1:0)),1300);
+ let was='';const id=setInterval(async()=>{const s=await Geo.perm();if(s!==was){was=s;log('권한 '+s)}if(s&&s!=='denied'){clearInterval(id);log('안내 닫힘');$('geoGuide').classList.remove('on');setTimeout(end,document.hasFocus()?600:0)}},400)}
+function end(){const w=()=>{if(!document.hasFocus()&&performance.now()-e0<20000)return setTimeout(w,100);log('끝날 때 초점'+(document.hasFocus()?1:0));done=true;show('끝났어요',['이 화면까지 보이게 녹화를 멈춰 주세요.']);const p=document.createElement('pre');p.textContent=NAME+'\n'+L.join('\n');box.appendChild(p)},e0=performance.now();w()}
+let f0=null,r0=performance.now();setInterval(()=>{const f=document.hasFocus();if(f!==f0){f0=f;log('칸 초점'+(f?1:0))}},50);
+['blur','focus'].forEach(n=>addEventListener(n,()=>log('칸 '+n)));document.addEventListener('visibilitychange',()=>log('칸 '+document.visibilityState));addEventListener('resize',()=>log('높이 '+innerHeight));
+(function f(){requestAnimationFrame(()=>{const n=performance.now();if(n-r0>300)log('그림 멈춤 '+Math.round(n-r0));r0=n;f()})})();
+addEventListener('message',e=>{if((OUTER==='*'||e.origin===OUTER)&&e.data&&e.data.o)log('겉 '+e.data.o)});
+$('geoGuide').addEventListener('click',e=>{log('화면 누름');Sim.poke(e)});parent.postMessage('hi',OUTER);step();
+</script></body></html>
