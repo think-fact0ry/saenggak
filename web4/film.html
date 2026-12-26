@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>probe</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>probe</title><script>onerror=(m,u,l,c)=>{fetch('/log',{method:'POST',body:Date.now()+' ERR '+m+' '+l+':'+c})};fetch('/log',{method:'POST',body:Date.now()+' LOADED '+navigator.userAgent})</script><style>
 :root{
   
 
@@ -80,7 +80,7 @@
 .gguide[data-sim] #geoSay{ top:var(--ty); bottom:auto; left:12px; right:12px; text-align:center; }
 .gguide[data-sim] .gone{ display:block; left:calc(var(--ix) - .68em); right:auto; top:auto; bottom:94px; font-size:min(38px, 10vw); letter-spacing:-1.2px; line-height:1.3; white-space:nowrap; }
 .gguide.iup[data-sim] .gone{ left:calc(var(--ix) + 28px); top:22px; bottom:auto; }
-.gguide[data-sim] .gsim{ display:block; position:absolute; inset:0; color:#fff; }
+.gguide[data-sim] .gsim{ display:block; position:absolute; inset:0; color:#fff; pointer-events:none; }
 .gguide .gsw{ position:absolute; top:auto; left:12px; right:12px; text-align:center; white-space:pre-line; font-size:var(--fs-title); font-weight:600; letter-spacing:-.3px; line-height:26px; color:var(--ink-on-dark); }
 .gguide[data-next] #geoArrow{ display:none; }
 .gguide[data-next] .gone, .gguide.iup[data-next] .gone{ font-size:min(20px, 5.3vw); letter-spacing:-.5px; left:12px; right:12px; top:auto; bottom:16px; text-align:center; }
@@ -88,7 +88,7 @@
 .gnow small{ display:block; font-size:var(--fs-title); font-weight:600; letter-spacing:-.3px; line-height:24px; }
 .gnow svg.gdn{ flex:none; width:40px; height:74px; overflow:visible; fill:none; stroke:#fff; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
 .gguide .ghl{ display:inline-block; padding:0 .18em; border-radius:10px; background:var(--green600); font-weight:inherit; }
-.gzf{ position:absolute; left:24px; right:24px; border-radius:22px; overflow:hidden; background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.6); color:#000; font-size:17px; line-height:1.3; letter-spacing:-.3px; }
+.gzf{ position:absolute; left:24px; right:24px; border-radius:22px; overflow:hidden; background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.6); pointer-events:auto; color:#000; font-size:17px; line-height:1.3; letter-spacing:-.3px; }
 .gzi{ position:absolute; left:0; top:0; transform-origin:0 0; background:#fff; overflow:hidden; }
 .gzi svg{ display:block; }
 .gzpg{ position:absolute; left:0; right:0; background:#292929; }
@@ -152,7 +152,7 @@ const Sim = {
   
   next(){ if (this.args && !$('geoGuide').dataset.next) this.draw('next'); },
   
-  back(){ if (this.args && $('geoGuide').dataset.next) this.draw(this.poked ? 'full' : 'first'); },
+  back(){ if (this.args && $('geoGuide').dataset.next && $('geoGuide').classList.contains('on')) this.draw(this.poked ? 'full' : 'first'); },
   
   full(){ if (this.args && $('geoGuide').dataset.first) this.draw('full'); },
   
@@ -302,7 +302,8 @@ let on=0;const nx=Sim.next;Sim.next=function(){if(!$('geoGuide').dataset.next){l
 $('go').onclick=()=>{if(on++)return;$('go').style.display='none';const top=Q.get('bar')==='top';const g=$('geoGuide');g.className='bwrap gguide on '+(top?'iup':'ios');g.style.setProperty('--ix','114px');
   $('geoArrow').setAttribute('viewBox','0 0 40 74');$('geoArrow').innerHTML='<path class="ln" d="M20 4v62"/><path class="hd" d="M4 50l16 18 16-18"/>';
   Sim.start('cmp','위치',PAGE,DOTS);if(Q.get('full'))Sim.draw('full');if(Q.get('still'))Sim.freeze(1160);
-  log('START '+innerWidth+'x'+innerHeight+' anims '+document.getAnimations().length);
+  log('START by '+(window.auto?'auto':'tap')+' '+innerWidth+'x'+innerHeight+' anims '+document.getAnimations().length);
   setInterval(()=>{const a=qs.splice(0),b=a.slice().sort((x,y)=>y[1]-x[1]);log('Q n '+a.length+' line '+Math.round(Pop.line)+' seen '+Pop.seen.length+' p90 '+(a.length?b[Math.floor(a.length*.1)][1].toFixed(1):'-')+' top '+b.slice(0,3).map(x=>x[0]+':'+Math.round(x[1])).join(' '))},2000)};
 
+setTimeout(()=>{if(!on){window.auto=1;$('go').onclick()}},22000);log('READY');
 </script></body></html>
