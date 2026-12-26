@@ -27,4 +27,16 @@ final class T: XCTestCase {
     at(go.x, go.y).tap(); sleep(2); shot("result")
   }
   func testIdle() throws { _ = begin("?geo=1"); sleep(33); shot("idle") }
+  func film(_ q: String) {
+    continueAfterFailure = true
+    s.launch(); sleep(3); s.open(URL(string: "http://localhost:8000/\(q)")!)
+    let b = s.webViews.buttons.firstMatch; _ = b.waitForExistence(timeout: 40); sleep(5)
+    let menu = mid(s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch), go = mid(b); print("POINTS menu \(menu) go \(go)")
+    sleep(1); at(go.x, go.y).tap(); mark("start"); sleep(3); shot("start"); sleep(32); mark("idleend")
+    for i in 1...8 { mark("press\(i)"); at(menu.x, menu.y).tap(); sleep(2); shot("press\(i)"); mark("close\(i)"); at(200, 160).tap(); sleep(6) }
+    shot("end")
+  }
+  func testFilm() throws { film("") }
+  func testStill() throws { film("?still=1") }
+  func testFull() throws { film("?full=1") }
 }

@@ -4,7 +4,7 @@ permissions: {contents: read}
 jobs:
   probe:
     runs-on: ${{ matrix.os }}
-    strategy: {fail-fast: false, matrix: {os: [macos-15], dev: [iPhone 17], test: [testWalk, testIdle]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-15], dev: [iPhone 17], test: [testFilm, testStill, testFull]}}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -14,7 +14,7 @@ jobs:
           xcodegen -q
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           export SIM=$(xcrun simctl list devices available -j | DEV="${{ matrix.dev }}" python3 -c "import json,sys,os;d=json.load(sys.stdin)['devices'];r=sorted(k for k in d if 'iOS-26' in k and d[k])[-1];print(r,file=sys.stderr);print([x['udid'] for x in d[r] if x['name']==os.environ['DEV']][0])")
-          WEB=web3 python3 server.py & sleep 1
+          WEB=web4 python3 server.py & sleep 1
           xcrun simctl boot $SIM; xcrun simctl bootstatus $SIM -b | tail -1; sleep 10
           xcrun simctl privacy $SIM revoke location com.apple.mobilesafari || true
           xcodebuild test -only-testing:T/T/${{ matrix.test }} -project P.xcodeproj -scheme P -destination "id=$SIM" -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
