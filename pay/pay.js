@@ -21,8 +21,67 @@
   var memStore = null;   // 예시는 기기에 안 남긴다
   function sess() { if (DEMO || PEEK) return memStore; try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function setSess(v) {
+    if (!v) forget();
     if (DEMO || PEEK) { memStore = v; return; }
     try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { }
+    if (!v) snapClear();   // 로그인이 끊기면 담아 둔 명세서도 같이 지운다
+  }
+  // ───────────── 기기에 담아 두기(12-27 속도) ─────────────
+  // 연 적 있는 달을 다시 열 때(열 번 중 일곱 번) 서버를 안 기다리고 바로 그린 뒤, 뒤에서 새로 받아 다르면 갈아 끼운다.
+  // 담는 것 = 달 목록, 읽어 둔 금액, 본 명세서 PDF 몇 장. 로그인 열쇠가 이미 이 기기에 있으니 볼 수 있는 사람은 그대로다.
+  // 지우는 때 = 로그인 끊김(setSess(null)), 다른 분 로그인, 90일. 예시(DEMO)와 유성 보기(PEEK)는 읽지도 쓰지도 않는다.
+  var SNAP = 'tf_pay_snap', SNAP_F = 'tf_pay_f_', SNAP_DAYS = 90, SNAP_FILES = 10;   // ⚠️ 열쇠 이름 = index.html 머리 스크립트와 같아야 한다
+  var LOCAL = !(DEMO || PEEK);
+  // 이 창 메모리에 든 앞사람 것을 전부 비운다 — 새로고침 없이 다른 분이 로그인해도 앞사람의 확인, 금액이 안 섞이게
+  function forget() {
+    ME = null; ACKED = {}; B64 = {}; FILES = {}; SLIPS = {}; PRE = null; ackBusy = {}; inflight = {}; GOT = {}; CHANGED = false; DONE = LOAD;
+    ['pHome', 'pMonth'].forEach(function (id) { pg(id)._m = null; });
+  }
+  function fileKeys() { if (!LOCAL) return []; try { return Object.keys(localStorage).filter(function (k) { return k.indexOf(SNAP_F) === 0; }); } catch (e) { return []; } }
+  function snapClear() {
+    if (!LOCAL) return;
+    try { localStorage.removeItem(SNAP); fileKeys().forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { }
+  }
+  function snapLoad(name) {
+    if (!LOCAL) return null;
+    try {
+      var v = JSON.parse(localStorage.getItem(SNAP) || 'null');
+      if (!v) return null;
+      if (v.v !== 1 || v.name !== name || !Array.isArray(v.months) || !(Date.now() - v.at < SNAP_DAYS * 86400000)) { snapClear(); return null; }
+      return v;
+    } catch (e) { return null; }
+  }
+  function mineNow() { var s = sess(); return !!s && !!ME && s.name === ME.name; }   // 다른 탭에서 다른 분이 로그인했으면 이 탭의 앞사람 것을 기기에 다시 적지 않는다
+  // 목록에서 빠진 명세서(정정 전 판, 사라진 장)는 기기에서도 지운다
+  function filePrune() {
+    if (!LOCAL || !mineNow()) return;
+    var on = {}; ME.months.forEach(function (m) { m.docs.forEach(function (d) { on[SNAP_F + d.id] = 1; }); });
+    try { fileKeys().forEach(function (k) { if (!on[k]) localStorage.removeItem(k); }); } catch (e) { }
+  }
+  function snapSave() {
+    if (!LOCAL || !ME || !mineNow()) return;
+    var slips = {};
+    ME.months.forEach(function (m) { m.docs.forEach(function (d) { if (SLIPS[d.id]) slips[d.id] = SLIPS[d.id]; }); });
+    try { localStorage.setItem(SNAP, JSON.stringify({ v: 1, name: ME.name, at: Date.now(), months: ME.months, slips: slips })); } catch (e) { }
+  }
+  function fileLoad(id) { if (!LOCAL) return ''; try { return localStorage.getItem(SNAP_F + id) || ''; } catch (e) { return ''; } }
+  function fileSave(id, b64) {
+    if (!LOCAL || !ME || !mineNow()) return;
+    var order = []; ME.months.forEach(function (m) { m.docs.forEach(function (d) { order.push(d.id); }); });   // 최근 달부터. 여기 없는 것(정정 전 옛 판) = 지운다
+    if (order.indexOf(id) < 0) return;
+    try {
+      var have = fileKeys().map(function (k) { return k.slice(SNAP_F.length); });
+      if (have.indexOf(id) < 0) have.push(id);
+      have.sort(function (a, b) { var x = order.indexOf(a), y = order.indexOf(b); return (x < 0 ? 1e6 : x) - (y < 0 ? 1e6 : y); });
+      have.forEach(function (k, i) { if (order.indexOf(k) < 0 || i >= SNAP_FILES) localStorage.removeItem(SNAP_F + k); });
+      if (have.indexOf(id) < SNAP_FILES) localStorage.setItem(SNAP_F + id, b64);
+    } catch (e) { }   // 자리가 모자라면 안 담는다 — 다음에 서버에서 받는다
+  }
+  // 담아 둔 최근 달이 「지금쯤 있어야 할 달」보다 옛것이면 바로 그리지 않는다 — 공지 날 지난달 화면을 이번 달로 착각하지 않게(11-13 「10월 아닌 9월」).
+  // 공지 날은 이르면 8일(12 발송 PAY_OPEN_FROM_DAY) → 8일부터는 지난달분이, 그 전엔 지지난달분이 있어야 한다. 날짜는 서울 기준
+  function dueYm() {
+    var k = new Date(Date.now() + 9 * 3600000), n = k.getUTCFullYear() * 12 + k.getUTCMonth() - (k.getUTCDate() >= 8 ? 1 : 2);
+    var m = n % 12 + 1; return String(Math.floor(n / 12)).slice(-2) + '.' + (m < 10 ? '0' : '') + m;
   }
   // 문자 기다리는 중 = { phone, deadline }. 문자 앱에 다녀오면 브라우저가 페이지를 새로 열 수 있다 →
   // 시간 안이면 휴대폰 번호 화면이 아니라 6칸으로 바로(유성 10-12 소장님 「인증번호 보고나면 앱이 닫혀」)
@@ -40,7 +99,8 @@
   }
 
   // ───────────── 서버 부르기 ─────────────
-  // 읽기(my·file) = 4초 안에 안 오면 하나 더 보내 먼저 온 것(구글이 가끔 HTML·수십 초 — 22 rec 실측 10-08)
+  // 읽기(my·file) = 7초 안에 안 오면 하나 더 보내 먼저 온 것(구글이 가끔 HTML·수십 초 — 22 rec 실측 10-08).
+  // 옛 4초는 보통 걸리는 시간(서버 3.8~7.9초)보다 짧아 거의 매번 두 번씩 보내 서버를 더 늦췄다(12-27 기록 477번 중 243번)
   // 쓰기(start·verify·ack) = 한 번만(문자 두 통·코드 소모 방지). ack는 서버가 멱등이라 다시 눌러도 안전
   var READS = { my: 1, file: 1 };
   function isTransient(x) { return x instanceof TypeError || String(x && x.message) === 'BAD_REPLY'; }
@@ -49,6 +109,8 @@
     if (DEMO) return demoApi(body);
     if (!GAS_EXEC) return Promise.reject(new Error('NO_SERVER'));
     var once = function () {
+      var e = window.PAY_EARLY;   // index.html 머리에서 미리 보낸 my(같은 열쇠일 때 한 번만 쓴다)
+      if (e && body.action === 'my') { window.PAY_EARLY = null; if (e.t === body.t) return e.p.then(function (t) { try { return JSON.parse(t); } catch (x) { throw new Error('BAD_REPLY'); } }); }
       return fetch(GAS_EXEC, { method: 'POST', body: JSON.stringify(body) })
         .then(function (r) { return r.text(); })
         .then(function (t) { try { return JSON.parse(t); } catch (x) { throw new Error('BAD_REPLY'); } });
@@ -67,7 +129,7 @@
           });
       };
       go();
-      timer = setTimeout(function () { if (!done && started < 2) go(); }, 4000);
+      timer = setTimeout(function () { if (!done && started < 2) go(); }, 7000);
     });
   }
   // 서버를 미리 깨운다(콜드스타트 2~5초 — 상담일지 warmGas 결). 응답은 안 읽는다
@@ -109,6 +171,7 @@
     place(to, 'off-l'); void to.offsetWidth;
     requestAnimationFrame(function () { to.classList.remove('off-l'); from.classList.add('off-r'); });
     if (from.id === 'pDoc') closeViewer();
+    if (CHANGED && to.id === 'pHome') tellChanged();
     settle(); return true;
   }
 
@@ -145,8 +208,12 @@
     var p = pg(curId()); var c = p && p.querySelector('.cta');
     return (c && c.offsetHeight) ? c.offsetHeight + 12 : 0;
   }
+  // 화면낭독기 = 늘 있는 칸(#live)의 글만 바꾼다. 알림 칸을 새로 만들면서 글을 같이 넣으면 안 읽는 기기가 있다
+  var sayT = 0;
+  function say(t) { var l = $('live'); if (!l) return; clearTimeout(sayT); l.textContent = ''; sayT = setTimeout(function () { l.textContent = t; }, 60); }
   var toastT = 0;
   function toast(msg, ok) {
+    say(msg);
     var t = $('toast');
     t.querySelector('.tx').textContent = msg;   // textContent — 서버 문구를 그대로 넣어도 주입 없음
     t.classList.toggle('okk', !!ok);
@@ -241,7 +308,7 @@
   }
   function openId() {
     idIn.value = ''; idIn.setAttribute('readonly', ''); idTf.classList.remove('has-val', 'focus', 'bad');
-    idClearErr(); idGate(); goRoot('pId'); warm();
+    idClearErr(); idGate(); goRoot('pId'); warm(); setTimeout(warmPdf, 1200);
   }
 
   // ═════════════ 문자 6자리 — 근태 otpOv 이식 ═════════════
@@ -328,11 +395,15 @@
     otpNote.className = 'note'; otpNote.innerHTML = loadingHTML('확인하고 있어요');
     call({ action: 'verify', phone: otp.phone, code: otpIn.value }).then(function (r) {
       otp.busy = false;
-      if (r && r.ok) { stopTimer(); setPend(null); otpAbort(); otpNote.textContent = ''; setSess({ t: r.t, name: r.name }); PRE = r.my || null; otpSuccess(function () { openHome(true); }); return; }
+      if (r && r.ok) { stopTimer(); setPend(null); otpAbort(); otpNote.textContent = ''; forget(); snapClear(); setSess({ t: r.t, name: r.name }); PRE = r.my || null; if (PRE && PRE.ok) prime(PRE); otpSuccess(function () { openHome('login'); }); return; }
       otpBox.classList.remove('done');   // 틀림 = 테두리가 거꾸로 사라지며 6칸 복구
       var c = r && r.code;
       if (c === 'expired' || !otp.timer) { otpNote.textContent = ''; otpExpired(); return; }
       if (c === 'many') { setPend(null); otpIn.value = ''; renderCells(); otpFail('여러 번 틀렸어요. 인증번호를 다시 받아 주세요'); return; }
+      if (c !== 'wrong') {   // 서버가 바쁘거나 멈춘 것 = 번호 탓으로 말하지 않는다
+        if (c === 'notfound') { otpFail('이 번호로는 확인이 어려워요'); return; }
+        otpNote.innerHTML = '지금은 확인을 못 했어요<button class="lk" type="button">다시 시도</button>'; otpNote.querySelector('.lk').onclick = otpVerify; return;
+      }
       otpNote.className = 'note err'; otpNote.innerHTML = '<span class="eic">!</span>인증번호가 달라요';
       otpBox.classList.add('err'); otp.err = true; renderCells();
     }).catch(function () {
@@ -351,8 +422,9 @@
 
   // ═════════════ 명세서 ═════════════
   var ME = null;          // { name, months:[{ ym:'26.10', docs:[{id,label,fname,fixed}], ack:{at}|null }] }
-  var FILES = {};         // id → { bytes:Uint8Array, slip:{net,pay,ded,calc}|null } (이 창 메모리만 — 기기에 안 남긴다)
-  var viewing = -1;       // pMonth가 보고 있는 달
+  var FILES = {};         // id → { bytes:Uint8Array, slip:{net,pay,ded,calc}|null }
+  var SLIPS = {};         // id → 읽어 둔 금액. 파일 id마다 내용이 안 바뀌니 한 번 읽으면 다시 안 읽는다
+  var ACKED = {};         // 이 창에서 확인을 남긴 달 = ym → {ver, at}. 확인보다 먼저 떠난 my 응답이 늦게 와도 버튼이 되살아나지 않게
   function monthTitle(ym) {   // 올해가 아니면 연도까지(1월에 보는 12월분 = 「2026년 12월」)
     var p = String(ym).split('.'), y = +p[0], m = +p[1];
     return (y !== new Date().getFullYear() % 100 ? '20' + p[0] + '년 ' : '') + m + '월 급여명세서';
@@ -378,6 +450,7 @@
 
   function skeletonHome() {   // 처음 여는 동안 = 실물과 같은 자리의 뼈대(§5.4)
     var p = pg('pHome'); p._gen = ++GEN;   // 다시 불러오는 동안 옛 응답이 뼈대 위에 숫자를 쓰지 않게
+    p._m = null;
     p.querySelector('.m-title').innerHTML = '<span class="sk-b" style="width:190px;height:28px"></span>';
     p.querySelector('.m-who').innerHTML = '<span class="sk-b" style="width:96px;height:17px"></span>';
     p.querySelector('.m-sum').hidden = false; p.querySelector('.m-k').innerHTML = '<span class="sk-b" style="width:56px;height:16px"></span>';
@@ -385,40 +458,149 @@
     p.querySelector('.m-docs').innerHTML = docCardSkel();
     p.querySelector('.links').hidden = true;
     p.querySelector('.m-cta').innerHTML = '<button class="btn off" type="button" tabindex="-1">확인했어요</button>';
+    p.querySelector('.m-cta .btn').onclick = function () { shake(this); if (!OFF) toast('명세서를 불러오고 있어요\n보고 나서 눌러주세요'); };
+    ERR = false; p._miss = false;
   }
   function docCardSkel() { return '<div class="doc" style="pointer-events:none"><div class="l"><div class="n"><span class="sk-b" style="width:96px;height:19px"></span></div><div class="s"><span class="sk-b" style="width:130px;height:15px"></span></div></div></div>'; }
 
-  function openHome(fromLogin) {
+  // skip = 담아 둔 것을 안 쓴다(방금 로그인, 정정본이 올라와 새로 받아야 할 때)
+  function openHome(skip) {
     var s = sess(); if (!s) { openId(); return; }
-    skeletonHome();
-    if (fromLogin) swapRoot('pHome'); else goRoot('pHome');
-    loadMy();
+    var sn = skip ? null : snapLoad(s.name);
+    if (sn && sn.months.length && sn.months[0].ym >= dueYm()) {
+      SLIPS = sn.slips || {}; ME = { name: sn.name, months: sn.months };
+      drawMonth(pg('pHome'), ME.months[0], true); goRoot('pHome');
+      loadMy(); setTimeout(warmPdf, 1500);
+      return;
+    }
+    if (skip === 'fresh') RESET = true;   // 옛 화면을 누르던 손가락이 새로 뜬 금액을 못 보고 또 누르지 않게(fillAmounts)
+    if (skip) DONE = LOAD;   // 이보다 먼저 떠난 답은 옛 판일 수 있으니 안 쓴다
+    ME = null; skeletonHome();
+    if (skip === 'login') swapRoot('pHome'); else goRoot('pHome');
+    warmPdf(); loadMy();
   }
+  var RESET = false;
   var PRE = null;   // 인증 응답에 같이 온 my 자료(한 번 쓰고 버린다)
+  var LOAD = 0, DONE = 0;   // 부른 차례, 마지막으로 그린 차례 — 먼저 떠난 답이 나중에 와도 새 화면을 되돌리지 않게
+  // 다른 탭에서 다른 분이 로그인했다 = 이 탭에 남은 앞사람 화면을 버리고 새로 받는다
+  function otherPerson(s) {
+    if (!s || !ME || ME.name === s.name) return false;
+    forget(); openHome('fresh'); return true;
+  }
   function loadMy() {
     var s = sess(); if (!s) { openId(); return; }
-    var pre = PRE; PRE = null;
-    (pre ? Promise.resolve(pre) : call({ action: 'my', t: s.t })).then(function (r) {
-      if (r && r.ok) {
-        ME = r; setSess({ t: r.t || s.t, name: r.name });   // 쓸 때마다 열쇠를 새로 받는다(90일 연장)
-        drawMonth(pg('pHome'), 0, true); return;
-      }
-      if (r && r.code === 'auth') { setSess(null); openId(); toast('본인 확인을 다시 할게요'); return; }
-      homeError();
-    }).catch(homeError);
+    if (otherPerson(s)) return;
+    var pre = PRE, mine = ++LOAD; PRE = null; LOADAT = Date.now();
+    if (!pre) waitOn();
+    (pre ? Promise.resolve(pre) : call({ action: 'my', t: s.t, have: haveIds() })).then(function (r) {
+      var now = sess(); if (!now || now.name !== s.name) return;   // 기다리는 사이 로그인이 바뀜
+      if (r && r.ok) { if (mine <= DONE) return; DONE = mine; waitOff(); banner(''); takeMy(r); return; }   // 명세서가 왔으면 「다시 연결됐어요」 알림도 걷는다(제목을 가린다)
+      if (r && r.code === 'auth' && now.t !== s.t) { if (mine === LOAD) loadMy(); return; }   // 그 사이 새로 인증했다 — 옛 열쇠의 거절로 새 로그인을 끊지 않는다
+      if (r && r.code === 'auth') { waitOff(); banner(''); closeViewer(); setSess(null); openId(); toast('본인 확인을 다시 할게요'); return; }
+      if (mine === LOAD) loadFail();
+    }).catch(function () { if (mine === LOAD) loadFail(); });
   }
+  function haveIds() { return fileKeys().map(function (k) { return k.slice(SNAP_F.length); }); }
+  function sig(months) { return JSON.stringify(months.map(function (m) { return [m.ym, m.ver, !!m.noack, m.ack && m.ack.at, m.docs.map(function (d) { return [d.id, d.label, d.fname, !!d.fixed]; })]; })); }
+  // 응답에 실린 PDF를 떼어 메모리와 기기에 둔다(목록에는 남기지 않는다)
+  function prime(r) {
+    r.months.forEach(function (m) { m.docs.forEach(function (d) {
+      if (d.b64) B64[d.id] = d.b64;
+      delete d.b64;
+      if (B64[d.id] && !SLIPS[d.id]) getFile(d).catch(function () { });   // 금액을 먼저 읽어 둔다
+    }); });
+  }
+  var B64 = {};   // 이번에 받은 PDF 글자(id → base64). 로그인 직후엔 달 목록보다 먼저 읽히기도 해서, 기기에 담는 건 takeMy가 목록을 세운 뒤에 한다
+  function takeMy(r) {
+    var old = ME;
+    prime(r);
+    r.months.forEach(function (m) { var a = ACKED[m.ym]; if (a && a.ver === m.ver && !m.ack) m.ack = { at: a.at }; });
+    ME = { name: r.name, months: r.months };
+    setSess({ t: r.t || (sess() || {}).t, name: r.name });   // 쓸 때마다 열쇠를 새로 받는다(90일 연장)
+    snapSave(); filePrune();
+    Object.keys(B64).forEach(function (id) { fileSave(id, B64[id]); });
+    if (old && sig(old.months) === sig(ME.months)) return;   // 담아 둔 것과 같다 = 화면을 안 건드린다
+    var a = old && old.months[0], b = ME.months[0], moved = a && b && (a.ym !== b.ym || a.ver !== b.ver);
+    drawMonth(pg('pHome'), b, true);   // 다른 화면을 보는 중이면 그 뒤에서만 바뀐다
+    if (stack.indexOf('pPast') >= 0) drawPast();   // 지난 달을 보는 중이어도 — 뒤로 가면 새 목록
+    if (moved) { if (curId() === 'pHome') tellChanged(); else CHANGED = true; }   // 옛 명세서를 크게 보는 중이면 돌아왔을 때 알린다
+  }
+  var CHANGED = false;
+  function tellChanged() { CHANGED = false; SWAP = Date.now(); toast('명세서가 새로 바뀌었어요\n다시 보고 눌러주세요'); }
+  var SWAP = 0;   // 보던 화면이 새 명세서로 바뀐 때 — 바뀌는 순간 눌린 손가락이 못 본 판을 확인하지 않게 잠깐 안 듣는다
+  function loadFail() {
+    if (OFF) return;   // 끊긴 동안은 위 알림이 말하고, 이어지면 저절로 다시 부른다
+    waitOff(); banner('');
+    if (ME) { MISS = true; toast('지금은 새로 못 불러왔어요\n전에 본 명세서를 보여드려요'); return; }   // 보던 화면을 오류로 갈아치우지 않는다(§4.5)
+    homeError();
+  }
+
+  // ───────────── 기다림이 길 때(§5.4 — 뼈대는 그 자리에, 말은 그 위에) ─────────────
+  // 3초 「불러오고 있어요」 → 12초 「인터넷이 느리면」 → 20초 「아직 못 불러왔어요 + 다시 불러오기」. 늦게라도 답이 오면 그때 그린다.
+  // 담아 둔 명세서가 떠 있으면 아무 말도 안 한다(볼 것이 이미 있다)
+  var waitT = [], OFF = false, MISS = false;   // MISS = 담아 둔 것을 보여 주는 중인데 새로 못 받았다 → 연결되면 조용히 다시
+  var WAIT_S = [3, 12, 20];
+  function pill(html) {
+    var p = pg('pHome'), el = p.querySelector('.wpill');
+    if (!html) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'wpill'; p.appendChild(el); }
+    el.innerHTML = html; say(html.replace(/<[^>]+>/g, ' '));
+  }
+  function waitOn() {
+    clearWait(); MISS = false;
+    if (ME) return;
+    waitT = [
+      setTimeout(function () { if (!OFF) pill('명세서를 불러오고 있어요'); }, WAIT_S[0] * 1000),
+      setTimeout(function () { if (!OFF) pill('인터넷이 느리면 조금 더 걸려요<small>조금만 더 기다려 주세요</small>'); }, WAIT_S[1] * 1000),
+      setTimeout(function () { if (!OFF && !ME) { clearWait(); homeError(); } }, WAIT_S[2] * 1000)
+    ];
+  }
+  function clearWait() { waitT.forEach(clearTimeout); waitT = []; pill(''); }
+  function waitOff() { clearWait(); if (OFF) { OFF = false; pg('pHome').classList.remove('still'); banner(''); } }
+  var banT = 0;
+  function banner(kind) {
+    var b = $('wban'); clearTimeout(banT); if (!b) return;   // 옛 index.html이 캐시에서 나온 경우
+    if (!kind) { b.className = 'wban'; return; }
+    b.querySelector('.w1').textContent = kind === 'back' ? '다시 연결됐어요' : '인터넷 연결이 끊겼어요';
+    b.querySelector('.w2').textContent = kind === 'back' ? '명세서를 불러오고 있어요' : '연결되면 바로 다시 불러올게요';
+    b.className = 'wban on' + (kind === 'back' ? ' back' : ''); say(b.querySelector('.w1').textContent + ' ' + b.querySelector('.w2').textContent);
+    if (kind === 'back') banT = setTimeout(function () { banner(''); }, 3000);
+  }
+  // 볼 명세서가 없을 때만 나선다. 이미 떠 있으면 끊겨도 알리지 않는다
+  function goOff() {
+    if (ME || OFF || !sess() || stack[0] !== 'pHome') return;
+    OFF = true; clearWait(); banner('off'); skeletonHome(); pg('pHome').classList.add('still');
+  }
+  function goOn() {
+    retryMissing();
+    if (MISS && ME && sess()) { loadMy(); return; }
+    if (ERR && !OFF && !ME && sess() && stack[0] === 'pHome') { skeletonHome(); loadMy(); return; }   // 못 불러온 화면에서도 연결되면 저절로
+    if (!OFF) return;
+    OFF = false; pg('pHome').classList.remove('still');
+    if (!sess() || stack[0] !== 'pHome') { banner(''); return; }
+    banner('back'); loadMy();
+  }
+  // 켜 둔 탭으로 돌아왔다 = 10분이 지났으면 조용히 새로 받는다(한 달 전에 열어 둔 화면이 지난달을 보여 주지 않게)
+  var LOADAT = 0, ERR = false;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !LOCAL || !ME || !sess() || stack[0] !== 'pHome' || Date.now() - LOADAT < 600000) return;
+    loadMy();
+  });
+  window.addEventListener('offline', goOff); window.addEventListener('online', goOn);
+
   function homeError() {   // 일시 오류 = 빨강 없이 이유 + 다시 시도 하나(§4.5)
-    var p = pg('pHome'); p._gen = ++GEN;
+    var p = pg('pHome'); p._gen = ++GEN; p._m = null; ERR = true; say('명세서를 아직 못 불러왔어요');
     p.querySelector('.m-title').textContent = '급여명세서'; p.querySelector('.m-who').textContent = '';
-    p.querySelector('.m-sum').hidden = true; p.querySelector('.links').hidden = true; p.querySelector('.m-cta').innerHTML = '';
-    p.querySelector('.m-docs').innerHTML = stateHtml(ILL_RETRY, '명세서를 아직 못 불러왔어요', '연결이 잠깐 끊겼을 수 있어요');
+    p.querySelector('.m-sum').hidden = true; p.querySelector('.links').hidden = true;
+    p.querySelector('.m-docs').innerHTML = stateHtml(ILL_RETRY, '명세서를 아직 못 불러왔어요', '인터넷이 느리거나 잠시 문제가 있을 수 있어요');
     p.querySelector('.m-cta').innerHTML = '<button class="btn" type="button">다시 불러오기</button>';   // 주액션 하나만, 바닥 버튼 자리(§4.5)
     var b = p.querySelector('.m-cta .btn'); pressRipple(b); b.onclick = function () { skeletonHome(); loadMy(); };
   }
 
   var GEN = 0;   // 화면을 그릴 때마다 오르는 번호 — 늦게 온 응답은 자기 번호가 아니면 버린다
-  function drawMonth(p, i, isRoot) {
-    var m = ME.months[i], g = p._gen = ++GEN;
+  // m = 그릴 달(순번이 아니라 달 자체 — 보는 사이 새 달이 끼어들어도 버튼이 다른 달에 걸리지 않게)
+  function drawMonth(p, m, isRoot) {
+    var g = p._gen = ++GEN; p._m = m || null; p._miss = false; ERR = false;
     p.querySelector('.links') && (p.querySelector('.links').hidden = !isRoot);
     if (isRoot) $('toPast').hidden = ME.months.length < 2;
     if (!m) {   // 아직 올라온 명세서 없음
@@ -443,76 +625,103 @@
       b.onclick = function () { openDoc(d); };
       box.appendChild(b);
     });
-    drawCta(p, i);
+    drawCta(p);
     fillAmounts(p, m, g);
   }
   // 금액은 명세서 PDF 글자에서 읽는다 — 화면 숫자와 문서 숫자가 같은 출처(두 진실 0).
   // 지급액계 − 공제액계 = 실지급액이 안 맞으면 숫자를 안 보이고 카드만 둔다(틀린 숫자보다 없는 숫자가 낫다)
   function fillAmounts(p, m, g) {
-    var total = 0, allOk = true, left = m.docs.length;
-    m.docs.forEach(function (d) {
-      getFile(d).then(function (f) {
-        if (p._gen !== g) return;
-        var card = p.querySelector('.doc[data-id="' + d.id + '"]'); if (!card) { allOk = false; return; }
-        var sl = f.slip;
+    var total = 0, allOk = true, left = m.docs.length, miss = false;
+    p._seen = false;   // 금액이 다 뜨기 전엔 확인을 안 받는다(못 본 판을 확인으로 남기지 않게)
+    setTimeout(function () {   // 받았는데 이 폰에서 읽기가 멈춘 것 = 버튼이 영영 잠기지 않게 푼다 / 아직 못 받은 것 = 다시 불러오기
+      if (p._gen !== g || p._seen || p._miss) return;
+      if (m.docs.every(function (d) { return GOT[d.id] || SLIPS[d.id]; })) p._seen = true; else { p._miss = true; drawCta(p); }
+    }, 20000);
+    var put = function (d, sl) {
+      var card = p.querySelector('.doc[data-id="' + d.id + '"]');
+      if (card) {
         card.querySelector('.s').textContent = sl && sl.calc ? fmt(sl.calc.unit) + '원 × ' + sl.calc.n + '회기' : '';
         card.querySelector('.a').textContent = sl ? fmt(sl.net) + '원' : '';
-        if (sl) total += sl.net; else allOk = false;
-      }).catch(function () {
-        allOk = false;
-        if (p._gen !== g) return;
-        var card = p.querySelector('.doc[data-id="' + d.id + '"]'); if (!card) return;
-        card.querySelector('.s').textContent = ''; card.querySelector('.a').textContent = '';
-      }).then(function () {
-        if (--left || p._gen !== g) return;
-        if (allOk) p.querySelector('.m-net').innerHTML = esc(fmt(total)) + '<span class="u">원</span>';
-        else p.querySelector('.m-sum').hidden = true;
-        fade(p);
-      });
+      }
+      if (sl && card) total += sl.net; else allOk = false;
+      if (--left) return;
+      if (allOk) p.querySelector('.m-net').innerHTML = esc(fmt(total)) + '<span class="u">원</span>';
+      else p.querySelector('.m-sum').hidden = true;
+      if (!miss) MISSN = 0;
+      if (miss !== !!p._miss) { p._miss = miss; if (!miss) SWAP = Date.now(); drawCta(p); }   // 「다시 불러오기」를 누르던 손가락이 확인으로 이어지지 않게
+      p._seen = !miss; if (RESET) { RESET = false; SWAP = Date.now(); }
+      fade(p);
+    };
+    m.docs.forEach(function (d) {
+      if (SLIPS[d.id]) { put(d, SLIPS[d.id]); return; }   // 읽어 둔 금액 = 기다림 없이 바로
+      getFile(d).then(function (f) { if (p._gen === g) put(d, f.slip); }, function () { if (p._gen === g) { miss = true; put(d, null); } });
     });
   }
-  function drawCta(p, i) {
-    var m = ME.months[i], c = p.querySelector('.m-cta');
+  // 명세서 파일을 못 받은 화면 = 「확인했어요」 자리에 다시 불러오기(못 본 명세서에 확인을 받지 않는다)
+  function reDraw(p) {
+    var m = p._m; if (!m || !ME) return;   // 새로 받는 중(ME 없음)엔 loadMy가 그린다
+    (ME ? ME.months : []).forEach(function (x) { if (x.ym === m.ym) m = x; });   // 그 사이 정정됐으면 새 판으로
+    m.docs.forEach(function (d) { if (!GOT[d.id]) delete inflight[d.id]; });   // 답이 안 오는 요청에 다시 매달리지 않게
+    drawMonth(p, m, p.id === 'pHome');
+  }
+  var MISSN = 0;   // 다시 불러오기를 누른 횟수
+  function retryMissing() { ['pHome', 'pMonth'].forEach(function (id) { if (pg(id)._miss) reDraw(pg(id)); }); }
+  function drawCta(p) {
+    var m = p._m, c = p.querySelector('.m-cta');
+    if (p._miss) {
+      c.innerHTML = '<p class="ah-t">명세서를 아직 못 불러왔어요' + (MISSN > 1 ? '<br>계속 안 되면 사무실 개인톡으로 알려주세요' : '') + '</p><button class="btn" type="button">다시 불러오기</button>'; say('명세서를 아직 못 불러왔어요');
+      var rb = c.querySelector('.btn'); pressRipple(rb); rb.onclick = function () { MISSN++; if (!PEEK && !DEMO) loadMy(); reDraw(p); }; return;
+    }
     if (m.noack) { c.innerHTML = ''; return; }   // 카톡으로 이미 받은 달 = 보기만
     if (m.ack) { c.innerHTML = '<div class="acked">' + CHECK + '<span></span></div>'; c.querySelector('span:last-child').textContent = mdText(m.ack.at) + '에 확인했어요'; return; }
     c.innerHTML = ackHint(m) + '<button class="btn" type="button">확인했어요</button>';
     var b = c.querySelector('.btn'); pressRipple(b);
-    b.onclick = function () { doAck(p, i, b); };
+    b.onclick = function () {
+      if (Date.now() - SWAP <= 900) { shake(b); return; }
+      if (!p._seen) { toast('금액을 불러오고 있어요\n보고 나서 눌러주세요'); return; }
+      doAck(m);
+    };
+    if (ackBusy[m.ym]) { btnLoad(b, '확인을 남기고 있어요'); c.querySelector('.ahint').classList.add('still'); }   // 남기는 사이 화면이 다시 그려졌다
   }
+  // 이 달을 보이고 있는 화면(이번 달, 지난 달)의 아래 버튼을 지금 상태로
+  function redrawCta(ym) { ['pHome', 'pMonth'].forEach(function (id) { var p = pg(id); if (p._m && p._m.ym === ym) drawCta(p); }); }
   var ackBusy = {};   // 달마다 — 한 달 확인을 남기는 동안 다른 달 버튼은 그대로 눌린다
   // 확인 = 교부 증거라 낙관 표시를 안 한다 — 서버가 남긴 뒤에만 「확인했어요」 줄(누른 동안은 버튼 위 로딩, §4.13-4).
   // 화면이 본 판(ver)을 같이 보낸다 → 그 사이 정정본이 올라왔으면 서버가 stale로 돌려주고 새로 불러온다(본 적 없는 판을 확인으로 남기지 않음)
-  function doAck(p, i, b) {
+  function doAck(m) {
     if (PEEK) { toast('보기 화면이에요\n확인은 선생님만 남길 수 있어요'); return; }
-    var m = ME.months[i], s = sess(), g = p._gen, ym = m.ym;
-    if (ackBusy[ym]) return; ackBusy[ym] = 1;
-    btnLoad(b, '확인을 남기고 있어요');
-    var hint = p.querySelector('.ahint'); if (hint) hint.classList.add('still');   // 남기는 동안은 물결을 멈춘다
-    call({ action: 'ack', t: s && s.t, ym: ym, ver: m.ver }).then(function (r) {
+    var s = sess(), ym = m.ym, ver = m.ver;
+    if (otherPerson(s)) return;
+    if (ackBusy[ym]) return; ackBusy[ym] = 1; redrawCta(ym);
+    call({ action: 'ack', t: s && s.t, ym: ym, ver: ver, ids: m.docs.map(function (d) { return d.id; }) }).then(function (r) {
+      var now = sess();
+      if (!now || !s) { closeViewer(); setSess(null); openId(); toast('본인 확인을 다시 할게요'); return; }   // 다른 탭에서 로그인이 끊겼다
+      if (now.name !== s.name) { otherPerson(now); return; }   // 기다리는 사이 다른 분이 로그인했다
       delete ackBusy[ym];
       if (r && r.ok) {
-        m.ack = { at: r.at || new Date().toISOString() };
-        if (p._gen === g) drawCta(p, i);
-        if (p.id === 'pMonth') drawPast();
+        ACKED[ym] = { ver: ver, at: r.at || new Date().toISOString() };
+        (ME ? ME.months : []).concat([m]).forEach(function (x) { if (x.ym === ym && x.ver === ver) x.ack = { at: ACKED[ym].at }; });
+        redrawCta(ym); snapSave();
+        if (stack.indexOf('pPast') >= 0) drawPast();
         return;
       }
-      if (p._gen === g) { btnDone(b); if (hint) hint.classList.remove('still'); }
-      if (r && r.code === 'auth') { setSess(null); openId(); toast('본인 확인을 다시 할게요'); return; }
-      if (r && r.code === 'stale') { toast('명세서가 새로 바뀌었어요\n다시 보고 눌러 주세요'); openHome(false); return; }
-      toast('확인을 못 남겼어요\n다시 눌러 주세요');
-    }).catch(function () { delete ackBusy[ym]; if (p._gen === g) { btnDone(b); if (hint) hint.classList.remove('still'); } toast('연결이 안 됐어요\n다시 눌러 주세요'); });
+      redrawCta(ym);
+      if (r && r.code === 'auth' && now.t === s.t) { closeViewer(); setSess(null); openId(); toast('본인 확인을 다시 할게요'); return; }
+      if (r && (r.code === 'stale' || r.code === 'nomonth')) { toast('명세서가 새로 바뀌었어요\n다시 보고 눌러주세요'); openHome('fresh'); return; }
+      toast('확인을 못 남겼어요\n다시 눌러주세요');
+    }).catch(function () { delete ackBusy[ym]; redrawCta(ym); toast('연결이 안 됐어요\n다시 눌러주세요'); });
   }
 
   // 지난 명세서
   function drawPast() {
     var box = $('pastList'); box.innerHTML = '';
-    ME.months.slice(1).forEach(function (m, k) {
+    ME.months.slice(1).forEach(function (m) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mrow';
       b.innerHTML = '<span class="n"></span><span class="st"></span>' + CHEV;
       b.querySelector('.n').textContent = monthTitle(m.ym);
       var st = b.querySelector('.st');
       if (m.noack) { } else if (m.ack) st.textContent = mdText(m.ack.at) + ' 확인'; else { st.textContent = '확인 전'; st.classList.add('no'); }   // noack = 28 전에 카톡으로 받은 달 — 할 일이 없으니 아무 표시도 안 한다
-      b.onclick = function () { viewing = k + 1; drawMonth(pg('pMonth'), viewing, false); push('pMonth'); };
+      b.onclick = function () { drawMonth(pg('pMonth'), m, false); push('pMonth'); };
       box.appendChild(b);
     });
   }
@@ -520,36 +729,72 @@
   // 「이 기기에서 나가기」는 뺐다(유성 10-11) — 문자가 본인 폰으로만 와서 남의 기기에 로그인할 일이 드물고, 끝은 열쇠 수명(90일·180일)과 관리자 메뉴 「모든 기기 로그인 끊기」
 
   // ───────────── PDF(pdf.js — 문서리더 벤더 그대로, 처음 필요할 때만 받는다) ─────────────
-  var pdfjsP = null;
+  var pdfjsP = null, PDFN = 0;   // PDFN = 못 켜서 새로 받은 횟수. pdf.js는 일꾼을 한 번 못 켜면 그 실패를 안에 기억해, 주소를 바꿔 통째로 새로 받아야 풀린다
   function pdfjs() {
-    if (!pdfjsP) pdfjsP = import('./vendor/pdfjs/pdf.min.mjs').then(function (m) {
-      m.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', location.href).href; return m;
+    if (pdfjsP) return pdfjsP;
+    var q = PDFN ? '?r=' + PDFN : '';
+    var me = pdfjsP = import('./vendor/pdfjs/pdf.min.mjs' + q).then(function (m) {
+      m.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs' + q, location.href).href; return m;
     });
+    me.catch(function () { if (pdfjsP === me) pdfjsP = null; });   // 못 받았으면 다음에 다시 받는다(전엔 한 번 실패하면 새로고침할 때까지 못 열었다)
     return pdfjsP;
   }
+  // 일꾼 하나를 미리 깨워 모든 명세서가 같이 쓴다(전엔 장마다 새로 켰다 — 폰에서 켤 때마다 1.4MB를 다시 읽는다)
+  var WORKER = null;
+  function openPdf(bytes, again) {
+    var n = PDFN;
+    return pdfjs().then(function (lib) {
+      if (!WORKER || WORKER.destroyed) WORKER = new lib.PDFWorker();
+      return lib.getDocument({ data: bytes.slice(), worker: WORKER }).promise;
+    }).catch(function (e) {
+      if (again || /InvalidPDF|Password/.test(String(e && e.name))) throw e;   // 문서가 깨진 것은 다시 해도 같다
+      if (PDFN === n) { PDFN++; pdfjsP = null; WORKER = null; }   // 여러 장이 같이 실패해도 새로 받기는 한 번
+      return openPdf(bytes, true);
+    });
+  }
+  // 명세서를 기다리는 동안 미리: 두 파일(본체, 일꾼)을 같이 받아 둔다 — 본체가 켜진 뒤에야 일꾼을 받기 시작하면 폰에서 1초 넘게 더 걸린다
+  function warmPdf() {
+    if (WORKER || PDFN) return;
+    pdfjs().catch(function () { });
+    // 일꾼은 파일을 다 받은 뒤에만 켠다 — 받다가 끊긴 채 켜면 그 실패가 남아 로그인 뒤 금액이 안 뜬다(12-27 셋째 리뷰)
+    try {
+      fetch('./vendor/pdfjs/pdf.worker.min.mjs').then(function (r) { if (!r.ok) throw new Error('worker'); return r.arrayBuffer(); })
+        .then(pdfjs).then(function (lib) { if (!PDFN && (!WORKER || WORKER.destroyed)) WORKER = new lib.PDFWorker(); }).catch(function () { });
+    } catch (e) { }
+  }
   function b64ToBytes(b64) { var s = atob(b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
-  var inflight = {};
+  var inflight = {}, GOT = {};   // GOT = 파일을 받은 것(읽었는지와는 별개)
   function getFile(d) {
-    if (FILES[d.id]) return Promise.resolve(FILES[d.id]);
+    if (FILES[d.id] && !FILES[d.id].bad) return Promise.resolve(FILES[d.id]);
     if (inflight[d.id]) return inflight[d.id];
     var s = sess();
-    // 이번 달 명세서는 my 응답에 같이 실려 온다(왕복 1번 절약 — GAS 왕복 1.5~2초). 지난 달은 열 때 받는다
-    var got = d.b64 ? Promise.resolve({ ok: true, b64: d.b64 }) : call({ action: 'file', t: s && s.t, id: d.id });
-    delete d.b64;
+    // 이번 달 명세서는 my 응답에 같이 실려 온다(왕복 1번 절약 — GAS 왕복 1.5~2초). 본 적 있는 것은 기기에서, 그 밖의 지난 달은 열 때 받는다
+    var near = B64[d.id] || fileLoad(d.id);
+    var got = near ? Promise.resolve({ ok: true, b64: near }) : call({ action: 'file', t: s && s.t, id: d.id });
     inflight[d.id] = got.then(function (r) {
       if (!r || !r.ok) throw new Error((r && r.code) || 'file');
-      var bytes = b64ToBytes(r.b64);
-      return readSlip(bytes).then(function (slip) { FILES[d.id] = { bytes: bytes, slip: slip }; delete inflight[d.id]; return FILES[d.id]; });
+      var bytes, bad = false;
+      try { bytes = b64ToBytes(r.b64); } catch (e) {   // 기기에 담아 둔 글이 깨졌다 = 버리고 다음엔 서버에서
+        delete B64[d.id]; try { if (LOCAL) localStorage.removeItem(SNAP_F + d.id); } catch (x) { } throw e;
+      }
+      B64[d.id] = r.b64; GOT[d.id] = 1;
+      return (SLIPS[d.id] ? Promise.resolve(SLIPS[d.id]) : readSlip(bytes).catch(function () { bad = true; return null; })).then(function (slip) {
+        FILES[d.id] = { bytes: bytes, slip: slip, bad: bad };   // bad = 이번엔 못 폈다(다음에 다시 읽는다)
+        delete inflight[d.id];
+        if (slip && !SLIPS[d.id]) { SLIPS[d.id] = slip; snapSave(); }
+        fileSave(d.id, r.b64);
+        return FILES[d.id];
+      });
     }).catch(function (e) { delete inflight[d.id]; throw e; });
     return inflight[d.id];
   }
   function readSlip(bytes) {
-    return pdfjs().then(function (lib) { return lib.getDocument({ data: bytes.slice() }).promise; })
+    return openPdf(bytes)
       .then(function (doc) { return doc.getPage(1).then(function (pg1) {
         var H = pg1.getViewport({ scale: 1 }).height;
         return pg1.getTextContent().then(function (tc) { doc.destroy(); return parseSlip(tc.items, H); });
       }); })
-      .catch(function () { return DEMO && DEMO_SLIP[bytes.length] || null; });
+      .catch(function (e) { if (DEMO && DEMO_SLIP[bytes.length]) return DEMO_SLIP[bytes.length]; throw e; });
   }
   // 12 배포용 명세서 글자 배치(26.09 실물 실측): 「실지급액」 오른쪽 숫자 / 「지급액계」~「공제액계」 사이 숫자 / 「공제액계」 오른쪽 숫자 / 「단가 x N회기」
   function parseSlip(items, H) {
@@ -599,7 +844,7 @@
   }
   function showPdf(f, mine) {
     var vb = $('vb');
-    return pdfjs().then(function (lib) { return lib.getDocument({ data: f.bytes.slice() }).promise; }).then(function (doc) {
+    return openPdf(f.bytes).then(function (doc) {
       if (view !== mine) { doc.destroy(); return; }
       return doc.getPage(1).then(function (page) {
         var vp1 = page.getViewport({ scale: 1 });
@@ -628,8 +873,10 @@
     }).catch(function () {
       if (view !== mine) return;
       if (DEMO && DEMO_PNG[f.bytes.length]) return showPng(DEMO_PNG[f.bytes.length], mine);   // 예시를 파일로 열면(file://) pdf.js가 못 뜬다
-      vb.innerHTML = '<div class="vmsg">이 기기에서 명세서를 펼치지 못했어요<br><button class="lk" type="button">파일로 받기</button></div>';
-      vb.querySelector('.lk').onclick = saveDoc;
+      vb.innerHTML = '<div class="vmsg">명세서를 펼치지 못했어요<br><button class="lk" type="button">다시 펼치기</button><br><button class="lk" type="button">파일로 받기</button></div>';
+      var lk = vb.querySelectorAll('.lk');
+      lk[0].onclick = function () { vb.innerHTML = '<div class="vmsg">' + loadingHTML('명세서를 펼치고 있어요') + '</div>'; showPdf(f, mine); };
+      lk[1].onclick = saveDoc;
     });
   }
   function showPng(src, mine) {
@@ -642,8 +889,8 @@
   function closeViewer() { if (view && view.doc) { try { view.doc.destroy(); } catch (e) { } } view = null; $('vhint').classList.remove('on'); }
   function firstHint() {   // 처음 한 번만(이 기기) — 확대가 된다는 걸 모르면 7~8px 글자를 그대로 읽게 된다
     if (PEEK) return;
-    var seen = false; try { seen = !!localStorage.getItem(HINT_KEY); localStorage.setItem(HINT_KEY, '1'); } catch (e) { }
-    if (seen && !DEMO) return;
+    var seen = false; if (!DEMO) try { seen = !!localStorage.getItem(HINT_KEY); localStorage.setItem(HINT_KEY, '1'); } catch (e) { }
+    if (seen) return;
     var h = $('vhint'); h.classList.add('on'); setTimeout(function () { h.classList.remove('on'); }, 2600);
   }
   // 저장 = 그림(PNG)으로(유성 10-12 「pdf 말고 png로」 — 폰 갤러리에 바로 들어간다). 1쪽을 폭 1600px로 다시 그린다(화면 확대 배율과 무관).
@@ -658,7 +905,7 @@
       .then(function () { delete btn.dataset.busy; });
   }
   function pngOf(bytes) {
-    return pdfjs().then(function (lib) { return lib.getDocument({ data: bytes.slice() }).promise; }).then(function (doc) {
+    return openPdf(bytes).then(function (doc) {
       return doc.getPage(1).then(function (page) {
         var vp = page.getViewport({ scale: 1600 / page.getViewport({ scale: 1 }).width });
         var cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
@@ -746,6 +993,8 @@
   function demoApi(b) {
     var wait = function (ms, v) { return new Promise(function (r) { setTimeout(function () { r(v); }, ms); }); };
     if (SCENE === 'error' && b.action === 'my') return wait(900).then(function () { throw new TypeError('demo'); });
+    if (/^(wait|offline)$/.test(SCENE) && b.action === 'my' && !demoMe.again) return new Promise(function () { });   // 답이 안 온다
+    if (SCENE === 'saved' && b.action === 'my') return wait(1500).then(function () { throw new TypeError('demo'); });
     if (b.action === 'start') return wait(900, b.phone === '01000000000' ? { ok: false, code: 'notfound' } : b.phone === '01011111111' ? { ok: false, code: 'ambiguous' } : { ok: true });
     if (b.action === 'verify') return wait(1100, b.code === '000000' ? { ok: false, code: 'wrong' } : { ok: true, t: 'demo', name: '김하늘' });
     if (b.action === 'my') return wait(800, JSON.parse(JSON.stringify(demoMe())));
@@ -780,7 +1029,15 @@
   // ═════════════ 시작 ═════════════
   if (PEEK) memStore = { t: '', name: PEEK.name };
   else if (DEMO && SCENE && SCENE !== 'id') memStore = { t: 'demo', name: '김하늘' };
-  if (sess()) { setPend(null); openHome(false); }
+  if (DEMO && Q.get('at')) WAIT_S = WAIT_S.map(function (x) { return x <= +Q.get('at') ? .1 : 1e6; });   // 기다림 장면을 그 초에 멈춰 보기(예: &scene=wait&at=12)
+  if (DEMO && SCENE === 'saved') {   // 담아 둔 명세서가 떠 있는데 새로 못 받는 장면
+    ME = demoMe(); ME.months.forEach(function (m) { m.docs.forEach(function (d) { SLIPS[d.id] = d.id[0] === 'b' ? { net: 100000, pay: 100000, ded: 0, calc: { unit: 25000, n: 4 } } : { net: 1126640, pay: 1140000, ded: 13360, calc: { unit: 20000, n: 57 } }; }); });
+    drawMonth(pg('pHome'), ME.months[0], true); goRoot('pHome'); loadMy();
+  } else if (sess()) {
+    setPend(null); openHome();
+    if (DEMO && SCENE === 'offline') { setTimeout(goOff, 900); if (Q.get('back')) setTimeout(function () { demoMe.again = 1; goOn(); }, 4000); }
+    else if (navigator.onLine === false) goOff();
+  }
   else {
     openId();
     var pend = getPend();   // 문자 앱에 다녀오느라 페이지가 새로 열렸다 → 6칸으로 바로(번호 칸엔 그 번호를 채워 둔다 = 뒤로 가도 그대로)

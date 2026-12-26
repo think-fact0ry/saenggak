@@ -1,8 +1,21 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script src="/saenggak/kakao-escape.js?v=2" data-leftover></script>
 <meta charset="utf-8">
+<script>
+/* 로그인한 분은 화면 파일을 받는 동안 명세서도 같이 부른다(12-27 속도). 받는 쪽 = pay.js call()의 PAY_EARLY. 주소와 열쇠 이름은 pay.js와 같아야 한다 */
+(function () {
+  try {
+    if (/[?&]demo=1/.test(location.search) || window.parent !== window || /KAKAOTALK/i.test(navigator.userAgent)) return;
+    var s = JSON.parse(localStorage.getItem('tf_pay_v1') || 'null'); if (!s || !s.t) return;
+    var have = Object.keys(localStorage).filter(function (k) { return k.indexOf('tf_pay_f_') === 0; }).map(function (k) { return k.slice(9); });
+    var p = fetch('https://script.google.com/macros/s/AKfycbzIFRx1AxDRByNQB_KLG09nhdMd8LQwBLkglJlsrBgWB-Y0qfMB4FpcXfr7vQz0Ez7tIA/exec', { method: 'POST', body: JSON.stringify({ action: 'my', t: s.t, have: have }) }).then(function (r) { return r.text(); });
+    p.catch(function () { });
+    window.PAY_EARLY = { t: s.t, p: p };
+  } catch (e) { }
+})();
+</script>
+<script src="/saenggak/kakao-escape.js?v=2" data-leftover></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
@@ -18,13 +31,17 @@
 <meta property="og:url" content="https://think-fact0ry.github.io/saenggak/pay/">
 <meta name="description" content="선생님 본인 확인 후 열려요.">
 <link rel="icon" href="/saenggak/android-icon-192x192.png">
-<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="pay.css?v=9">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preload" as="script" href="pay.js?v=7">
+<link rel="stylesheet" href="pay.css?v=10">
+<!-- 글꼴 목록은 첫 그림을 안 막게 뒤에서(12-27) -->
+<link rel="stylesheet" crossorigin media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 </head>
 <body>
 <!-- 급여명세서 선생님 화면. 서버 = 12 급여 웹앱(scripts/12_급여명세서/발송, 옛 28 — doPost만, 화면은 여기). 정본 원칙 = docs/1_원칙_디자인UX.md
      흐름: 본인 확인(휴대폰) → 문자 6자리 → 이번 달 명세서(실지급액·카드·확인했어요) → 카드 = 크게 보기 / 지난 명세서
-     ?demo=1 = 서버 없이 가짜 자료(&scene=id|home|acked|fixed|empty|error) -->
+     ?demo=1 = 서버 없이 가짜 자료(&scene=id|home|acked|fixed|empty|error|wait(&at=초)|offline(&back=1)|saved) -->
 <div id="app">
 
   <!-- 본인 확인 — 태블릿 s-signup1·근태 idOv 그대로(밑줄 칸 하나, 11자리면 바로 넘어감) -->
@@ -100,6 +117,11 @@
     <div class="vhint" id="vhint">두 손가락으로 크게 볼 수 있어요</div>
   </section>
 
+  <!-- 연결이 끊겼을 때 위 알림(§5.4) -->
+  <div class="wban" id="wban"><svg class="wx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5c4.5-4 11.5-4 16 0"/><path d="M7 13c3-2.5 7-2.5 10 0"/><circle cx="12" cy="18" r="1.2"/><path d="M4 4l16 16"/></svg><svg class="wo" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><div><span class="w1"></span><span class="w2"></span></div></div>
+
+  <div class="sr" id="live" role="status" aria-live="polite"></div>
+
   <div class="mdim" id="mdim"></div>
   <div class="cmodal" id="cmodal" role="dialog" aria-modal="true">
     <h3 id="cmT"></h3><p id="cmS"></p>
@@ -109,6 +131,6 @@
   <div class="toast" id="toast"><span class="tk"><svg viewBox="0 0 24 24"><polyline points="4 12 9 17 20 6"/></svg></span><span class="tx"></span></div>
   <div id="exitHint"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>한 번 더 뒤로 가면 나가요.</div>
 </div>
-<script src="pay.js?v=6"></script>
+<script src="pay.js?v=7"></script>
 </body>
 </html>
