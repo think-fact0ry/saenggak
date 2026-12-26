@@ -59,7 +59,9 @@ a.btn{display:block;text-align:center;text-decoration:none;margin-top:16px;backg
 
   // 시킨 일이 어디까지 갔나: 0 켜는 중, 1 받기를 기다림, 2 사람이 써서 기다림이나 시작 직전, 3 점검하는 중, 4 끝
   // 주안 PC가 꺼졌거나, 누가 쓰는 중이거나, 멈췄을 때만 서구 PC로 할 수 있게(서구가 켜져 있을 때)
-  function canSpare(s, say) { return d.pc !== '서구' && d.backup && d.backup.live && s !== 3 && (!d.live || s === 2 && /기다리는/.test(say) || s < 0 && d.result && !d.result.ok && d.result.pc !== '서구'); }
+  function canSpare(s, say) { return d.pc !== '서구' && d.backup && d.backup.live && s !== 3 && (!d.live || s === 2 && /기다리는/.test(say) || (s < 0 || s === 4) && d.result && !d.result.ok && d.result.pc !== '서구'); }
+  // 서구에 맡겼는데 아직 시작 못 했으면 주안으로 되돌릴 수 있게
+  function canMain(s) { return d.pc === '서구' && s >= 0 && s < 3; }
   function stage() {
     var o = d.order; if (!o || o.job !== 'full') return -1;
     var r = d.result, end = r && r['때'].replace(' ', 'T') >= o.at.slice(0, 16) && o.taken;
@@ -84,7 +86,7 @@ a.btn{display:block;text-align:center;text-decoration:none;margin-top:16px;backg
     }
     if (d.result) H += '<div class="card"><h2>마지막 점검</h2><p' + (d.result.ok ? '' : ' style="color:var(--red)"') + '>' + esc(d.result['글']) + '</p><div class="t">' + esc(+d.result['때'].slice(5, 7) + '월 ' + +d.result['때'].slice(8, 10) + '일 ' + d.result['때'].slice(11)) + '에 ' + (d.result.pc === '서구' ? '서구 PC에서 ' : '') + '끝남</div>' +
       (/^https:\/\/docs\.google\.com\//.test(d.result.link || '') ? '<a class="btn" href="' + esc(d.result.link) + '">건별 기록 열기</a>' : '') + '</div>';
-    m.innerHTML = H; f.hidden = false; alt.hidden = busy || !canSpare(s, say); m.style.paddingBottom = alt.hidden ? '' : 'calc(184px + env(safe-area-inset-bottom))';
+    m.innerHTML = H; f.hidden = false; alt.hidden = busy || !canSpare(s, say) && !canMain(s); alt.textContent = canMain(s) ? '주안 PC에서 점검하기' : '서구 PC에서 점검하기'; m.style.paddingBottom = alt.hidden ? '' : 'calc(184px + env(safe-area-inset-bottom))';
     var stuck = s === 0 && Date.now() - new Date(d.order.at + '+09:00').getTime() > 6 * 60000;
     go.disabled = busy || (run && !stuck);
     go.textContent = busy ? '보내는 중' : stuck ? 'PC 다시 켜기' : s === 3 ? '점검하고 있어요' : run ? '맡겨 뒀어요' : d.live ? '지금 점검하기' : 'PC 켜고 점검하기';
@@ -94,7 +96,7 @@ a.btn{display:block;text-align:center;text-decoration:none;margin-top:16px;backg
       offAsk = 0; ask({ remote: 'go', job: 'off', pc: d.pc }).then(function () { if (!err) { off = document.getElementById('off'); if (off) { off.disabled = true; off.textContent = '1분 뒤 꺼짐'; } } });
     };
   }
-  alt.onclick = function () { busy = true; draw(); ask({ remote: 'go', pc: '서구' }).then(function () { busy = false; draw(); }); };
+  alt.onclick = function () { var to = canMain(stage()) ? '주안' : '서구'; busy = true; draw(); ask({ remote: 'go', pc: to }).then(function () { busy = false; if (to === '주안' && !err && d.wake) wake(d.wake); draw(); }); };
   go.onclick = function () {
     if (!d) { ask({ remote: 'look' }); return; }
     busy = true; draw();
