@@ -4,7 +4,7 @@ permissions: {contents: read}
 jobs:
   probe:
     runs-on: macos-26
-    strategy: {fail-fast: false, max-parallel: 5, matrix: {test: [testFrameGh, testFrameKr, testDenyGh, testDenyKr, testSwap, testAgain]}}
+    strategy: {fail-fast: false, max-parallel: 5, matrix: {test: [testMenu, testCount], n: [1, 2]}}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -19,10 +19,11 @@ jobs:
           xcrun simctl shutdown $SIM; xcrun simctl boot $SIM; xcrun simctl bootstatus $SIM -b | tail -1; sleep 10
           xcrun simctl privacy $SIM grant location com.apple.mobilesafari || true
           xcrun simctl location $SIM set 37.5665,126.9780 || true
+          xcrun simctl launch $SIM com.apple.mobilesafari; sleep 25; xcrun simctl terminate $SIM com.apple.mobilesafari || true
           xcodebuild test -only-testing:T/T/${{ matrix.test }} -project P.xcodeproj -scheme P -destination "id=$SIM" -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
           mkdir -p out; cp /tmp/x.log out/
           xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path out/shots || true
           grep -E "^RES|error:|Executed" /tmp/x.log || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "out-${{ matrix.test }}", path: out, retention-days: 3}
+        with: {name: "out-${{ matrix.test }}-${{ matrix.n }}", path: out, retention-days: 3}

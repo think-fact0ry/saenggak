@@ -28,7 +28,7 @@ final class T: XCTestCase {
           for t in a.staticTexts.allElementsBoundByIndex { print("RES \(name) TEXT \(t.frame) \(t.label)") }
           for b in a.buttons.allElementsBoundByIndex { print("RES \(name) BTN \(b.frame) \(b.label)") }
           shot(name + "_prompt")
-          if let x = ans { let b = a.buttons[x].firstMatch; if b.exists { tap(b) } else { print("RES \(name) NOANS"); tap(a.buttons.element(boundBy: x == "허용" ? a.buttons.count - 1 : 0)) } }
+          if let x = ans { a.buttons[x].firstMatch.tap(); print("RES \(name) PRESSED \(x)") }   // 좌표로 누르면 XCTest가 창을 먼저 스스로 「허용」으로 닫는다
           sleep(2); return true
         }
       }
@@ -38,28 +38,24 @@ final class T: XCTestCase {
   }
   func texts(_ k: String) { let a = s.webViews.staticTexts.allElementsBoundByIndex.prefix(14).map { $0.label }; print("RES \(k) PAGE \(a.joined(separator: " / "))") }
   func start(_ u: String) { continueAfterFailure = true; s.launch(); sleep(4); open(u); at(195, 600).tap(); sleep(1); tips(); open(u) }
-  // 첫째 화면에서 묻고(a), 다른 주소로 가서 다시 묻는다(b)
-  func round(_ k: String, _ a: String, _ b: String) {
-    web("위치 물어보기"); _ = prompt(k + "1", a); sleep(1); texts(k + "1"); shot(k + "1_after")
-    web("다음"); sleep(7); texts(k + "2 before"); shot(k + "2_before")
-    if s.webViews.buttons["다시 물어보기"].exists { web("다시 물어보기"); _ = prompt(k + "2", b); sleep(1); texts(k + "2"); shot(k + "2_after") }
+  // 한 번 열어 한 번 묻는다. 결과 = 화면 아래 적힌 줄(전 상태 > 결과 ms > 뒤 상태)
+  func ask(_ k: String, _ u: String, _ a: String) {
+    open(u); if !web("위치 물어보기", 15) { print("RES \(k) NOWEB"); return }
+    let p = prompt(k, a); sleep(2); let l = s.webViews.staticTexts.allElementsBoundByIndex.map { $0.label }.filter { $0.contains(" > ") || $0.contains("막혔") || $0.contains("막히지") }
+    print("RES == \(k) prompt=\(p) \(l.joined(separator: " / "))"); shot(k)
   }
-  func end() { for t in ["떴어요", "안 떴어요"] where s.webViews.buttons[t].exists { web(t, 1); break }; sleep(6); texts("end"); shot("end") }
-  func testSwap() { start(KR); round("swap", "허용 안 함", "허용"); end() }
-  func testFrameGh() { start(KR + "?f=gh"); round("fgh", "허용 안 함", "허용"); end() }
-  func testFrameKr() { start(KR + "?f=kr"); round("fkr", "허용 안 함", "허용"); end() }
-  func testAgain() { start(KR); for i in 1...3 { print("RES ROUND \(i)"); web("위치 물어보기"); _ = prompt("again\(i)", "허용 안 함"); sleep(1); texts("again\(i)"); open(KR) } }
-  // 메뉴에서 이 주소를 거부로 바꾼 뒤
-  func menu(_ k: String) {
-    let m = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch; print("RES \(k) MENU \(m.exists ? m.frame : .zero)")
-    if m.exists { tap(m) }; sleep(4); shot(k + "_menu1"); for b in s.buttons.allElementsBoundByIndex.suffix(14) { print("RES MBTN \(b.frame) \(b.identifier) \(b.label)") }; at(sb.frame.width - 46, sb.frame.height - 47).tap(); sleep(3); shot(k + "_menu2")
-    for _ in 0..<3 { at(sb.frame.width / 2, 640).press(forDuration: 0.05, thenDragTo: at(sb.frame.width / 2, 220)); sleep(1) }; sleep(2); shot(k + "_menu3")
+  func testCount() { start(KR)
+    ask("c1_kr_gh", KR + "?f=gh", "허용 안 함"); ask("c2_kr_gh", KR + "?f=gh", "허용 안 함"); ask("c3_kr_gh", KR + "?f=gh", "허용 안 함")
+    ask("c4_gh_gh", GH + "?f=gh", "허용 안 함"); ask("c5_kr_kr", KR + "?f=kr", "허용 안 함"); ask("c6_gh_kr", GH + "?f=kr", "허용") }
+  func loc(_ k: String, _ v: String) {   // 이 주소의 메뉴 맨 아래 「위치」를 v로
+    s.buttons["PageFormatMenuButton"].firstMatch.exists ? s.buttons["PageFormatMenuButton"].firstMatch.tap() : s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.tap()
+    sleep(3); shot(k + "_1"); s.buttons["MoreMenuItem"].firstMatch.tap(); sleep(3); shot(k + "_2")
+    for _ in 0..<3 { sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))); sleep(1) }
+    sleep(1); shot(k + "_3"); print("RES TREE\n" + s.debugDescription.split(separator: "\n").filter { $0.contains("위치") || $0.contains("거부") || $0.contains("묻기") }.prefix(12).joined(separator: "\n"))
+    let p = NSPredicate(format: "label BEGINSWITH '위치' AND NOT label CONTAINS '물어' AND NOT label CONTAINS '안내'")
+    let q = s.descendants(matching: .any).matching(p); let n = q.count; print("RES LOCN \(n)"); if n > 0 { q.element(boundBy: n - 1).tap(); sleep(2); shot(k + "_4") }
+    let d = s.buttons[v].firstMatch; if d.waitForExistence(timeout: 4) { d.tap(); print("RES SET \(v)") } else { print("RES NOSET") }; sleep(2); shot(k + "_5")
   }
-  func testDenyGh() { deny("gh") }
-  func testDenyKr() { deny("kr") }
-  func deny(_ f: String) { start(KR); menu("deny"); let p = NSPredicate(format: "label BEGINSWITH '위치'")
-    for e in s.descendants(matching: .any).matching(p).allElementsBoundByIndex { print("RES LOC \(e.elementType.rawValue) \(e.frame) \(e.label) \(String(describing: e.value))") }
-    if let e = s.descendants(matching: .any).matching(p).allElementsBoundByIndex.last(where: { $0.isHittable }) { at(sb.frame.width - 60, e.frame.midY).tap(); sleep(2); shot("deny_list")
-      let d = s.buttons["거부"].firstMatch; if d.waitForExistence(timeout: 4) { tap(d) } else { print("RES NODENY") }; sleep(2); shot("deny_set") }
-    s.swipeDown(); open(KR + "?f=" + f); round("deny_" + f, "허용 안 함", "허용"); end() }
+  func testMenu() { start(KR); loc("m", "거부")
+    ask("m1_kr_gh", KR + "?f=gh", "허용"); ask("m2_kr_kr", KR + "?f=kr", "허용"); ask("m3_gh_gh", GH + "?f=gh", "허용"); ask("m4_gh_kr", GH + "?f=kr", "허용") }
 }
