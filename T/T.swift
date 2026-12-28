@@ -2,50 +2,59 @@ import XCTest
 final class T: XCTestCase {
   let s = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-  func mark(_ x: String) { print("MARK \(Int(Date().timeIntervalSince1970*1000)) \(x)") }
-  func shot(_ n: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = n; a.lifetime = .keepAlways; add(a) }
+  let KR = "https://think-factory.kr/q/check/ten.html", GH = "https://think-fact0ry.github.io/saenggak/uatest/ten.html"
+  var n = 0
+  func shot(_ x: String) { n += 1; let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = String(format: "%02d_", n) + x; a.lifetime = .keepAlways; add(a) }
   func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { sb.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)) }
-  func mid(_ e: XCUIElement) -> CGPoint { let f = e.frame; return CGPoint(x: f.midX, y: f.midY) }
-  // 여는 것과 「시작」까지. 시작이 정말 눌렸는지 글로 확인한다
-  func begin(_ q: String) -> (CGPoint, CGPoint) {
-    continueAfterFailure = true
-    s.launch(); sleep(3); s.open(URL(string: "http://localhost:8000/\(q)")!)
-    let b = s.webViews.buttons.firstMatch; _ = b.waitForExistence(timeout: 30); sleep(4)
-    let menu = mid(s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch), go = mid(b)
-    print("POINTS menu \(menu) go \(go)")
-    for _ in 0..<4 { at(go.x, go.y).tap(); if s.webViews.staticTexts["폰을 가만히 두세요"].waitForExistence(timeout: 4) { mark("start"); break } }
-    return (menu, go)
+  func tap(_ e: XCUIElement) { let f = e.frame; at(f.midX, f.midY).tap() }
+  func open(_ u: String) { s.open(URL(string: u)!); sleep(7) }
+  @discardableResult func web(_ t: String, _ w: Double = 25) -> Bool {
+    let b = s.webViews.buttons[t].firstMatch
+    if b.waitForExistence(timeout: w) { tap(b); return true }
+    print("RES NOBUTTON \(t)"); shot("nobutton"); return false
   }
-  func testWalk() throws {
-    let (menu, go) = begin("")
-    sleep(9)
-    for i in 1...5 {
-      sleep(2); mark("press\(i)"); at(menu.x, menu.y).tap(); sleep(2); shot("press\(i)"); mark("close\(i)"); at(200, 200).tap(); sleep(2); at(go.x, go.y).tap(); mark("next\(i)")
+  // 허용 창: 뜨면 치수와 글을 적고 답을 누른다
+  func prompt(_ name: String, _ ans: String?) -> Bool {
+    for _ in 0..<8 {
+      for (w, app) in [("safari", s), ("springboard", sb)] {
+        let a = app.alerts.firstMatch
+        if a.exists {
+          sleep(1); print("RES \(name) PROMPT in=\(w) screen=\(sb.frame) alert=\(a.frame)")
+          for t in a.staticTexts.allElementsBoundByIndex { print("RES \(name) TEXT \(t.frame) \(t.label)") }
+          for b in a.buttons.allElementsBoundByIndex { print("RES \(name) BTN \(b.frame) \(b.label)") }
+          shot(name + "_prompt")
+          if let x = ans { let b = a.buttons[x].firstMatch; if b.exists { tap(b) } else { print("RES \(name) NOANS"); tap(a.buttons.element(boundBy: x == "허용" ? a.buttons.count - 1 : 0)) } }
+          sleep(2); return true
+        }
+      }
+      sleep(1)
     }
-    shot("rub"); for _ in 0..<3 { at(200, 560).press(forDuration: 0.05, thenDragTo: at(200, 460)) }
-    sleep(4); at(120, 2).press(forDuration: 0.1, thenDragTo: at(120, 700)); sleep(2); shot("notif"); at(200, 868).press(forDuration: 0.05, thenDragTo: at(200, 200)); sleep(3); shot("back")
-    at(go.x, go.y).tap(); sleep(2); shot("result")
+    print("RES \(name) NOPROMPT"); shot(name + "_noprompt"); return false
   }
-  func testIdle() throws { _ = begin("?geo=1"); sleep(33); shot("idle") }
-  func film(_ q: String) {
-    continueAfterFailure = true
-    s.launch(); sleep(3); s.open(URL(string: "http://localhost:8000/\(q)")!)
-    let b = s.webViews.buttons.firstMatch; _ = b.waitForExistence(timeout: 40); sleep(5)
-    let menu = mid(s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch), go = mid(b); print("POINTS menu \(menu) go \(go)")
-    sleep(1); for _ in 0..<3 { at(go.x, go.y).tap(); sleep(2) }; sleep(12); mark("start"); sleep(3); shot("start"); sleep(32); mark("idleend")
-    for i in 1...8 { mark("press\(i)"); at(menu.x, menu.y).tap(); sleep(2); shot("press\(i)"); mark("close\(i)"); at(200, 160).tap(); sleep(6) }
-    shot("end")
+  func texts(_ k: String) { let a = s.webViews.staticTexts.allElementsBoundByIndex.prefix(12).map { $0.label }; print("RES \(k) PAGE \(a.joined(separator: " / "))") }
+  func start(_ u: String) { continueAfterFailure = true; s.launch(); sleep(4); open(u) }
+  // 첫째 화면에서 묻고(a), 다른 주소로 가서 다시 묻는다(b)
+  func round(_ k: String, _ a: String, _ b: String) {
+    web("위치 물어보기"); _ = prompt(k + "1", a); sleep(1); texts(k + "1"); shot(k + "1_after")
+    web("다음"); sleep(7); texts(k + "2 before"); shot(k + "2_before")
+    if s.webViews.buttons["다시 물어보기"].exists { web("다시 물어보기"); _ = prompt(k + "2", b); sleep(1); texts(k + "2"); shot(k + "2_after") }
   }
-  func testFilm() throws { film("") }
-  func testStill() throws { film("?still=1") }
-  func testFull() throws { film("?full=1") }
-  func testSteps() throws {
-    continueAfterFailure = true
-    s.launch(); sleep(3); s.open(URL(string: "http://localhost:8000/")!)
-    let b = s.webViews.buttons.firstMatch; _ = b.waitForExistence(timeout: 40); sleep(5)
-    let menu = mid(s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch), go = mid(b); print("POINTS menu \(menu) go \(go)")
-    sleep(1); for _ in 0..<3 { at(go.x, go.y).tap(); sleep(2) }; sleep(12); mark("start"); sleep(10)
-    for i in 1...5 { mark("open\(i)"); at(menu.x, menu.y).tap(); sleep(8); shot("open\(i)"); mark("close\(i)"); at(200, 160).tap(); sleep(6); shot("closed\(i)") }
-    for i in 1...4 { mark("open_m\(i)"); at(menu.x, menu.y).tap(); sleep(4); mark("dots\(i)"); at(356, 827).tap(); sleep(4); shot("menu\(i)"); mark("x\(i)"); at(41, 98).tap(); sleep(6); shot("back\(i)") }
+  func end() { for t in ["떴어요", "안 떴어요"] where s.webViews.buttons[t].exists { web(t, 1); break }; sleep(6); texts("end"); shot("end") }
+  func testSwap() { start(KR); round("swap", "허용 안 함", "허용"); end()
+    if web("작은 영상 띄우기", 10) { sleep(4); shot("pip"); menu("pip") } }
+  func testFrameGh() { start(KR + "?f=gh"); round("fgh", "허용 안 함", "허용"); end() }
+  func testFrameKr() { start(KR + "?f=kr"); round("fkr", "허용 안 함", "허용"); end() }
+  func testAllow() { start(KR); round("allow", "허용", "허용"); end() }
+  func testAgain() { start(KR); for i in 1...3 { print("RES ROUND \(i)"); round("again\(i)_", "허용 안 함", "허용 안 함"); open(KR) } }
+  // 메뉴에서 이 주소를 거부로 바꾼 뒤
+  func menu(_ k: String) {
+    let m = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch; print("RES \(k) MENU \(m.exists ? m.frame : .zero)")
+    if m.exists { tap(m) }; sleep(3); shot(k + "_menu1"); at(sb.frame.width - 46, sb.frame.height - 47).tap(); sleep(3); shot(k + "_menu2")
+    for _ in 0..<3 { at(sb.frame.width / 2, 640).press(forDuration: 0.05, thenDragTo: at(sb.frame.width / 2, 220)); sleep(1) }; sleep(2); shot(k + "_menu3")
   }
+  func testDeny() { start(KR); menu("deny"); let p = NSPredicate(format: "label BEGINSWITH '위치'")
+    for e in s.descendants(matching: .any).matching(p).allElementsBoundByIndex { print("RES LOC \(e.elementType.rawValue) \(e.frame) \(e.label) \(String(describing: e.value))") }
+    if let e = s.descendants(matching: .any).matching(p).allElementsBoundByIndex.last(where: { $0.isHittable }) { at(sb.frame.width - 60, e.frame.midY).tap(); sleep(2); shot("deny_list")
+      let d = s.buttons["거부"].firstMatch; if d.waitForExistence(timeout: 4) { tap(d) } else { print("RES NODENY") }; sleep(2); shot("deny_set") }
+    open(KR + "?z=1"); round("deny", "허용 안 함", "허용"); end() }
 }
