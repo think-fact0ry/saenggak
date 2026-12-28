@@ -3,8 +3,8 @@ on: {push: {branches: [ios-probe]}}
 permissions: {contents: read}
 jobs:
   probe:
-    runs-on: macos-26
-    strategy: {fail-fast: false, max-parallel: 5, matrix: {test: [testCount], n: [1]}}
+    runs-on: ${{ matrix.os }}
+    strategy: {fail-fast: false, max-parallel: 5, matrix: {test: [testCount], n: [macos-15, macos-26], include: [{n: macos-15, os: macos-15}, {n: macos-26, os: macos-26}]}}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
