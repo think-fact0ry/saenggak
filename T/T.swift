@@ -58,4 +58,30 @@ final class T: XCTestCase {
   }
   func testMenu() { start(KR); loc("m", "거부")
     ask("m1_kr_gh", KR + "?f=gh", "허용"); ask("m2_kr_kr", KR + "?f=kr", "허용"); ask("m3_gh_gh", GH + "?f=gh", "허용"); ask("m4_gh_kr", GH + "?f=kr", "허용") }
+
+  let RK = "https://think-factory.kr/q/check/real.html", RG = "https://think-fact0ry.github.io/saenggak/uatest/real.html"
+  func pg(_ k: String) { print("RES \(k) PAGE \(s.webViews.staticTexts.allElementsBoundByIndex.prefix(16).map { $0.label }.joined(separator: " / "))"); shot(k) }
+  func rec(_ k: String) { let b = s.webViews.buttons["시험 기록"].firstMatch; if b.waitForExistence(timeout: 5) { b.tap(); sleep(1); pg(k); let c = s.webViews.buttons["닫기"].firstMatch; if c.exists { c.tap() } } else { print("RES \(k) NOREC"); shot(k) } }
+  func go1(_ k: String, _ a: String?) -> Bool { let b = s.webViews.buttons["다음"].firstMatch; guard b.waitForExistence(timeout: 12) else { print("RES \(k) NONEXT"); pg(k); return false }; sleep(1); shot(k + "_before"); b.tap(); return prompt(k, a) }
+  func testFlow() { start("https://think-factory.kr/contact/"); open(RK)
+    _ = prompt("f1_kr", "허용 안 함"); sleep(3); pg("f2_one")
+    _ = go1("f3_gh", "허용 안 함"); sleep(3); pg("f4_guide")
+    let g = s.webViews.buttons["켜는 법 보기"].firstMatch; if g.waitForExistence(timeout: 8) { g.tap() } else { print("RES NOGUIDE") }
+    sleep(6); pg("f5_two")
+    let m = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch; print("RES ICON \(m.frame)"); m.tap(); sleep(2); pg("f6_three")
+    let mm = s.buttons["MoreMenuItem"].firstMatch; print("RES DOTS \(mm.frame)"); mm.tap(); sleep(3); shot("f7_menu")
+    for _ in 0..<3 { sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))); sleep(1) }
+    shot("f8_bottom"); let p = NSPredicate(format: "label BEGINSWITH '위치' AND NOT label CONTAINS '물어' AND NOT label CONTAINS '안내'"), q = s.descendants(matching: .any).matching(p); let n = q.count; print("RES LOCN \(n)"); if n > 0 { q.element(boundBy: n - 1).tap(); sleep(2); shot("f9_list") }
+    let d = s.buttons["허용"].firstMatch; if d.waitForExistence(timeout: 4) { d.tap(); print("RES SET") } else { print("RES NOSET") }; sleep(3); shot("f10_set")
+    for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { print("RES CLOSE \(l) \(c.frame)"); c.tap(); break } }
+    sleep(3); pg("f11_five"); at(195, 420).tap(); let again = prompt("f12_after", nil); print("RES AFTER prompt=\(again)"); sleep(2); pg("f13_end"); rec("f14_rec") }
+  func testReset() { start("https://think-factory.kr/contact/")
+    for i in 1...3 { open(RG); print("RES == r\(i) prompt=\(go1("r\(i)", "허용"))"); sleep(2) }
+    loc("rm", "묻기"); for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { c.tap(); break } }; sleep(2)
+    open(RG); print("RES == r4_ask prompt=\(go1("r4", "허용"))"); sleep(2)
+    let more = s.buttons["TabOverviewButton"].firstMatch; if more.exists { more.tap() } else { let b = s.buttons["MoreMenuButton"].firstMatch; if b.exists { b.tap() } }; sleep(3); shot("p1"); print("RES TREE\n" + s.debugDescription.split(separator: "\n").filter { $0.contains("Button") }.prefix(60).joined(separator: "\n"))
+    for l in ["모든 탭", "모든 탭 보기"] { let b = s.buttons[l].firstMatch; if b.exists { b.tap(); sleep(3); shot("p2"); break } }
+    let pr = s.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '개인정보 보호' AND label != '개인정보 보호 리포트'")).firstMatch; if pr.waitForExistence(timeout: 4) { print("RES PRIV \(pr.label) \(pr.frame)"); pr.tap(); sleep(3); shot("p3") } else { print("RES NOPRIV") }
+    for l in ["새로운 탭", "새 탭", "NewTabButton", "계속"] { let b = s.buttons[l].firstMatch; if b.exists && b.isHittable { print("RES HIT \(l)"); b.tap(); sleep(2) } }
+    shot("p4"); open(RG); shot("p5"); print("RES == p_ask prompt=\(go1("p6", "허용"))"); sleep(2); rec("p7") }
 }
