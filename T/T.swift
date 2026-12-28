@@ -74,7 +74,7 @@ final class T: XCTestCase {
     shot("f8_bottom"); let p = NSPredicate(format: "label BEGINSWITH '위치' AND NOT label CONTAINS '물어' AND NOT label CONTAINS '안내'"), q = s.descendants(matching: .any).matching(p); let n = q.count; print("RES LOCN \(n)"); if n > 0 { q.element(boundBy: n - 1).tap(); sleep(2); shot("f9_list") }
     let d = s.buttons["허용"].firstMatch; if d.waitForExistence(timeout: 4) { d.tap(); print("RES SET") } else { print("RES NOSET") }; sleep(3); shot("f10_set")
     for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { print("RES CLOSE \(l) \(c.frame)"); c.tap(); break } }
-    sleep(3); pg("f11_five"); at(195, 420).tap(); let again = prompt("f12_after", nil); print("RES AFTER prompt=\(again)"); sleep(2); pg("f13_end"); rec("f14_rec") }
+    sleep(2); shot("f11_closed"); _ = prompt("f12_cam", "허용"); pg("f13_x"); at(195, 420).tap(); sleep(2); pg("f14_tap1"); _ = prompt("f15_cam", "허용"); at(195, 420).tap(); sleep(2); pg("f16_tap2"); rec("f17_rec") }
   func testReset() { start("https://think-factory.kr/contact/")
     for i in 1...3 { open(RG); print("RES == r\(i) prompt=\(go1("r\(i)", "허용"))"); sleep(2) }
     loc("rm", "묻기"); for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { c.tap(); break } }; sleep(2)
