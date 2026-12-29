@@ -74,12 +74,19 @@ final class T: XCTestCase {
     let d = s.buttons["허용"].firstMatch; if d.waitForExistence(timeout: 4) { d.tap(); print("RES SET") } else { print("RES NOSET") }; sleep(3); shot("f10_set")
     for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { print("RES CLOSE \(l) \(c.frame)"); c.tap(); break } }
     sleep(2); shot("f11_closed"); _ = prompt("f12_cam", "허용"); pg("f13_x"); at(195, 420).tap(); sleep(2); pg("f14_tap1"); _ = prompt("f15_cam", "허용"); at(195, 420).tap(); sleep(2); pg("f16_tap2"); rec("f17_rec") }
-  // 안내 화면만: 처음 화면 > 작은 창 > 닫기 > 다시 열기 > 메뉴
-  func testGuide() { start("https://think-factory.kr/contact/"); open(RK + "?d=1"); for i in 0..<4 { shot("g1_\(i)"); usleep(700000) }; pg("g1")
-    let m = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch; m.tap(); sleep(1); for i in 0..<6 { shot("g2_\(i)"); usleep(300000) }; pg("g2")
-    for l in ["방해 요소 가리기", "한국어로 번역"] { let e = s.descendants(matching: .any).matching(NSPredicate(format: "label == %@", l)).firstMatch; print("RES ROW \(l) \(e.exists ? "\(e.frame)" : "없음")") }
-    at(195, 200).tap(); sleep(2); pg("g3_closed"); m.tap(); sleep(2); pg("g4_again"); s.buttons["MoreMenuItem"].firstMatch.tap(); sleep(3); shot("g5_menu")
-    for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { c.tap(); break } }; sleep(2); pg("g6_x"); at(195, 200).tap(); sleep(2); pg("g7"); rec("g8_rec") }
+  // 안내 화면만. 화면이 바뀌는 동안 글을 읽으면 시험이 죽으므로 사진만 찍고, 글은 끝에 기록 한 번만 읽는다
+  func film(_ k: String, _ c: Int, _ gap: UInt32) { for i in 0..<c { shot("\(k)_\(i)"); usleep(gap) } }
+  func guide(_ k: String) { open(RK + "?d=1&x=\(k)"); film(k + "1", 6, 700000)
+    let m = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch; print("RES \(k) ICON \(m.frame)")
+    for r in 0..<3 { m.tap(); sleep(1); film(k + "2open\(r)", r == 0 ? 6 : 2, 350000)
+      if r == 0 { for l in ["방해 요소 가리기", "한국어로 번역"] { let e = s.descendants(matching: .any).matching(NSPredicate(format: "label == %@", l)).firstMatch; print("RES \(k) ROW \(l) \(e.exists ? "\(e.frame)" : "없음")") }; print("RES \(k) DOTS \(s.buttons["MoreMenuItem"].firstMatch.frame)") }
+      at(195, 330).tap(); sleep(2); film(k + "3close\(r)", 2, 300000) }
+    let b = s.webViews.buttons["기록"].firstMatch; if b.waitForExistence(timeout: 5) { b.tap(); sleep(2); shot(k + "9rec"); let p = s.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS '초 ' OR label CONTAINS '칸 사이' OR label CONTAINS '안내 '")); print("RES \(k) REC \(p.allElementsBoundByIndex.map { $0.label }.joined(separator: " / "))") } else { print("RES \(k) NOREC") } }
+  func testGuide() { start("https://think-factory.kr/contact/"); guide("g") }
+  func testTop() { let p = XCUIApplication(bundleIdentifier: "com.apple.Preferences"); p.launch(); sleep(3)
+    func hit(_ l: String) -> Bool { for _ in 0..<7 { let e = p.descendants(matching: .any).matching(NSPredicate(format: "label == %@", l)).firstMatch; if e.exists && e.isHittable { e.tap(); sleep(2); return true }; p.swipeUp(); sleep(1) }; print("RES T NO \(l)"); shot("t_no_" + l); return false }
+    if hit("앱"), hit("Safari") { print("RES T SET \(hit("상단"))"); shot("t_set") }
+    p.terminate(); start("https://think-factory.kr/contact/"); guide("t") }
   func testReset() { start("https://think-factory.kr/contact/")
     for i in 1...3 { open(RG); print("RES == r\(i) prompt=\(go1("r\(i)", "허용"))"); sleep(2) }
     loc("rm", "묻기"); for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { c.tap(); break } }; sleep(2)
