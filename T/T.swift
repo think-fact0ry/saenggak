@@ -64,6 +64,8 @@ final class T: XCTestCase {
   func rec(_ k: String) { let b = s.webViews.buttons["기록"].firstMatch; if b.waitForExistence(timeout: 5) { b.tap(); sleep(1); pg(k); let c = s.webViews.buttons["닫기"].firstMatch; if c.exists { c.tap() } } else { print("RES \(k) NOREC"); shot(k) } }
   func go1(_ k: String, _ a: String?) -> Bool { let b = s.webViews.buttons["다음"].firstMatch; guard b.waitForExistence(timeout: 12) else { print("RES \(k) NONEXT"); pg(k); return false }; sleep(1); shot(k + "_before"); b.tap(); return prompt(k, a) }
   // 끝까지. 안내 화면이 떠 있는 동안은 글을 읽지 않고 좌표로만 누르고 사진만 찍는다
+  // 안내 그림만 0.6초마다. 층이 겹치는 순서는 PC에서 다르게 나오므로(12-30 연두 칸이 글자를 가림) 그림을 고치면 꼭 이 사진으로 본다
+  func testAFilm() { start("https://think-factory.kr/contact/"); open(RK + "?d=1&pc=1&s=3&film=1"); film("a", 20, 250000) }
   func testFlow() { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame; print("RES ICON \(f)"); open(RK)
     _ = prompt("f1_kr", "허용 안 함"); sleep(3); shot("f2_one"); _ = go1("f3_gh", "허용 안 함"); film("f4", 5, 900000)
     at(f.midX, f.midY).tap(); sleep(1); film("f6", 4, 500000); at(343.6, 797.6).tap(); sleep(3); shot("f7_menu")
