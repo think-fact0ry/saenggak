@@ -66,7 +66,9 @@ final class T: XCTestCase {
   // 끝까지. 안내 화면이 떠 있는 동안은 글을 읽지 않고 좌표로만 누르고 사진만 찍는다
   // 안내 그림만 0.6초마다. 층이 겹치는 순서는 PC에서 다르게 나오므로(12-30 연두 칸이 글자를 가림) 그림을 고치면 꼭 이 사진으로 본다
   func testAFilm() { start("https://think-factory.kr/contact/"); open(RK + "?d=1&pc=1&s=3&film=1"); film("a", 20, 250000) }
-  func testFlow() { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame; print("RES ICON \(f)"); open(RK)
+  func testFlow() { flow() }
+  func testFlowTop() { tabs("상단"); flow() }
+  func flow() { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame; print("RES ICON \(f)"); open(RK)
     _ = prompt("f1_kr", "허용 안 함"); sleep(3); shot("f2_one"); _ = go1("f3_gh", "허용 안 함"); film("f4", 5, 900000)
     at(f.midX, f.midY).tap(); sleep(1); film("f6", 4, 500000); at(343.6, 797.6).tap(); sleep(3); shot("f7_menu")
     for _ in 0..<3 { sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))); sleep(1) }
@@ -116,4 +118,9 @@ final class T: XCTestCase {
   // 상단에서 작은 창을 띄운 채 4번부터 「허용」 뒤까지: 「위치」 줄의 글자가 빠지는 때가 있나
   func testFPop() { tabs("상단"); start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame
     for r in 0..<6 { for (n, u) in [("old", RK), ("new", R2)] { open(u + "?d=1&p=\(r)"); at(f.midX, f.midY).tap(); sleep(6); film("pop_\(n)\(r)", 11, 150000); at(195, 330).tap(); sleep(1) } } }
+  // 새 판만: 작은 창을 띄운 채 「허용」을 고르기 앞뒤. 축소(기본)와 상단
+  func after(_ k: String) { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame
+    for r in 0..<8 { open(R2 + "?d=1&q=\(r)"); at(f.midX, f.midY).tap(); sleep(7); film("\(k)\(r)", 11, 150000); at(195, 330).tap(); sleep(1) } }
+  func testFAfter() { after("ac") }
+  func testFAfterTop() { tabs("상단"); after("at") }
 }

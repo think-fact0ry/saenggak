@@ -23,9 +23,9 @@ jobs:
           mkdir -p out
           X="xcodebuild test -project P.xcodeproj -scheme P -destination id=$SIM"
           if [ "${{ matrix.test }}" = a ]; then
-            $X -only-testing:T/T/testBRow -only-testing:T/T/testCIdle -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
+            $X -only-testing:T/T/testFAfter -only-testing:T/T/testFlow -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
           else
-            $X -only-testing:T/T/testFPop -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
+            $X -only-testing:T/T/testFAfter -only-testing:T/T/testFAfterTop -only-testing:T/T/testFlowTop -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
           fi
           mkdir -p out; cp /tmp/x.log out/
           xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path out/shots || true
