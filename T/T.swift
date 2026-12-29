@@ -28,7 +28,7 @@ final class T: XCTestCase {
           for t in a.staticTexts.allElementsBoundByIndex { print("RES \(name) TEXT \(t.frame) \(t.label)") }
           for b in a.buttons.allElementsBoundByIndex { print("RES \(name) BTN \(b.frame) \(b.label)") }
           shot(name + "_prompt")
-          if let x = ans { a.buttons[x].firstMatch.tap(); print("RES \(name) PRESSED \(x)") }   // 좌표로 누르면 XCTest가 창을 먼저 스스로 「허용」으로 닫는다
+          if let x = ans { for i in 1...4 { a.buttons[x].firstMatch.tap(); sleep(2); if !a.exists { print("RES \(name) PRESSED \(x) \(i)"); break }; print("RES \(name) STILL \(i)") } }   // 좌표로 누르면 XCTest가 창을 먼저 스스로 「허용」으로 닫는다
           sleep(2); return true
         }
       }
@@ -74,6 +74,12 @@ final class T: XCTestCase {
     let d = s.buttons["허용"].firstMatch; if d.waitForExistence(timeout: 4) { d.tap(); print("RES SET") } else { print("RES NOSET") }; sleep(3); shot("f10_set")
     for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { print("RES CLOSE \(l) \(c.frame)"); c.tap(); break } }
     sleep(2); shot("f11_closed"); _ = prompt("f12_cam", "허용"); pg("f13_x"); at(195, 420).tap(); sleep(2); pg("f14_tap1"); _ = prompt("f15_cam", "허용"); at(195, 420).tap(); sleep(2); pg("f16_tap2"); rec("f17_rec") }
+  // 안내 화면만: 처음 화면 > 작은 창 > 닫기 > 다시 열기 > 메뉴
+  func testGuide() { start("https://think-factory.kr/contact/"); open(RK + "?d=1"); for i in 0..<4 { shot("g1_\(i)"); usleep(700000) }; pg("g1")
+    let m = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch; m.tap(); sleep(1); for i in 0..<6 { shot("g2_\(i)"); usleep(300000) }; pg("g2")
+    for l in ["방해 요소 가리기", "한국어로 번역"] { let e = s.descendants(matching: .any).matching(NSPredicate(format: "label == %@", l)).firstMatch; print("RES ROW \(l) \(e.exists ? "\(e.frame)" : "없음")") }
+    at(195, 200).tap(); sleep(2); pg("g3_closed"); m.tap(); sleep(2); pg("g4_again"); s.buttons["MoreMenuItem"].firstMatch.tap(); sleep(3); shot("g5_menu")
+    for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { c.tap(); break } }; sleep(2); pg("g6_x"); at(195, 200).tap(); sleep(2); pg("g7"); rec("g8_rec") }
   func testReset() { start("https://think-factory.kr/contact/")
     for i in 1...3 { open(RG); print("RES == r\(i) prompt=\(go1("r\(i)", "허용"))"); sleep(2) }
     loc("rm", "묻기"); for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { c.tap(); break } }; sleep(2)
