@@ -61,14 +61,13 @@ final class T: XCTestCase {
 
   let RK = "https://think-factory.kr/q/check/real.html", RG = "https://think-fact0ry.github.io/saenggak/uatest/real.html"
   func pg(_ k: String) { print("RES \(k) PAGE \(s.webViews.staticTexts.allElementsBoundByIndex.prefix(16).map { $0.label }.joined(separator: " / "))"); shot(k) }
-  func rec(_ k: String) { let b = s.webViews.buttons["시험 기록"].firstMatch; if b.waitForExistence(timeout: 5) { b.tap(); sleep(1); pg(k); let c = s.webViews.buttons["닫기"].firstMatch; if c.exists { c.tap() } } else { print("RES \(k) NOREC"); shot(k) } }
+  func rec(_ k: String) { let b = s.webViews.buttons["기록"].firstMatch; if b.waitForExistence(timeout: 5) { b.tap(); sleep(1); pg(k); let c = s.webViews.buttons["닫기"].firstMatch; if c.exists { c.tap() } } else { print("RES \(k) NOREC"); shot(k) } }
   func go1(_ k: String, _ a: String?) -> Bool { let b = s.webViews.buttons["다음"].firstMatch; guard b.waitForExistence(timeout: 12) else { print("RES \(k) NONEXT"); pg(k); return false }; sleep(1); shot(k + "_before"); b.tap(); return prompt(k, a) }
   func testFlow() { start("https://think-factory.kr/contact/"); open(RK)
     _ = prompt("f1_kr", "허용 안 함"); sleep(3); pg("f2_one")
     _ = go1("f3_gh", "허용 안 함"); sleep(3); pg("f4_guide")
-    let g = s.webViews.buttons["켜는 법 보기"].firstMatch; if g.waitForExistence(timeout: 8) { g.tap() } else { print("RES NOGUIDE") }
-    sleep(6); pg("f5_two")
-    let m = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch; print("RES ICON \(m.frame)"); m.tap(); sleep(2); pg("f6_three")
+    sleep(3); pg("f5_two")
+    let m = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch; print("RES ICON \(m.frame)"); m.tap(); sleep(1); for i in 0..<5 { shot("f6_\(i)"); usleep(400000) }; for l in ["방해 요소 가리기", "한국어로 번역"] { let e = s.descendants(matching: .any).matching(NSPredicate(format: "label == %@", l)).firstMatch; print("RES ROW \(l) \(e.exists ? "\(e.frame)" : "없음")") }; pg("f6_three")
     let mm = s.buttons["MoreMenuItem"].firstMatch; print("RES DOTS \(mm.frame)"); mm.tap(); sleep(3); shot("f7_menu")
     for _ in 0..<3 { sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))); sleep(1) }
     shot("f8_bottom"); let p = NSPredicate(format: "label BEGINSWITH '위치' AND NOT label CONTAINS '물어' AND NOT label CONTAINS '안내'"), q = s.descendants(matching: .any).matching(p); let n = q.count; print("RES LOCN \(n)"); if n > 0 { q.element(boundBy: n - 1).tap(); sleep(2); shot("f9_list") }
