@@ -411,7 +411,7 @@ function renderPdf(src){
   box.innerHTML = '<div class="pv-loading"><span class="ld">미리보기 그리는 중<span class="ld-dots"><i></i><i></i><i></i></span></span></div>';
   pageData = [];
   if (!window.pdfjsLib) return Promise.reject('no pdfjs');
-  return pdfjsLib.getDocument(src).promise.then(function(pdf){   // src = {url:..} 직접받기 또는 {data:..} 폴백
+  return pdfjsLib.getDocument(Object.assign({ isEvalSupported: false }, src)).promise.then(function(pdf){   // src = {url:..} 직접받기 또는 {data:..} 폴백
     box.innerHTML = '<div id="zoomLayer"></div>'; zoomReset();
     var layer = document.getElementById('zoomLayer');
     var targetW = 1500;   // 인쇄 화질용 고해상도(화면엔 width:100%로 축소표시)
