@@ -123,4 +123,11 @@ final class T: XCTestCase {
     for r in 0..<8 { open(R2 + "?d=1&q=\(r)"); at(f.midX, f.midY).tap(); sleep(7); film("\(k)\(r)", 11, 150000); at(195, 330).tap(); sleep(1) } }
   func testFAfter() { after("ac") }
   func testFAfterTop() { tabs("상단"); after("at") }
+  // 안내가 저절로 2안내로 넘어가는 것이 시험 도구의 찾기 때문인가: 답을 누른 뒤 아무것도 안 찾는 실제 흐름 + 가만히 두기(q0)와 일부러 찾기(q1) 번갈아
+  func press(_ k: String) { let a = s.alerts.firstMatch; if a.waitForExistence(timeout: 12) { sleep(1); a.buttons["허용 안 함"].firstMatch.tap() } else { print("RES \(k) NOALERT") } }
+  func quiet(_ k: String) { start("https://think-factory.kr/contact/")
+    for r in 0..<2 { open(RK + "?z=\(r)"); press("\(k)\(r)_kr"); sleep(4); let b = s.webViews.buttons["다음"].firstMatch; if b.waitForExistence(timeout: 12) { b.tap(); press("\(k)\(r)_gh") } else { print("RES \(k)\(r) NONEXT") }; sleep(5); film("\(k)\(r)_real", 3, 700000); recs("\(k)\(r)_real") }
+    for r in 0..<5 { for q in 0..<2 { open("https://think-factory.kr/contact/"); s.open(URL(string: RK + "?d=1&y=\(r)\(q)")!); usleep(2500000); if q == 1 { for _ in 0..<4 { _ = s.alerts.firstMatch.exists; usleep(300000) } } else { sleep(3) }; sleep(4); shot("\(k)\(r)_q\(q)"); recs("\(k)\(r)_q\(q)") } } }
+  func testGQuiet() { quiet("qc") }
+  func testGQuietTop() { tabs("상단"); quiet("qt") }
 }
