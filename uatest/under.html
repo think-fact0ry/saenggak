@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>under</title>
+<!-- 우리 그림이 사파리 막대와 작은 창 뒤까지 그려지나 재는 화면(시험이 끝나면 지움). v = 짜임 -->
+<style>html,body{margin:0;background:#292929;color:#fff;font:700 22px -apple-system}i{position:absolute;border-radius:50%;background:#4fd37f;width:300px;height:300px;margin:-150px}p{position:absolute;left:20px;top:200px;margin:0}
+.a body{position:fixed;inset:0}.a{overflow:hidden}
+.b{height:100%;overflow:hidden}.b body{position:absolute;left:0;right:0;top:0;height:130lvh}
+.c body{position:relative;height:130lvh;touch-action:none}
+.d{height:100lvh;overflow:hidden}.d body{position:relative;height:100lvh;overflow:visible}</style></head><body><script>
+var v=new URLSearchParams(location.search).get('v')||'a';document.documentElement.className=v;
+var y=screen.height-46.4-47;document.body.insertAdjacentHTML('beforeend','<i style="left:'+(innerWidth-46.4)+'px;top:'+y+'px"></i><p>'+v+' '+innerWidth+'x'+innerHeight+'</p>');
+if(v==='c')addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
+</script></body></html>
