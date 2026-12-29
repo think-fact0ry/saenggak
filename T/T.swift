@@ -105,12 +105,15 @@ final class T: XCTestCase {
     func hit(_ l: String) -> Bool { for _ in 0..<7 { let e = p.descendants(matching: .any).matching(NSPredicate(format: "label == %@", l)).firstMatch; if e.exists && e.isHittable { e.tap(); sleep(2); return true }; p.swipeUp(); sleep(1) }; print("RES NO \(l)"); return false }
     if hit("앱"), hit("Safari") { print("RES TABS \(l) \(hit(l))") }; p.terminate() }
   // 4번 장면(연두 칸)이 가끔 안 그려지나: 새로 열기 여섯 번씩. 여는 데 7초 = 4번 장면 즈음
-  func testBRow() { start("https://think-factory.kr/contact/"); for r in 0..<6 { for (n, u) in [("old", RG), ("new", R2)] { open(u + "?d=1&pc=1&s=3&film=1&r=\(r)"); film("row_\(n)\(r)", 6, 150000) } } }
+  func testBRow() { start("https://think-factory.kr/contact/"); for r in 0..<6 { for (n, u) in [("old", RK), ("new", R2)] { open(u + "?d=1&pc=1&s=3&film=1&r=\(r)"); film("row_\(n)\(r)", 6, 150000) } } }
   // 안 눌렀는데 넘어가나: 열고 12초 그대로
-  func idle(_ k: String, _ c: Int) { for r in 0..<c { for (n, u) in [("old", RG), ("new", R2)] { open(u + "?d=1&i=\(r)"); sleep(6); shot("\(k)_\(n)\(r)"); recs("\(k)_\(n)\(r)") } } }
+  func idle(_ k: String, _ c: Int) { for r in 0..<c { for (n, u) in [("old", RK), ("new", R2)] { open(u + "?d=1&i=\(r)"); sleep(6); shot("\(k)_\(n)\(r)"); recs("\(k)_\(n)\(r)") } } }
   func testCIdle() { start("https://think-factory.kr/contact/"); idle("idle", 5) }
   // 새로 연 첫 순간(화면 녹화와 같이 돌린다)
   func testDFirst() { for (k, l) in [("top", "상단"), ("bot", "하단")] { tabs(l); start("https://think-factory.kr/contact/"); for r in 0..<2 { for (n, u) in [("old", RG), ("new", R2)] { open("https://think-factory.kr/contact/"); s.open(URL(string: u + "?d=1&f=\(k)\(n)\(r)")!); shot("first_\(k)_\(n)\(r)"); sleep(5); shot("then_\(k)_\(n)\(r)"); recs("first_\(k)_\(n)\(r)") } } } }
   // 상단: 여닫기 네 번 + 작은 창이 뜬 채 한 바퀴 다(허용 목록, 되풀이 이음매) + 안 누르고 두기
   func testETop() { tabs("상단"); start("https://think-factory.kr/contact/"); guide("t", R2); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame; open(R2 + "?d=1&w=1"); film("one", 22, 250000); at(f.midX, f.midY).tap(); usleep(1500000); film("loop", 24, 200000); at(195, 330).tap(); sleep(1); idle("tidle", 3) }
+  // 상단에서 작은 창을 띄운 채 4번부터 「허용」 뒤까지: 「위치」 줄의 글자가 빠지는 때가 있나
+  func testFPop() { tabs("상단"); start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame
+    for r in 0..<6 { for (n, u) in [("old", RK), ("new", R2)] { open(u + "?d=1&p=\(r)"); at(f.midX, f.midY).tap(); sleep(6); film("pop_\(n)\(r)", 11, 150000); at(195, 330).tap(); sleep(1) } } }
 }
