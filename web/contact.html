@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; connect-src 'self' data: blob: https://cdn.jsdelivr.net; frame-src 'self' blob: https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; form-action 'none'">
+<script>window.__TF_BADGE=1;
+// 보호자 화면 안에서 구글 서버를 대신한다(화면마다 <head> 맨 앞에 끼움 — 화면들.js inject). 진짜 접수, 문자, 단계 기록 0.
+//   답이 준비된 동작만 답하고, 모르는 동작은 밖으로 안 보내고 막은 뒤 __TF.blocked 에 적는다. 값은 전부 지어낸 것.
+//   주소 끝 sv=slow(6초 늦게) | hang(답 없음) | fail(끊김) — 틀(iframe) 안에서는 바깥 주소를 본다.
+//   sv=shang | sfail = 여는 것은 멀쩡하고 제출, 답 보내기만 답 없음 | 끊김(SENDS)
+//   문자 6자리: 000000 = 틀림, 그 밖 = 맞음. / 모니터링, 피드백, 추천서 찾기: 이름에 「없음」이 들면 못 찾음
+(function () {
+  'use strict';
+  var top0 = window; try { if (window.top.location.href) top0 = window.top; } catch (e) {}
+  var SV = (/[?&]sv=(slow|hang|fail|shang|sfail)/.exec(top0.location.search) || [])[1] || '';
+  var T = window.__TF = { calls: [], blocked: [] }, DAY = '2026-12-30T10:00:00+09:00';
+  function mem(v) { try { if (v) sessionStorage.setItem('tf_fake', JSON.stringify(v)); return JSON.parse(sessionStorage.getItem('tf_fake') || '{}'); } catch (e) { return {}; } }
+  function put(k, v) { var m = mem(); m[k] = v; mem(m); return v; }
+  var KID = { name: '김하나', svc: 'o', gu: 'm', e: '2609', a: '2703', b: '2708', ans: '' };
+  var RC = { ok: true, name: '김하나', amount: 39000, dateStr: '2026. 12. 15', biz: '생각공작소', bizno: '000-00-00000', ceo: '시험', tel: '032-000-0000', seal: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' };
+  var REC = { id: 'R1', child: { name: '김하나', sex: 'F', dob: '20150412', grade: '초등학교 5학년' }, addr: { road: '인천 미추홀구 예시로77', detail: '305호', sido: '인천', sigungu: '미추홀구', bname: '주안동' }, guardian: { name: '김시험', phone: '01000000000', emailLocal: 'test', emailDomain: 'naver.com' }, family: { ftype: 'both', flags: {}, father: { age: '40', job: '회사원' }, mother: { age: '40', job: '회사원' } }, siblings: [], pers: 4, text: { emo: '시험 글', beh: '시험 글', cog: '', fam: '시험 글', peer: '시험 글', wish: '' }, consentAt: DAY };
+  var missing = function (n) { return /없음/.test(String(n || '')); };
+  function sel(st, g) { var s = mem().sel || { st: 'new', g: '' }; if (st) s = put('sel', { st: st, g: g || '' }); return { ok: true, svc: '오감', who: '김*나', st: s.st, g: s.g, again: true }; }
+  function room(add) { var m = mem().room || [{ seq: 1, at: DAY, who: 'v', text: '수업 요일을 바꿀 수 있나요?' }, { seq: 2, at: DAY, who: 'a', text: '네, 가능해요. 원하시는 요일을 알려 주세요.' }]; if (add) { m.push({ seq: m.length + 1, at: new Date().toISOString(), who: 'v', text: add }); put('room', m); } return m; }
+  var A = {
+    recent: function () { return { items: [{ t: '방금 전', g: '미추홀구', d: '주안동', n: '김*나' }] }; },
+    sel_get: function () { return sel(); }, sel_yes: function (b) { return sel('yes', b.g); }, sel_no: function () { return sel('no'); }, sel_wait: function () { return sel('wait'); }, sel_nov: function () { return sel('nov'); },
+    ap_step: function () { return { ok: true }; }, ap_kick: function () { return { ok: true }; }, ap_otp: function () { return { on: true }; },
+    ap_resend: function () { return { otp: 'need', sent: true, left: 300, gone: 0 }; }, ap_save: function () { return { success: true }; },
+    ap_submit: function (b) { var c = String((b.p[0] || {}).otpCode || ''); return !c ? { success: false, otp: 'need', sent: true, left: 300, gone: 0 } : c === '000000' ? { success: false, otp: 'wrong' } : { success: true, count: 1, otpTok: 'x' }; },
+    ap_find: function () { return { found: true, myStatus: '대기', serviceTab: '오감', myData: { name: '김하나', times: '월-15', roadAddress: '인천 미추홀구 예시로77', detailAddress: '별빛빌라 305호', phone: '010-0000-0000', notes: '', email: '' } }; },
+    ut_open: function () { return { ok: true, kids: mem().kids || [KID] }; },
+    ut_answer: function (b) { var k = mem().kids || [KID], m = /^(\d\d)\.(\d+)$/.exec(b.ym); k[b.i].ans = m ? m[1] + ('0' + m[2]).slice(-2) : b.ym; put('kids', k); return { ok: true, kid: k[b.i] }; },
+    mv_warm: function () { return { ok: true }; }, mv_tap: function () { return { ok: true }; }, mv_submit: function () { return { success: true, saved: 1 }; }, mv_receipt: function () { return RC; },
+    mv_check: function (b) { var k = b.p[0] || {}, n = k.name || ((k.kids || [])[0] || {}).name || k; return missing(n) ? { ok: false, error: '이름과 생년월일을 다시 확인해 주세요.', notFound: true } : { ok: true, child: { name: '김하나', center: '미추', service: '오감', form: 'visit' } }; },
+    ef_warm: function () { return { ok: true }; }, ef_tap: function () { return { ok: true }; }, ef_submit: function () { return { ok: true }; }, ef_receipt: function () { return RC; },
+    ef_check: function (b) { return missing((((b.p[0] || {}).kids || [])[0] || {}).name) ? { error: '이름과 생년월일을 다시 확인해 주세요.', notFound: true } : { ok: true }; },
+    submit: function () { return { success: true, message: '신청 완료!\n다음 발급분부터 적용돼요.' }; },
+    rc_submit: function (b) { return { success: true, id: 'R2', status: b.p.editingId ? '수정' : '접수' }; },
+    rc_find: function (b) { return missing(b.p.name) ? { success: false, message: '이름과 전화번호가 맞는 접수를 못 찾았어요.' } : { success: true, record: REC }; },
+    v_mode: function () { return { ok: true, mode: 'chat' }; }, v_phone: function () { return { ok: true, phone: '010-0000-0000' }; },
+    v_send: function (b) { if (!b.key) { var z = mem(); z.room = []; mem(z); } var m = room(b.text), r = { ok: true, key: 'testroomkey1', seq: m.length, at: m[m.length - 1].at, mode: 'chat' }; put('job', r); return r; },
+    v_job: function () { var j = mem().job; return j ? { ok: true, state: 'done', result: j } : { ok: true, state: 'none' }; },
+    v_load: function () { var m = room(); return { ok: true, msgs: m, read: m.length, hasPhone: true, more: false, mode: 'chat' }; },
+    v_poll: function (b) { var m = room().filter(function (x) { return x.seq > (b.after || 0); }); return m.length ? { ok: true, msgs: m, read: m.length, mode: 'chat' } : { ok: true, same: true, read: room().length, mode: 'chat' }; }
+  };
+  var SENDS = { ap_submit: 1, sel_yes: 1, sel_no: 1, ut_answer: 1, mv_submit: 1, ef_submit: 1, submit: 1, rc_submit: 1, v_send: 1 };
+  function block(what) { T.blocked.push(String(what).slice(0, 160)); }
+  function isGas(u) { return /(^|\.)(script\.google\.com|googleusercontent\.com)$/.test(u.hostname); }
+  var rf = window.fetch;
+  window.fetch = function (input, init) {
+    var u; try { u = new URL(typeof input === 'string' ? input : input.url || String(input), location.href); } catch (e) { return Promise.reject(e); }
+    if (!isGas(u)) { if (u.origin === location.origin || u.hostname === 'cdn.jsdelivr.net' || u.protocol === 'data:' || u.protocol === 'blob:') return rf.apply(window, arguments); block(u.href); return Promise.reject(new TypeError('시험 화면: 막음')); }
+    var b = {}, body = init && init.body; try { if (body) b = JSON.parse(body); else u.searchParams.forEach(function (v, k) { b[k] = v; }); } catch (e) {}
+    T.calls.push(b.action || '?'); var f = A[b.action];
+    if (!f) { block('모르는 동작 ' + b.action); return Promise.reject(new TypeError('시험 화면: 모르는 동작')); }
+    return new Promise(function (ok, no) {
+      var sig = init && init.signal; if (sig) sig.addEventListener('abort', function () { no(new DOMException('Aborted', 'AbortError')); });
+      var sv = SV.charAt(0) === 's' && SV !== 'slow' ? (SENDS[b.action] ? SV.slice(1) : '') : SV; if (SENDS[b.action]) T.sent = (T.sent || 0) + 1;
+      if (sv === 'hang') return;
+      setTimeout(function () { if (sv === 'fail') return no(new TypeError('Load failed')); ok(new Response(JSON.stringify(f(b)), { status: 200, headers: { 'Content-Type': 'application/json' } })); }, SV === 'slow' ? 6000 : 500);
+    });
+  };
+  if (navigator.sendBeacon) navigator.sendBeacon = function (u) { block('beacon ' + u); return true; };
+  var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { var x = new URL(u, location.href); if (x.origin !== location.origin) { block('xhr ' + u); u = 'about:blank'; } return xo.call(this, m, u); };
+  document.addEventListener('submit', function (e) { if (!e.defaultPrevented && e.target.action && new URL(e.target.action, location.href).origin !== location.origin) { e.preventDefault(); block('form ' + e.target.action); } });
+  document.addEventListener('securitypolicyviolation', function (e) { block('csp ' + e.effectiveDirective + ' ' + e.blockedURI); });
+  // 맨 위 표시 = 사파리 판(UA의 Version — iPhone OS 숫자는 고정돼 있어 못 믿음)과 창, 보이는 높이. 키보드가 떴을 때 둘이 어떻게 바뀌는지가 캡처 한 장에 남는다
+  if (window.__TF_BADGE && window === top0) document.addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'); d.id = 'tfBadge'; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:calc(env(safe-area-inset-top,0px) + 2px);transform:translateX(-50%);pointer-events:none;white-space:nowrap;background:rgba(25,31,40,.72);color:#fff;font:600 10px/16px -apple-system,sans-serif;padding:0 8px;border-radius:99px';
+    document.body.appendChild(d); var ver = (/Version\/([\d.]+)/.exec(navigator.userAgent) || [])[1] || '-', vv = window.visualViewport;
+    var probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
+    function p() { d.textContent = '시험 화면 · 판 ' + ver + ' · 창 ' + innerHeight + ' 보임 ' + (vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) : '-') + ' svh ' + Math.round(probe.getBoundingClientRect().height); }
+    p(); setInterval(p, 300);
+  });
+})();
+
+</script>
+
+<script>try { fetch('apply-form.html', { priority: 'high' }).catch(function () {}); } catch (e) {}</script>   <!-- 아래 신청서(iframe)를 맨 먼저 받아 둔다(12-24, 글꼴과 줄을 안 서게) -->
+<script src="js/kakao-escape.js"></script>
+<script src="js/form-wait.js?v=20261224"></script>
+<script src="js/analytics.js" async></script>
+<script src="js/inquiry.js?v=1" defer></script>
+<script src="js/photo-viewer.js?v=20261126" defer></script>
+<meta charset="utf-8">
+<!-- interactive-widget=resizes-content(2026-10-10): 키보드가 화면 자체를 줄이게 한다(/recommend, /monitoring, /feedback과 같은 값). 없으면 안드로이드 크롬(108~)이 화면을 밀기만 해서
+     ①수정 찾기 「수정하기」가 키보드 위에 안 붙었고(유성 실기기) ②/monitoring에서 키보드가 내려간 뒤 iframe 터치가 위아래로 어긋났다(같은 부류, 그쪽은 이 줄로 해결 확인). docs/1 §4.1-5 ⓔ -->
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>시험 화면: 신청서</title>
+<meta name="description" content="바우처가 없어도 신청할 수 있어요.">
+<meta property="og:title" content="생각공작소 상담 신청">
+<meta property="og:description" content="신청서 접수 → 스케줄 확인 → 자리가 생기는 대로 연락드려요 :)">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://think-factory.kr/contact">
+<meta property="og:image" content="assets/og-image.jpg">
+<link rel="canonical" href="https://think-factory.kr/contact">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96x96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/android-icon-192x192.png">
+<link rel="apple-touch-icon" href="assets/android-icon-192x192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<!-- FAQPage 스키마 (GEO — AI 검색이 Q&A를 기계로 읽는 층. 2026-08-17). 아래 화면 .faq와 같은 글이 생각공작소 tools/문의답변/정본.js 하나에서 나온다(10-23 — 둘이 어긋날 일 없음) -->
+<!-- 문의답변 ld 시작 (tools/문의답변/동기.js가 씀 — 글은 정본.js에서 고칠 것) -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "바우처가 처음인데 어떻게 신청하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "거주하시는 동네 행정복지센터에서 신청하실 수 있어요. 필요한 서류는 서비스마다 달라서, 가시기 전에 행정복지센터에 전화로 한 번 물어보시면 좋아요. 신청하시면 14일 안에 문자나 통지서로 결과가 오니, 결과 받으시면 저희에게 연락 주세요 ☺️"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "추천서가 필요하다는데, 어떻게 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "아동청소년 심리지원은 신청할 때 의사 소견서나 추천서가 필요해요. 추천서가 없으면 저희 임상심리사 선생님이 작성해드려요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "몇 세부터 이용할 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "오감쑥쑥 바우처 서비스는 만 4~6세, 아동청소년 심리지원 서비스는 18세 이하예요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "본인부담금은 얼마인가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "소득 등급에 따라 달라져요. 등급은 바우처를 신청할 때 가구원 수와 건강보험료로 정해지고, 결과 문자나 통지서에 같이 나와요. 서비스별, 등급별 금액은 홈페이지 바우처 안내에 표로 정리해 두었어요. 등급이 나오면 알려 주세요. 한 달에 얼마인지 바로 안내드릴게요 :)"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "바우처 없이도 받을 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "오감쑥쑥은 바우처 없이도 월 13만 원에 이용할 수 있어요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "선생님이 집으로 오는 건가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "서비스마다 달라요. 오감쑥쑥과 정신건강 토탈케어는 선생님이 집으로 찾아가고, 아동청소년 심리지원은 센터에서 상담해요. 어떤 서비스를 알아보시는지 알려 주시면, 횟수와 시간까지 함께 안내해 드릴게요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "어느 지역까지 찾아오나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "가정방문 서비스는 인천 전 지역으로 찾아가요. 동네와 시간마다 갈 수 있는 선생님 일정이 달라서, 거주하시는 동네와 가능한 요일, 시간을 신청폼에 넉넉히 적어 주시면 맞는 선생님을 찾아서 연락드릴게요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "형제도 같이 받을 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "둘이 함께하면 60분으로 진행하고, 아이마다 각각 바우처를 신청하시면 돼요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "체험해볼 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "체험은 따로 진행하고 있지 않아요. 첫 회기는 선생님이 아이와 친해지고 부모님이 사전 검사를 하는 시간이라, 한 번으로는 맞는지 판단하기 어렵기 때문이에요. 미리 경험해 보고 싶으셨을 텐데, 양해 부탁드려요."
+      }
+    }
+  ]
+}
+</script>
+<!-- 문의답변 ld 끝 -->
+<script>
+// 시뮬레이터용: 주소 끝 go=장면 이면 그 칸이 보이는 데까지 스스로 가고, 누를 칸에 이름표(TARGET)를 붙인 뒤 크기와 자리를 1초에 네 번 서버에 적는다
+(function () {
+  var g = /[?&]go=([\w-]+)/.exec(location.search); if (!g || window !== window.top) return; g = g[1];
+  var w = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, q = function (s) { return doc().querySelector(s); }, fr = null;
+  function doc() { return fr ? fr.contentDocument : document; } function win() { return fr ? fr.contentWindow : window; }
+  async function until(f) { for (var i = 0; i < 80; i++) { try { var v = f(); if (v) return v; } catch (e) {} await w(150); } throw new Error('못 기다림 ' + f); }
+  async function inner() { fr = await until(function () { return [].find.call(document.querySelectorAll('iframe'), function (f) { return /apply-form/.test(f.src) && f.contentDocument && f.contentDocument.querySelector('#phone'); }); }); await w(900); }
+  function set(e, v) { if (typeof e === 'string') e = q(e); e.value = v; e.dispatchEvent(new (win().Event)('input', { bubbles: true })); e.dispatchEvent(new (win().Event)('change', { bubbles: true })); }
+  function run(s) { return win().eval(s); }
+  function fill() { run("pickMode('재가'); if(!REG) pick('ogam');"); var v = q('input[name="voucher"][value="네"]'); if (v) v.click(); var b = q('#childList .child-block'); set(b.querySelector('.child-name'), '김하나'); set(b.querySelector('.child-dob'), '2022-03-15'); b.querySelector('input[name^="gender-"]').click(); set('#roadAddress', '인천 미추홀구 예시로77'); set('#detailAddress', '별빛빌라 305호'); var reg = run('typeof REG!=="undefined" && !!REG'); var a = q('input[name="avail"]'); if (a && !reg) a.click(); set('#phone', '010-0000-0000'); var r = q('input[name="referral"][value="지도 검색"]'); if (r && !reg) r.click(); }
+  async function otp() { await inner(); fill(); run('submitForm()'); await w(1000); [].find.call(doc().querySelectorAll('#consentSheet button'), function (x) { return /동의하고/.test(x.innerText); }).click(); await until(function () { return q('.op-in'); }); await w(1200); }
+  async function recIn(p) { q('#lookupBtn').click(); set('#lk_phone', '010-0000-0000'); set('#lk_name', '김하나'); q('#lkBtn').click(); await w(1500); if (p) { run("curKid().rrnBack='4000000'"); if (p > 1) run("go('p2')"); if (p > 2) run("go('p3')"); } await w(700); }
+  async function monIn() { await w(800); var i = document.querySelectorAll('#kidList input'); set(i[0], '김하나'); set(i[1], '2020. 01. 01'); await w(300); q('#gateBtn').click(); await w(1500); }
+  async function feedIn() { await w(800); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); await w(300); q('#nextBtn').click(); await w(1500); q('.chip').click(); q('#overallOpts .opt').click(); await w(500); }
+  // [준비, 누를 칸, 볼 버튼, 키보드가 뜬 뒤 할 일]
+  var G = {
+    ct_name: [async function () { await inner(); run("pickMode('재가'); pick('ogam')"); await w(800); }, '.child-name', ''],
+    ct_notes: [async function () { await inner(); fill(); await w(800); }, '#notes', ''],
+    ct_otp: [otp, '.op-in', '.op-entry button'],
+    ct_lk: [async function () { await inner(); run('showLookup()'); await w(700); }, '#lkPhone', '#lkBtn', function () { set('#lkName', '김하나'); set('#lkPhone', '010-0000-0000'); }],
+    ct_agree: [async function () { await inner(); fill(); run('submitForm()'); await w(1500); }, '#consentAgree', '.op-in'],   // 동의를 손가락으로 누르면 키보드가 저절로 떠야 한다
+    ct_lkotp: [async function () { await inner(); run('showLookup()'); await w(700); }, '#lkPhone', '.op-in', function () { run("_lookupOtp_({otp:'need',left:300,gone:0},'01000000000','김하나')"); }],   // 수정 찾기에서 떠 있던 키보드가 인증번호 칸으로 옮겨 가나
+    rg_otp: [otp, '.op-in', '.op-entry button'],
+    rc_name: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(700); }, '#kname0', '#goBtn'],
+    rc_phone: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(500); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); await w(700); }, '#phone', '#goBtn'],
+    rc_full: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(500); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); set('#phone', '010-0000-0000'); await w(700); }, '#kname0', '#goBtn'],   // 다 찬 뒤 이름을 다시 누름 = 버튼이 키보드 위
+    re_lk: [async function () { await w(800); q('#lookupBtn').click(); await w(800); }, '#lk_phone', '#lkBtn', function () { set('#lk_name', '김하나'); set('#lk_phone', '010-0000-0000'); }],
+    re_p1: [async function () { await w(800); await recIn(1); }, '#c_name', '.scr.on .btn.cta'],
+    re_p2: [async function () { await w(800); await recIn(2); }, '#g_phone', '.scr.on .btn.cta'],
+    re_p3: [async function () { await w(800); await recIn(3); }, '#t_wish', '.scr.on .btn.cta'],
+    ml_mail: [async function () { await w(1200); set('#phone', '010-0000-0000'); set('#dob', '2015. 04. 12'); }, '#email', '#sendBtn', function () { set('#email', 'test'); }],
+    mo_gate: [async function () { await w(1000); }, '#kidList input', '#gateBtn'],
+    mo_full: [async function () { await w(1000); var i = document.querySelectorAll('#kidList input'); set(i[0], '김하나'); set(i[1], '2020. 01. 01'); await w(400); }, '#kidList input', '#gateBtn'],
+    mo_text: [async function () { await monIn(); run('curPage=SECTIONS.length-1; renderPage()'); await w(800); }, 'textarea[data-id]', '#bottomBtn'],
+    fe_gate: [async function () { await w(1000); }, '#kname0', '#nextBtn'],
+    fe_text: [feedIn, '#ta4', '#submit'],
+    sf_end: [async function () { await w(1200); q('#startBtn').click(); await w(900); for (var i = 0; i < 40 && !q('#sEnd').classList.contains('on'); i++) { var o = q('#ox button'); if (o) o.click(); await w(250); var n = q('#nextBtn'); if (n) n.click(); await w(500); } set('#fName', '홍길동'); set('#fBirth', '2021. 03. 15'); await w(600); }, '#fGuard', '#endBtn'],
+    sf_card: [async function () { await w(1200); q('#startBtn').click(); await w(1500); }, '#ox button', ''],
+    rs_dob: [async function () { await w(1800); }, '#dob', '#viewBtn', function () { set('#dob', '2021. 03. 15'); }],
+    ask: [async function () { await until(function () { return q('#tiTa'); }); await w(1200); }, '#tiTa', '.ti-chatline .ti-send'],
+    c: [async function () { await until(function () { return q('#tiTa'); }); await w(1800); }, '#tiTa', '.ti-chatline .ti-send'],
+    ask2: [async function () { await until(function () { return q('#tiTa'); }); await w(1200); q('#tiTa').focus(); await w(700); var b = [].find.call(document.querySelectorAll('#tfInq button'), function (x) { return /동의하고 시작하기/.test(x.textContent); }); if (b) b.click(); await w(900); document.activeElement.blur(); await w(500); }, '#tiTa', '.ti-chatline .ti-send']
+  };
+  var S = G[g.replace(/_old$/, '')], st = 'go', probe, first = 0;
+  function rect(e) { if (!e) return null; var r = e.getBoundingClientRect(), y = fr ? fr.getBoundingClientRect().top : 0; return [Math.round(r.left), Math.round(r.top + y), Math.round(r.right), Math.round(r.bottom + y)]; }
+  function send() {
+    var vv = window.visualViewport, a = doc().activeElement, b = S[2] && q(S[2]), o = { g: g, st: st, ih: innerHeight, vh: Math.round(vv.height), vt: Math.round(vv.offsetTop), svh: probe ? Math.round(probe.getBoundingClientRect().height) : 0, scr: screen.height, sy: Math.round(win().scrollY), oy: Math.round(scrollY), z: +vv.scale.toFixed(2), act: a && (a.id || a.className || a.tagName), t: rect(q(S[1])), b: rect(b), v: (/Version\/([\d.]+)/.exec(navigator.userAgent) || [])[1] };
+    if (b) { o.dis = !!b.disabled; try { var x = rect(b), h = doc().elementFromPoint((x[0] + x[2]) / 2, (b.getBoundingClientRect().top + b.getBoundingClientRect().bottom) / 2); o.hit = !!h && (h === b || b.contains(h)); } catch (e) {} }
+    try { fetch('/log', { method: 'POST', body: JSON.stringify(o) }); } catch (e) {}
+    if (S[3] && st === 'ready' && a && a === q(S[1])) { first = first || Date.now(); if (Date.now() - first > 1800) { st = 'filled'; S[3](); } }
+  }
+  addEventListener('load', async function () {
+    probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
+    try { await S[0](); var t = await until(function () { return q(S[1]); }); t.setAttribute('aria-label', 'TARGET'); if (!/op-in|tiTa/.test(S[1])) t.scrollIntoView({ block: 'center' }); await w(500); st = 'ready'; } catch (e) { st = '오류 ' + e.message; }
+    setInterval(send, 250);
+  });
+})();
+
+</script>
+</head>
+<body class="apply-page">
+
+<nav class="nav">
+  <div class="inner">
+    <a class="brand" href="https://think-factory.kr/"><img src="assets/logo.png" alt="생각공작소"></a>
+    <a class="menu" href="https://think-factory.kr/">홈</a>
+    <a class="menu" href="story">이야기</a>
+    <a class="menu" href="services">바우처</a>
+    <a class="menu" href="activities">활동</a>
+    <a class="cta" href="contact">상담 신청</a>
+    <button class="hb" id="hbBtn" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<h1 class="sr-only">생각공작소 상담 신청 — 오감쑥쑥 바우처</h1>
+<!-- 06 오감쑥쑥 신청폼 임베드 (GAS 웹앱, ALLOWALL — 배너 없는 브랜드 URL).
+     GAS·saenggak 리다이렉트는 그대로라 기존 주소도 계속 작동 -->
+<!-- 신청서가 오기 전 수 초(GAS 콜드스타트): 백지 대신 첫 화면과 같은 자리의 회색 뼈대 + 훑기 모션(§5.4, 유성 2026-10-01 "링 제거 + 훑기" — 08-31 "뼈대+링"을 대체).
+     기다림이 길면 문구·연결 끊김 알림·다시 불러오기를 뼈대 *위에* 겹쳐 띄운다 = js/form-wait.js(뼈대 위치 불변). 폼이 브릿지 ready를 보내면 걷힌다(body.form-ready).
+     옛 안전망(iframe load 후 8초)은 폐기 — load는 오류 페이지에도 발화해 크롬/구글 오류 화면을 드러냈다. CSS는 이 페이지 전용이라 여기(site.css 미변경 — 동시 세션 충돌 회피). -->
+<style>
+.apply-wrap{ position:relative; }
+.apply-skel{ position:absolute; inset:0; z-index:1; background:#f7f5f1; padding:0 16px; overflow:hidden; display:flex; flex-direction:column; justify-content:center; }   /* 06 .embed .intro.on = flex column center(min-height:--pvh)와 같은 자리 */
+/* 카드 = 06 intro-card를 같은 폰트·크기·행간으로 조판(문구도 실제 것) — 글자는 투명, 줄마다 막대(box-decoration-break:clone). 폭이 달라 줄이 바뀌어도 높이가 실물과 같이 움직인다(유성 실측 08-31 모바일 줄바꿈). 06 첫 화면 문구·치수를 바꾸면 여기도(0-9). */
+.apply-skel .sk-card{ background:#fff; border-radius:20px; padding:30px 24px; box-shadow:0 1px 4px rgba(0,0,0,.05); width:100%; max-width:508px; margin:0 auto; font-family:'Pretendard Variable','Pretendard',-apple-system,sans-serif; font-size:16px; line-height:1.6; letter-spacing:0; word-break:keep-all; color:transparent; -webkit-text-size-adjust:100%; }
+.apply-skel .sk-t{ background:var(--g100); color:transparent; border-radius:6px; -webkit-box-decoration-break:clone; box-decoration-break:clone; position:relative; top:2px; }   /* 한글 글리프가 라인 하단에 붙어 막대가 위로 보임 — 시각 보정(relative라 조판 무영향) */
+.apply-skel .sk-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+.apply-skel .sk-chip{ display:inline-block; font-size:12px; font-weight:700; padding:5px 12px; border-radius:99px; background:var(--g100); }
+.apply-skel .sk-tog{ flex-shrink:0; width:34px; height:34px; border-radius:99px; background:var(--g100); }
+.apply-skel .sk-h1{ font-size:clamp(24px,3.4vw,30px); font-weight:700; letter-spacing:-.5px; line-height:1.35; margin:0 0 10px; }
+.apply-skel .sk-sub{ font-size:13.5px; margin:0 0 22px; }
+.apply-skel .sk-box{ background:var(--g100); border:1px solid transparent; border-radius:14px; padding:18px; margin-bottom:24px; }
+.apply-skel .sk-box p{ font-size:14.5px; line-height:1.75; margin:0; }
+.apply-skel .sk-box p+p{ margin-top:12px; }
+.apply-skel .sk-box .sk-t{ background:#fff; opacity:.9; }
+.apply-skel .sk-btn{ padding:17px; font-size:17px; font-weight:700; line-height:normal; text-align:center; border-radius:15px; background:var(--g100); }   /* button 기본 line-height=normal — 1.6 상속하면 7px 커짐(프로브 61vs54) */
+.apply-skel .sk-g{ margin-top:12px; padding:14px; font-size:14px; font-weight:600; line-height:normal; text-align:center; }
+@media (max-width:380px){ .apply-skel{ padding:0 12px; } .apply-skel .sk-card{ padding:24px 18px; } }   /* 06 ≤380 값 */
+body.form-ready .apply-skel{ display:none; }
+/* 폼 앱 모드(폰) = 06 수정 찾기 화면 동안 폼이 화면 전체를 덮고 페이지 스크롤 잠금(폼의 appmode 메시지). /recommend와 같은 구조 —
+   안 그러면 키보드가 뜰 때 크롬이 이 페이지를 스크롤해 FAQ가 올라오고 「수정하기」가 키보드에 안 붙었다(2026-10-10 유성 실기기). 다른 화면은 지금처럼 흐름 안 iframe */
+@media (max-width:760px){
+  html:has(body.form-app), body.form-app{ overflow:hidden; }
+  /* 신청서 칸 밖(아이폰은 키보드가 뜨면 칸이 줄어 그 아래 틈이 남는다)으로 뒤 글이 비치지 않게: 앱 모드 동안 뒤를 숨기고 바탕을 신청서 색으로, 시트가 떠 있으면 막을 씌운 색으로(유성 12-30 「체험해볼 수 있나요?가 되게 거슬림」) */
+  body.form-app > *:not(.apply-wrap):not(.form-toast):not(.exithint){ visibility:hidden; }
+  body.form-app{ background:#f7f5f1; transition:background-color .25s; } body.form-app .apply-wrap{ background:transparent; }
+  body.form-app.form-sheet{ background:#949391; }
+  body.form-dark.form-app{ background:#1c2a22; } body.form-dark.form-app.form-sheet{ background:#111914; }
+  body.form-app .apply-frame{ position:fixed; top:var(--ft,0px); left:0; width:100%; height:var(--fh,100%) !important; min-height:0 !important; z-index:40; }   /* iframe은 top/bottom 0만으론 안 늘어난다(기본 150px — 10-10 실측) → 높이 100% = 화면(키보드가 뜨면 resizes-content로 같이 준다) */
+  body.form-app .nav, body.form-app .fab{ display:none; }
+}
+body.kb-open .fab{ display:none; }   /* 키보드가 떠 있는 동안 우하단 떠 있는 버튼(맨 위로 등) 숨김 — resizes-content라 키보드 위로 따라 올라와 입력 칸을 가린다. 판정 = 아래 kb-open 스크립트 */
+body.form-dark .apply-skel{ background:#1c2a22; } body.form-dark .apply-skel .sk-card{ background:#22332a; }
+</style>
+<div class="apply-wrap">
+<div class="apply-skel" id="applySkel" aria-hidden="true">
+  <div class="sk-card">
+    <div class="sk-head"><span class="sk-chip">생각공작소</span><span class="sk-tog"></span></div>
+    <div class="sk-h1"><span class="sk-t">바우처 신청</span></div>
+    <p class="sk-sub"><span class="sk-t">적어주신 정보는 서비스 안내와 배정에만 써요.</span></p>
+    <div class="sk-box"><p><span class="sk-t">신청서를 접수하면, 스케줄을 확인해서 접수하신 순서대로 연락드려요.</span></p><p><span class="sk-t">평일 오후(3~6시)를 가장 많이 찾으세요.</span><br><span class="sk-t">요일·시간을 <b>최대한 많이</b> 골라주실수록 더 빨리 배정해드릴 수 있어요 😊</span></p></div>
+    <div class="sk-btn">신청하기</div>
+    <div class="sk-g"><span class="sk-t">이미 신청했나요? 내용 수정하기 →</span></div>
+  </div>
+</div>
+<iframe class="apply-frame" title="오감쑥쑥 바우처 신청폼"
+  src="apply-form.html" data-clarity-mask="True"></iframe>
+</div>
+
+<!-- 폼(흰 배경)↔FAQ(흰 배경) 경계 — 좌우 페이드 회색선. 모바일/터치 전용, PC=여백(§4.7, 유성 2026-07-05) -->
+<hr class="faq-div" aria-hidden="true">
+
+<section class="sec faqsec">
+  <div class="inner">
+    <h2 style="margin-bottom:8px;">자주 묻는 질문</h2>
+    <p class="sub" style="margin-bottom:24px;">바우처가 처음이어도 괜찮아요.</p>
+    <div class="faq">
+      <!-- 문의답변 faq 시작 (tools/문의답변/동기.js가 씀 — 글은 정본.js에서 고칠 것) -->
+      <div class="qa"><button class="q" type="button" aria-expanded="false">바우처가 처음인데 어떻게 신청하나요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>거주하시는 동네 행정복지센터에서 신청하실 수 있어요. 필요한 서류는 서비스마다 달라서, 가시기 전에 행정복지센터에 전화로 한 번 물어보시면 좋아요.</p><p>신청하시면 14일 안에 문자나 통지서로 결과가 오니, 결과 받으시면 저희에게 연락 주세요 ☺️</p></div></div></div>
+      <div class="qa"><button class="q" type="button" aria-expanded="false">추천서가 필요하다는데, 어떻게 하나요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>아동청소년 심리지원은 신청할 때 의사 소견서나 추천서가 필요해요. 추천서가 없으면 저희 임상심리사 선생님이 작성해드려요.</p></div></div></div>
+      <div class="qa"><button class="q" type="button" aria-expanded="false">몇 세부터 이용할 수 있나요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>오감쑥쑥 바우처 서비스는 만 4~6세, 아동청소년 심리지원 서비스는 18세 이하예요.</p></div></div></div>
+      <div class="qa"><button class="q" type="button" aria-expanded="false">본인부담금은 얼마인가요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>소득 등급에 따라 달라져요. 등급은 바우처를 신청할 때 가구원 수와 건강보험료로 정해지고, 결과 문자나 통지서에 같이 나와요.</p><p>서비스별, 등급별 금액은 홈페이지 <a href="https://think-factory.kr/services#price">바우처 안내</a>에 표로 정리해 두었어요. 등급이 나오면 알려 주세요. 한 달에 얼마인지 바로 안내드릴게요 :)</p></div></div></div>
+      <div class="qa"><button class="q" type="button" aria-expanded="false">바우처 없이도 받을 수 있나요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>오감쑥쑥은 바우처 없이도 월 13만 원에 이용할 수 있어요.</p></div></div></div>
+      <div class="qa"><button class="q" type="button" aria-expanded="false">선생님이 집으로 오는 건가요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>서비스마다 달라요. 오감쑥쑥과 정신건강 토탈케어는 선생님이 집으로 찾아가고, 아동청소년 심리지원은 센터에서 상담해요.</p><p>어떤 서비스를 알아보시는지 알려 주시면, 횟수와 시간까지 함께 안내해 드릴게요.</p></div></div></div>
+      <div class="qa"><button class="q" type="button" aria-expanded="false">어느 지역까지 찾아오나요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>가정방문 서비스는 인천 전 지역으로 찾아가요.</p><p>동네와 시간마다 갈 수 있는 선생님 일정이 달라서, 거주하시는 동네와 가능한 요일, 시간을 신청폼에 넉넉히 적어 주시면 맞는 선생님을 찾아서 연락드릴게요.</p></div></div></div>
+      <div class="qa"><button class="q" type="button" aria-expanded="false">형제도 같이 받을 수 있나요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>둘이 함께하면 60분으로 진행하고, 아이마다 각각 바우처를 신청하시면 돼요.</p></div></div></div>
+      <div class="qa"><button class="q" type="button" aria-expanded="false">체험해볼 수 있나요?<span class="ic"></span></button><div class="a"><div class="a-in"><p>체험은 따로 진행하고 있지 않아요. 첫 회기는 선생님이 아이와 친해지고 부모님이 사전 검사를 하는 시간이라, 한 번으로는 맞는지 판단하기 어렵기 때문이에요.</p><p>미리 경험해 보고 싶으셨을 텐데, 양해 부탁드려요.</p></div></div></div>
+      <!-- 문의답변 faq 끝 -->
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="inner">
+    <div class="flinks">
+      <a href="privacy">개인정보 처리방침</a>
+      <a href="https://blog.naver.com/think5007" target="_blank" rel="noopener">선생님 지원</a>
+    </div>
+    <div class="info">
+      <div class="row"><span><b class="k">상호명</b>생각공작소</span><span><b class="k">대표</b>한유성</span></div>
+      <div class="row"><span><b class="k">사업자등록번호</b>410-96-58003</span><span><b class="k">대표전화</b>032-277-2007</span></div>
+      <div class="row"><span><b class="k">주소</b>인천광역시 미추홀구 주안로 128, 우리들애 601호</span><span><b class="k">이메일</b>think5007@naver.com</span></div>
+      <div class="copy">© 2026 생각공작소</div>
+    </div>
+  </div>
+</footer>
+
+<!-- 모바일 드로어 메뉴 -->
+<div class="drawer" id="drawer">
+  <div class="dim" data-close></div>
+  <div class="panel">
+    <button class="dclose" data-close aria-label="메뉴 닫기">×</button>
+    <a href="https://think-factory.kr/">홈</a>
+    <a href="story">이야기</a>
+    <a href="services">바우처</a>
+    <a href="activities">활동</a>
+    <a class="dcta" href="contact">상담 신청</a>
+    <p class="dtel">032-277-2007
+평일 11:00~18:00</p>
+  </div>
+</div>
+
+<!-- 폼 안내 토스트(임베드 폼이 요청 시 화면 하단에 표시) -->
+<div class="form-toast" id="formToast"></div>
+<!-- 종료 확인 안내(임베드 폼이 요청 시) — ex18 패턴 -->
+<div class="exithint" id="exitHint"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>한 번 더 뒤로 가면 나가요.</div>
+
+<!-- 우하단 플로팅 SNS 버튼 -->
+<div class="fab">
+  <a class="f kakao" href="http://pf.kakao.com/_MnPkn" target="_blank" rel="noopener" aria-label="카카오톡 채널" title="카카오톡 채널">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7L6 21.5c-.1.4.3.7.6.5l4.2-2.6c.4 0 .8.1 1.2.1 5.5 0 10-3.6 10-8.1S17.5 3 12 3z"/></svg>
+  </a>
+  <a class="f insta" href="https://www.instagram.com/think_fact0ry/" target="_blank" rel="noopener" aria-label="인스타그램" title="인스타그램">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>
+  </a>
+  <a class="f naver" href="https://blog.naver.com/think5007" target="_blank" rel="noopener" aria-label="네이버 블로그" title="네이버 블로그">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.3 12.7 7.4 0H0v24h7.7V11.3L16.6 24H24V0h-7.7v12.7z" transform="translate(2.5 2.5) scale(0.79)"/></svg>
+  </a>
+  <a class="f top" href="#" id="toTop" aria-label="맨 위로" title="맨 위로">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14l7-7 7 7"/></svg>
+  </a>
+</div>
+
+<script src="js/form-app.js?v=20261231"></script>   <!-- 앱 모드 + 문자 자동 입력(아래 브릿지가 씀) — head에 두면 첫 그림을 막아 여기 -->
+<script>
+// ── 모바일 드로어 메뉴 ──
+(function () {
+  var d = document.getElementById('drawer'), b = document.getElementById('hbBtn');
+  if (!d || !b) return;
+  function reset() { d.classList.remove('open'); document.body.style.overflow = ''; }
+  b.addEventListener('click', function () {
+    d.classList.add('open'); document.body.style.overflow = 'hidden';
+    history.pushState({ drawer: 1 }, '');
+  });
+  d.addEventListener('click', function (e) {
+    if (e.target.closest('a')) { reset(); return; }
+    if (e.target.hasAttribute('data-close')) { reset(); if (history.state && history.state.drawer) history.back(); }
+  });
+  window.addEventListener('popstate', function () { if (d.classList.contains('open')) reset(); });
+  window.addEventListener('resize', function () { if (window.innerWidth > 600 && d.classList.contains('open')) reset(); });
+})();
+
+(function () {
+  var b = document.getElementById('toTop');
+  if (!b) return;
+  b.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  function toggle() { var on = window.pageYOffset > 300; b.classList.toggle('show', on); document.body.classList.toggle('scrolled', on); }
+  window.addEventListener('scroll', toggle, { passive: true });
+  toggle();
+})();
+
+// ── 폼(iframe) ↔ 페이지 브릿지: 높이 자동·다크 동기·세로중앙(부모 뷰포트 전달) ──
+// GAS는 이중 iframe이라 contentWindow로 직접 못 보냄 → 폼이 window.top으로 보낸 메시지의 e.source로 회신.
+(function () {
+  var f = document.querySelector('.apply-frame');
+  if (!f) return;
+  var childWin = null, app = window.tfFormApp ? window.tfFormApp(f) : null;   // 앱 모드 + 문자 자동 입력 = js/form-app.js(/register와 같이)
+  // nav가 차지하는 실제 높이를 측정(하드코딩 60 폐기). 모바일은 nav가 숨김(흐름 밖)이라 0.
+  function navOffset() { if (window.matchMedia('(max-width:760px)').matches) return 0; var n = document.querySelector('.nav'); return n ? n.offsetHeight : 60; }
+  // 폼 세로중앙 = 전체 뷰포트 정중앙. nav(N)가 sticky로 위 N을 차지하고 iframe은 그 아래서 시작하므로,
+  // 센터 박스를 2N 줄이면 위(nav)·아래 여백이 N으로 대칭 = 정중앙. 높이는 visualViewport(툴바 제외, 모바일 ex28 보정). 모바일은 nav 숨김이라 N=0.
+  var svhProbe = null;
+  function svhPx() {   // 100svh 실제 px — 못 쓰는 옛 브라우저는 0(= vv 그대로)
+    if (!svhProbe) { svhProbe = document.createElement('div'); svhProbe.setAttribute('aria-hidden', 'true'); svhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(svhProbe); }
+    return svhProbe.getBoundingClientRect().height;
+  }
+  function vpH() { var vv = window.visualViewport ? window.visualViewport.height : window.innerHeight, s = svhPx(); if (s > 0) vv = Math.min(vv, s); return vv - navOffset(); }
+  // 주소창 몫은 빼고 보낸다(11-29 유성 갤럭시 ?hdr=1 실측): 주소창이 접히는 0.2초 동안 vv가 727→783으로 자라고 그대로 폼 첫 화면(--pvh)이 784까지 자라 자주 묻는 질문을 화면 밖으로 밀었다 → faq-visible 꺼짐 → 다시 켜짐(헤더, 리모콘 깜빡). 기준 = min(vv, 100svh) — svh = 주소창이 다 보일 때 높이(기기마다 브라우저가 정함, 접혀도 그대로). 키보드는 resizes-content라 svh도 같이 줄고(안드로이드), 화면만 미는 브라우저는 vv가 줄어 min이 vv(아이폰) = 수정 찾기 버튼 키보드 위는 그대로   // PC=뷰포트−nav(폼이 nav 아래를 꽉 채움, 초기 iframe 100svh−60과 동일 → 뼈대와 같은 상자). 옛 2×nav는 아래 60px 흰 띠를 만들었다(유성 08-31 실측 791 vs 851). 모바일=nav fixed라 0.
+  // src=첫 진입 출처 버킷(analytics.js가 세션 1회 저장; 문자 vs 검색 vs 블로그 — 06 시트 X열 '유입버킷'). 범주값만, 원문 URL·ID 금지.
+  // 두 소스를 각각 감싼다 — 옛 코드는 try 하나로 묶여 있어 인앱 브라우저에서 sessionStorage 접근이 예외를 던지면 tfSrcBucket() 폴백까지 같이 삼켰다(빈 값 전송).
+  function srcBucket() {
+    var v = ''; try { v = sessionStorage.getItem('tf_src') || ''; } catch (e) {}
+    if (!v) { try { v = window.tfSrcBucket ? window.tfSrcBucket() : ''; } catch (e) {} }
+    return v;
+  }
+  // 버킷이 비면 src 키 자체를 뺀다 — 폼은 typeof d.src==='string'일 때만 _tfSrc를 덮으므로, 늦게 온 진짜 값이 빈 값에 지워지지 않는다(06 재배포 불요). 반환=버킷을 실었나.
+  function sendVH() {
+    if (!childWin) return false;
+    var m = { tfParent: 1, vh: vpH() }, s = srcBucket(); if (s) m.src = s;
+    if (window.tfPhotoViewer) m.fv = 1;   // 「홍보지 크게 보기를 이 페이지가 그릴 수 있어요」 — 06 완료 화면이 이걸 받으면 'flyer'로 맡긴다(못 받으면 신청서 안에서 그림)
+    try { childWin.postMessage(m, '*'); } catch (e) {}
+    return !!s;
+  }
+  // analytics.js는 async라 폼 ready가 먼저 올 수 있다. 옛 코드는 ready 때 딱 한 번만 보내서, 그 순간 버킷이 없으면 그 세션은 영영 빈 값이었다
+  // (2026-08-31 실측: 오감 탭 최근 제출 14건 중 6건이 빈 버킷 — 08-28 빈칸 3 + 08-31 embed-nosrc 3. X열 유입버킷 = RB-004 1차 지표).
+  var srcTries = 0;
+  function pushSrc() { if (sendVH() || ++srcTries > 6) return; setTimeout(pushSrc, 500); }   // 최대 7회·약 3초
+  // GAS 폼 출처만 허용 — 호스트네임 정확/접미 매칭(부분문자열 'google'은 google.attacker.com도 통과해 위험)
+  function okGasOrigin(o) { if (o === location.origin) return true; try { var h = new URL(o).hostname; return h === 'script.google.com' || h.endsWith('.googleusercontent.com'); } catch (e) { return false; } }
+  // 폼 검증 알림 토스트(임베드 시 폼이 부모에 요청 — iframe 내부 fixed는 실제 화면 하단이 아님)
+  // above = 폼이 알려 준 하단 버튼의 위쪽(폼 문서 기준 px, 06 수정 찾기의 '수정하기'). 그 버튼이 화면 맨 아래로 내려온 뒤(docs/1 §4.1-5, 10-10) 바닥 20px 토스트가 버튼을 덮어서,
+  // 버튼 위 12px에 띄운다(§5.5, 14, 16 toastBottom과 같은 식). 버튼이 화면 밖이거나 값이 없으면 '' = site.css 기본(바닥 20px). 문구를 먼저 넣어야 토스트 높이가 정해져 클램프가 맞다
+  function formToastBottom(t, above) {
+    if (typeof above !== 'number') return '';
+    var vh = window.innerHeight, top = f.getBoundingClientRect().top + above;
+    if (top <= 0 || top >= vh) return '';
+    var th = t.offsetHeight || 46;
+    return Math.min(Math.max(Math.round(vh - top) + 12, 20), Math.max(20, vh - th - 8)) + 'px';
+  }
+  function showFormToast(msg, kind, above) { var t = document.getElementById('formToast'); if (!t) return; t.textContent = msg; t.style.bottom = formToastBottom(t, above); t.className = 'form-toast show' + (kind === 'error' ? ' err' : ''); clearTimeout(t._ft); t._ft = setTimeout(function () { t.className = 'form-toast'; }, 2300); }
+  function showExitBox() { var e = document.getElementById('exitHint'); if (!e) return; e.classList.add('show'); clearTimeout(e._et); e._et = setTimeout(function () { e.classList.remove('show'); }, 2000); }
+  window.addEventListener('message', function (e) {
+    if (!okGasOrigin(e.origin)) return;               // 폼(googleusercontent/script.google) 출처만
+    var d = e.data; if (!d || d.tfApply !== 1) return;
+    childWin = e.source;
+    document.body.classList.add('bridged');           // 브릿지 성립 표식(실패 시 nav/리모콘 기본 노출 폴백)
+    if (d.type === 'ready') { pushSrc(); }   // pushSrc가 첫 sendVH를 겸한다(vh 전달 동일) + 버킷이 늦게 오면 재시도. 뼈대 걷기(form-ready)는 form-wait.js
+    else if (d.type === 'step' && typeof d.id === 'string') { if (app) app.step(d.id, e.source); try { if (window.clarity) window.clarity('event', 'apply_' + d.id.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40)); } catch (e) {} }   // 폼 단계(화면 전환·제출 실패 지점) → Clarity 깔때기. 시트 정본은 06 '단계로그'
+    else if (d.type === 'height' && d.height) { f.style.height = d.height + 'px'; }
+    else if (d.type === 'theme') { document.body.classList.toggle('form-dark', !!d.dark); }
+    else if (d.type === 'scrolltop') { var t = f.getBoundingClientRect().top + window.pageYOffset - navOffset(); window.scrollTo({ top: Math.max(0, t), behavior: 'auto' }); }
+    else if (d.type === 'toast') { showFormToast(d.msg, d.kind, d.above); }
+    else if (d.type === 'appmode') { if (app) app.appmode(d, e.source); else document.body.classList.toggle('form-app', !!d.on); }   // 06 수정 찾기, 인증 시트 동안 폰에서 폼 화면 전체 고정(위 style 주석, 자리 지키기 = js/form-app.js)
+    else if (d.type === 'scrollto' && typeof d.y === 'number') { var ty = f.getBoundingClientRect().top + window.pageYOffset + d.y - window.innerHeight * 0.42; window.scrollTo({ top: Math.max(0, ty), behavior: 'smooth' }); }
+    else if (d.type === 'exithint') { showExitBox(); }
+    // 홍보지 크게 보기(06 오감쑥쑥 신청 완료 화면, 11-26) = 이 페이지가 활동 글 사진 뷰어로 그린다 — 신청서 iframe 안은 공유, 복사가 막히고(allow 없음) 화면 전체를 못 덮어서.
+    // 뒤로가기 = 이 페이지 칸 하나(history 'state', 해시 없음). flyerwarm = 오감 신청서에 들어오면 미리 받기. 메시지 이름을 바꾸면 06 Apply.html dZoom, _flWarm_도
+    else if (d.type === 'flyer') { openFlyer(d.i); }
+    else if (d.type === 'flyerwarm') { if (window.tfPhotoViewer) { window.tfPhotoViewer.flyerWarm(); sendVH(); } }   // sendVH = fv 다시 알림(뷰어 파일이 신청서 ready보다 늦게 실렸어도 완료 화면 전에 맞춤, 리뷰 11-26)
+  });
+  var flyerV = null;
+  function openFlyer(i) {
+    if (!flyerV && window.tfPhotoViewer) flyerV = window.tfPhotoViewer.flyer({ history: 'state' });
+    if (flyerV && !flyerV.isOpen()) flyerV.open(i === 1 ? 1 : 0);
+  }
+  // 대기 화면(문구·연결 끊김·다시 불러오기·측정) = js/form-wait.js. 옛 load+8초 안전망 폐기(위 style 주석).
+  if (window.tfFormWait) window.tfFormWait({ frame: f, skel: document.getElementById('applySkel'), card: document.querySelector('#applySkel .sk-card'), obj: '신청서를' });
+  window.addEventListener('resize', sendVH);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', sendVH);   // 툴바 show/hide로 보이는 높이 바뀌면 재전송
+})();
+
+// ── 키보드 판정(2026-10-10): resizes-content라 키보드가 뜨면 화면 높이 자체가 준다. 같은 폭에서 본 가장 큰 높이보다 150px 넘게 줄면 키보드로 본다
+//    (주소창이 숨었다 나타나는 건 60px 안팎이라 안 걸린다. 회전하면 폭이 바뀌어 기준을 새로 잡는다) → body.kb-open = 떠 있는 버튼 숨김 ──
+(function () {
+  if (!window.matchMedia || !window.matchMedia('(any-pointer:coarse)').matches) return;   // PC 창 높이를 줄인 걸 키보드로 오인하지 않게 터치 기기만
+  var maxH = 0, w = 0;
+  function chk() { if (window.innerWidth !== w) { w = window.innerWidth; maxH = 0; } maxH = Math.max(maxH, window.innerHeight); document.body.classList.toggle('kb-open', maxH - window.innerHeight > 150); }
+  window.addEventListener('resize', chk);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', chk);
+  chk();
+})();
+
+// ── 리모콘(카톡·인스타·블로그)은 자주 묻는 질문 영역이 보일 때만 등장(모바일) ──
+(function () {
+  var faq = document.querySelector('.faqsec');
+  if (!faq) return;
+  if (!window.IntersectionObserver) { document.body.classList.add('faq-visible'); return; }  // 옵저버 없으면 nav/리모콘 항상 노출(폴백)
+  new IntersectionObserver(function (entries) {
+    document.body.classList.toggle('faq-visible', entries[0].isIntersecting);
+  }, { threshold: 0, rootMargin: '0px 0px -60px 0px' }).observe(faq);   // FAQ가 60px 들어와야 켜짐(가장자리 깜빡임 방지)
+})();
+
+// ── FAQ 아코디언: 하나 열면 나머지 닫힘(전 기기). grid-rows 0fr↔1fr 라 닫힘·열림이 동시에 부드럽게 합성됨 ──
+(function () {
+  var qas = [].slice.call(document.querySelectorAll('.faq .qa'));
+  if (!qas.length) return;
+  qas.forEach(function (qa) {
+    qa.querySelector('.q').addEventListener('click', function () {
+      var open = qa.classList.contains('open');
+      qas.forEach(function (o) { o.classList.remove('open'); o.querySelector('.q').setAttribute('aria-expanded', 'false'); });   // 전부 닫고
+      if (!open) { qa.classList.add('open'); this.setAttribute('aria-expanded', 'true'); }                                       // 닫혀 있던 것만 연다(토글)
+    });
+  });
+})();
+</script>
+
+<script>if (/[?&]kbd=1/.test(location.search)) { var s = document.createElement('script'); s.src = 'js/kbd-diag.js'; document.body.appendChild(s); }</script>   <!-- 키보드 실기기 진단(?kbd=1일 때만, js/kbd-diag.js 머리말) -->
+<script>if (/[?&]nav=1/.test(location.search)) { var s2 = document.createElement('script'); s2.src = 'js/nav-diag.js?v=20261128'; document.body.appendChild(s2); }</script>   <!-- 뒤로가기 실기기 진단(?nav=1일 때만, js/nav-diag.js 머리말) -->
+</body>
+</html>

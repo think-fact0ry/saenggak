@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; connect-src 'self' data: blob: https://cdn.jsdelivr.net; frame-src 'self' blob: https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; form-action 'none'">
+<script>window.__TF_BADGE=1;
+// 보호자 화면 안에서 구글 서버를 대신한다(화면마다 <head> 맨 앞에 끼움 — 화면들.js inject). 진짜 접수, 문자, 단계 기록 0.
+//   답이 준비된 동작만 답하고, 모르는 동작은 밖으로 안 보내고 막은 뒤 __TF.blocked 에 적는다. 값은 전부 지어낸 것.
+//   주소 끝 sv=slow(6초 늦게) | hang(답 없음) | fail(끊김) — 틀(iframe) 안에서는 바깥 주소를 본다.
+//   sv=shang | sfail = 여는 것은 멀쩡하고 제출, 답 보내기만 답 없음 | 끊김(SENDS)
+//   문자 6자리: 000000 = 틀림, 그 밖 = 맞음. / 모니터링, 피드백, 추천서 찾기: 이름에 「없음」이 들면 못 찾음
+(function () {
+  'use strict';
+  var top0 = window; try { if (window.top.location.href) top0 = window.top; } catch (e) {}
+  var SV = (/[?&]sv=(slow|hang|fail|shang|sfail)/.exec(top0.location.search) || [])[1] || '';
+  var T = window.__TF = { calls: [], blocked: [] }, DAY = '2026-12-30T10:00:00+09:00';
+  function mem(v) { try { if (v) sessionStorage.setItem('tf_fake', JSON.stringify(v)); return JSON.parse(sessionStorage.getItem('tf_fake') || '{}'); } catch (e) { return {}; } }
+  function put(k, v) { var m = mem(); m[k] = v; mem(m); return v; }
+  var KID = { name: '김하나', svc: 'o', gu: 'm', e: '2609', a: '2703', b: '2708', ans: '' };
+  var RC = { ok: true, name: '김하나', amount: 39000, dateStr: '2026. 12. 15', biz: '생각공작소', bizno: '000-00-00000', ceo: '시험', tel: '032-000-0000', seal: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' };
+  var REC = { id: 'R1', child: { name: '김하나', sex: 'F', dob: '20150412', grade: '초등학교 5학년' }, addr: { road: '인천 미추홀구 예시로77', detail: '305호', sido: '인천', sigungu: '미추홀구', bname: '주안동' }, guardian: { name: '김시험', phone: '01000000000', emailLocal: 'test', emailDomain: 'naver.com' }, family: { ftype: 'both', flags: {}, father: { age: '40', job: '회사원' }, mother: { age: '40', job: '회사원' } }, siblings: [], pers: 4, text: { emo: '시험 글', beh: '시험 글', cog: '', fam: '시험 글', peer: '시험 글', wish: '' }, consentAt: DAY };
+  var missing = function (n) { return /없음/.test(String(n || '')); };
+  function sel(st, g) { var s = mem().sel || { st: 'new', g: '' }; if (st) s = put('sel', { st: st, g: g || '' }); return { ok: true, svc: '오감', who: '김*나', st: s.st, g: s.g, again: true }; }
+  function room(add) { var m = mem().room || [{ seq: 1, at: DAY, who: 'v', text: '수업 요일을 바꿀 수 있나요?' }, { seq: 2, at: DAY, who: 'a', text: '네, 가능해요. 원하시는 요일을 알려 주세요.' }]; if (add) { m.push({ seq: m.length + 1, at: new Date().toISOString(), who: 'v', text: add }); put('room', m); } return m; }
+  var A = {
+    recent: function () { return { items: [{ t: '방금 전', g: '미추홀구', d: '주안동', n: '김*나' }] }; },
+    sel_get: function () { return sel(); }, sel_yes: function (b) { return sel('yes', b.g); }, sel_no: function () { return sel('no'); }, sel_wait: function () { return sel('wait'); }, sel_nov: function () { return sel('nov'); },
+    ap_step: function () { return { ok: true }; }, ap_kick: function () { return { ok: true }; }, ap_otp: function () { return { on: true }; },
+    ap_resend: function () { return { otp: 'need', sent: true, left: 300, gone: 0 }; }, ap_save: function () { return { success: true }; },
+    ap_submit: function (b) { var c = String((b.p[0] || {}).otpCode || ''); return !c ? { success: false, otp: 'need', sent: true, left: 300, gone: 0 } : c === '000000' ? { success: false, otp: 'wrong' } : { success: true, count: 1, otpTok: 'x' }; },
+    ap_find: function () { return { found: true, myStatus: '대기', serviceTab: '오감', myData: { name: '김하나', times: '월-15', roadAddress: '인천 미추홀구 예시로77', detailAddress: '별빛빌라 305호', phone: '010-0000-0000', notes: '', email: '' } }; },
+    ut_open: function () { return { ok: true, kids: mem().kids || [KID] }; },
+    ut_answer: function (b) { var k = mem().kids || [KID], m = /^(\d\d)\.(\d+)$/.exec(b.ym); k[b.i].ans = m ? m[1] + ('0' + m[2]).slice(-2) : b.ym; put('kids', k); return { ok: true, kid: k[b.i] }; },
+    mv_warm: function () { return { ok: true }; }, mv_tap: function () { return { ok: true }; }, mv_submit: function () { return { success: true, saved: 1 }; }, mv_receipt: function () { return RC; },
+    mv_check: function (b) { var k = b.p[0] || {}, n = k.name || ((k.kids || [])[0] || {}).name || k; return missing(n) ? { ok: false, error: '이름과 생년월일을 다시 확인해 주세요.', notFound: true } : { ok: true, child: { name: '김하나', center: '미추', service: '오감', form: 'visit' } }; },
+    ef_warm: function () { return { ok: true }; }, ef_tap: function () { return { ok: true }; }, ef_submit: function () { return { ok: true }; }, ef_receipt: function () { return RC; },
+    ef_check: function (b) { return missing((((b.p[0] || {}).kids || [])[0] || {}).name) ? { error: '이름과 생년월일을 다시 확인해 주세요.', notFound: true } : { ok: true }; },
+    submit: function () { return { success: true, message: '신청 완료!\n다음 발급분부터 적용돼요.' }; },
+    rc_submit: function (b) { return { success: true, id: 'R2', status: b.p.editingId ? '수정' : '접수' }; },
+    rc_find: function (b) { return missing(b.p.name) ? { success: false, message: '이름과 전화번호가 맞는 접수를 못 찾았어요.' } : { success: true, record: REC }; },
+    v_mode: function () { return { ok: true, mode: 'chat' }; }, v_phone: function () { return { ok: true, phone: '010-0000-0000' }; },
+    v_send: function (b) { if (!b.key) { var z = mem(); z.room = []; mem(z); } var m = room(b.text), r = { ok: true, key: 'testroomkey1', seq: m.length, at: m[m.length - 1].at, mode: 'chat' }; put('job', r); return r; },
+    v_job: function () { var j = mem().job; return j ? { ok: true, state: 'done', result: j } : { ok: true, state: 'none' }; },
+    v_load: function () { var m = room(); return { ok: true, msgs: m, read: m.length, hasPhone: true, more: false, mode: 'chat' }; },
+    v_poll: function (b) { var m = room().filter(function (x) { return x.seq > (b.after || 0); }); return m.length ? { ok: true, msgs: m, read: m.length, mode: 'chat' } : { ok: true, same: true, read: room().length, mode: 'chat' }; }
+  };
+  var SENDS = { ap_submit: 1, sel_yes: 1, sel_no: 1, ut_answer: 1, mv_submit: 1, ef_submit: 1, submit: 1, rc_submit: 1, v_send: 1 };
+  function block(what) { T.blocked.push(String(what).slice(0, 160)); }
+  function isGas(u) { return /(^|\.)(script\.google\.com|googleusercontent\.com)$/.test(u.hostname); }
+  var rf = window.fetch;
+  window.fetch = function (input, init) {
+    var u; try { u = new URL(typeof input === 'string' ? input : input.url || String(input), location.href); } catch (e) { return Promise.reject(e); }
+    if (!isGas(u)) { if (u.origin === location.origin || u.hostname === 'cdn.jsdelivr.net' || u.protocol === 'data:' || u.protocol === 'blob:') return rf.apply(window, arguments); block(u.href); return Promise.reject(new TypeError('시험 화면: 막음')); }
+    var b = {}, body = init && init.body; try { if (body) b = JSON.parse(body); else u.searchParams.forEach(function (v, k) { b[k] = v; }); } catch (e) {}
+    T.calls.push(b.action || '?'); var f = A[b.action];
+    if (!f) { block('모르는 동작 ' + b.action); return Promise.reject(new TypeError('시험 화면: 모르는 동작')); }
+    return new Promise(function (ok, no) {
+      var sig = init && init.signal; if (sig) sig.addEventListener('abort', function () { no(new DOMException('Aborted', 'AbortError')); });
+      var sv = SV.charAt(0) === 's' && SV !== 'slow' ? (SENDS[b.action] ? SV.slice(1) : '') : SV; if (SENDS[b.action]) T.sent = (T.sent || 0) + 1;
+      if (sv === 'hang') return;
+      setTimeout(function () { if (sv === 'fail') return no(new TypeError('Load failed')); ok(new Response(JSON.stringify(f(b)), { status: 200, headers: { 'Content-Type': 'application/json' } })); }, SV === 'slow' ? 6000 : 500);
+    });
+  };
+  if (navigator.sendBeacon) navigator.sendBeacon = function (u) { block('beacon ' + u); return true; };
+  var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { var x = new URL(u, location.href); if (x.origin !== location.origin) { block('xhr ' + u); u = 'about:blank'; } return xo.call(this, m, u); };
+  document.addEventListener('submit', function (e) { if (!e.defaultPrevented && e.target.action && new URL(e.target.action, location.href).origin !== location.origin) { e.preventDefault(); block('form ' + e.target.action); } });
+  document.addEventListener('securitypolicyviolation', function (e) { block('csp ' + e.effectiveDirective + ' ' + e.blockedURI); });
+  // 맨 위 표시 = 사파리 판(UA의 Version — iPhone OS 숫자는 고정돼 있어 못 믿음)과 창, 보이는 높이. 키보드가 떴을 때 둘이 어떻게 바뀌는지가 캡처 한 장에 남는다
+  if (window.__TF_BADGE && window === top0) document.addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'); d.id = 'tfBadge'; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:calc(env(safe-area-inset-top,0px) + 2px);transform:translateX(-50%);pointer-events:none;white-space:nowrap;background:rgba(25,31,40,.72);color:#fff;font:600 10px/16px -apple-system,sans-serif;padding:0 8px;border-radius:99px';
+    document.body.appendChild(d); var ver = (/Version\/([\d.]+)/.exec(navigator.userAgent) || [])[1] || '-', vv = window.visualViewport;
+    var probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
+    function p() { d.textContent = '시험 화면 · 판 ' + ver + ' · 창 ' + innerHeight + ' 보임 ' + (vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) : '-') + ' svh ' + Math.round(probe.getBoundingClientRect().height); }
+    p(); setInterval(p, 300);
+  });
+})();
+
+</script>
+
+<script src="js/kakao-escape.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시험 화면: 선정 소식</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
+<link rel="apple-touch-icon" href="assets/android-icon-192x192.png">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="js/photo-viewer.js?v=20261126" defer></script>
+<!--
+  think-factory.kr/selected — 06 선정 소식 알림톡 버튼 뒤 화면(바우처 결과를 알려 주는 보호자).
+  ?a=yes&k=<열쇠> = 「선정됐어요 →」 / ?a=no&k=<열쇠> = 「선정되지 못했어요」 / ?k=<열쇠> = 대체문자(결과 다시 고르기부터).
+  서버 = 06 웹앱 sel_get, sel_yes, sel_no, sel_wait, sel_nov(/continue와 같은 배포 — 새 배포 금지). 열쇠가 게이트라 틀린 열쇠는 어느 쪽인지 안 알려 준다.
+  11-10 리허설 뒤(유성): 누르면 결과 화면이 바로(서버는 뒤에서, 차례대로 — 나중에 누른 것이 이김), 완료 화면마다 「← 잘못 눌렀어요」,
+  새로고침 = 그 화면 그대로(히스토리 칸 + 보내던 누름은 sessionStorage), 뼈대 = 올 화면 마크업 그대로(글자만 회색 막대),
+  파도 굵기는 가변 글꼴을 받은 뒤에만(못 받으면 색만 — 기본 글꼴은 굵기가 몇 단계뿐이라 다닥다닥 튄다). 이 판부터는 이 파일이 정본(프리뷰 7차, 8차는 그 전 판).
+  11-10 2차(유성): 처음 뼈대 = 덩어리만, 끝 화면(done, nv) 「잘못 눌렀어요」 = 좌상단 ← + 글, 아래 = 사라지지 않는 토스트 「이제 창을 닫아도 돼요.」(체크 없음, 5번과 확인 화면은 부제 그대로),
+  11-11(유성 「권장대로」, 원칙과 다른 시스템 대조 뒤): 초록 버튼 모서리 15, 뱃지와 표 머리 12, 확인 창 제목 21, 끝 화면 글 15 = docs/1 §3.2, §4.14 값. 뱃지 줄 높이(.who min-height)는 그대로라 제목 자리는 안 움직임.
+  처음 들어온 화면이 등급, 결과 고르기면 두 번 밀어야 나감(docs/1 §4.11-4 — 다른 화면에서 넘어온 등급, 「선정되지 못했어요」는 뒤로 = 앞 화면).
+  방문 통계 없음(주소에 열쇠가 있어서). 공개 레포라 아이 이름 0 — 화면 이름은 서버가 가려서 준다(김하○).
+  설계 = 부모 레포 prototype/06_선정소식_제출화면_7차_프리뷰.html(3, 4, 5번, 확인 창, 완료 화면) + 06_선정소식_제출화면_8차_등급화면_프리뷰.html(등급 화면 = 나 + 글 1,
+  서비스별 등급표) + 06_선정소식_원칙과다른곳_프리뷰.html(11-09 정함 12칸). CSS 값은 프리뷰 그대로 — ⚠️디자인을 고칠 땐 그 프리뷰와 같이.
+  홍보지 = flyer-front.jpg, flyer-back.jpg(원본 1264x1772를 760 폭으로 줄인 판, 오감쑥쑥 집에만).
+  ⚠️ 06 신청 완료 화면(Apply.html `DONE_FL`, 2026-11-26)도 이 두 파일과 끝 화면 CSS(.fls .fl .ty .oka .dd .mv)를 그대로 쓴다 — 파일 이름, 자리, 끝 화면 모양을 바꾸면 06도(0-9).
+  홍보지 크게 보기(11-26 유성 「참고에서 그대로」) = 활동 글 사진 뷰어 /js/photo-viewer.js의 tfPhotoViewer.flyer(검정, 위 1/2, 오른쪽 위 공유와 ×, 아래 미리보기, 옆으로 넘기기).
+  폰 틀 안(root = #app), 뒤로가기 = 이 화면의 창 한 겹(layerIn, hLayer — history:'host'). 홍보지 파일, 공유 링크는 그 파일 한 곳(06 신청 완료 화면도 같은 것). 옛 어두운 판(.zm, 앞면/뒷면 단추)은 지움.
+-->
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{height:100%;background:#f7f5f1;overscroll-behavior-y:none}
+body{margin:0;height:100%;overflow:hidden;display:flex;flex-direction:column;background:#f7f5f1;color:#191f28;font-family:'Pretendard Variable',Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+#app{position:relative;flex:1 1 auto;min-height:0;width:100%;max-width:430px;margin:0 auto;overflow:hidden;background:#f7f5f1}
+
+/* ===== 화면 (프리뷰 「우리 화면 = 가 프레임」 그대로 — 폰 틀의 위아래 막대 자리 80/46 대신 화면 끝까지) ===== */
+.pg,.ov{position:absolute;inset:0;font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;color:#191f28}
+.pg{overflow:hidden;background:#f7f5f1;-webkit-user-select:none;user-select:none}
+.scrn{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:#f7f5f1;scrollbar-width:none}
+.scrn::-webkit-scrollbar{width:0}
+.ov{pointer-events:none;z-index:20;overflow:hidden;-webkit-user-select:none;user-select:none}
+.ov.live{pointer-events:auto}
+@keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes fd{from{opacity:0}to{opacity:1}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(58,138,95,.55)}70%{box-shadow:0 0 0 7px rgba(58,138,95,0)}100%{box-shadow:0 0 0 0 rgba(58,138,95,0)}}
+@keyframes ringIn{from{transform:scale(.7)}to{transform:none}}
+@keyframes ckDraw{from{stroke-dashoffset:22}to{stroke-dashoffset:0}}
+@keyframes slInR{from{transform:translateX(100%)}to{transform:none}}
+@keyframes slInL{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes slOutL{to{transform:translateX(-28%);opacity:0}}
+@keyframes slOutR{to{transform:translateX(28%);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes illIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+/* 파도 한 바퀴 5.5초 = 한 줄 지나가는 1.5초(27.27%), 가운데 머묾 45~60%(12.27~16.36%), 나머지는 쉼
+   굵기(amtLoopW)는 가변 글꼴(Pretendard Variable)을 받은 뒤에만(.wvw) — 받기 전 기본 글꼴은 굵기가 몇 단계뿐이라 글자가 다닥다닥 커졌다 작아진다(11-10 유성 리허설) */
+@keyframes amtLoop{0%,27.27%,100%{color:#4e5968}12.27%,16.36%{color:#166841}}
+@keyframes amtLoopW{0%,27.27%,100%{color:#4e5968;font-weight:400}12.27%,16.36%{color:#166841;font-weight:700}}
+@keyframes chevLoop{0%,27.27%,100%{color:#8b95a1;stroke-width:2}12.27%,16.36%{color:#3a8a5f;stroke-width:3.2}}
+@keyframes hlDraw{from{clip-path:inset(0 100% 0 0 round 2px)}to{clip-path:inset(0 0 0 0 round 2px)}}
+.in1{animation:fu .4s ease backwards}
+.in3{animation:fu .4s ease .26s backwards}
+.in4{animation:fu .4s ease .36s backwards}
+
+.ft{position:sticky;bottom:0;margin-top:auto;padding:12px 16px 24px;background:linear-gradient(to bottom,rgba(247,245,241,0),#f7f5f1 18px);display:flex;flex-direction:column;align-items:stretch;z-index:2}
+.cta{position:relative;overflow:hidden;height:56px;border:0;border-radius:15px;background:#3a8a5f;color:#fff;font:600 17px 'Pretendard Variable',Pretendard,system-ui,sans-serif;cursor:pointer;transition:background .2s,transform .1s;display:flex;align-items:center;justify-content:center;width:100%}
+.cta:active,.cta.press{transform:scale(.97);background:#166841}
+.bl{position:relative;z-index:1;display:inline-flex;align-items:center;gap:4px}
+.cta svg{width:19px;height:19px;flex:0 0 auto}
+.ft.ftc{align-items:center;padding-top:8px}   /* 알약 하나만 있는 아래 줄(등급 화면, 완료 화면 「← 잘못 눌렀어요」) */
+.rip{position:absolute;z-index:0;top:50%;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.16);transform:translate(-50%,-50%) scale(0);pointer-events:none}
+.rip.go{transform:translate(-50%,-50%) scale(var(--rs,16));transition:transform .46s cubic-bezier(.25,.6,.3,1)}
+.rip.fade{opacity:0;transition:opacity .3s}
+.qlink{border:0;background:none;color:#6b7684;font:500 15px 'Pretendard Variable',Pretendard,system-ui,sans-serif;min-height:44px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:center;padding:0 10px;transition:transform .12s}
+.qlink:active,.qlink.press{transform:scale(.93)}
+.weak{height:52px;border:0;border-radius:14px;background:#f2f4f6;color:#4e5968;font:600 16px 'Pretendard Variable',Pretendard,system-ui,sans-serif;cursor:pointer;transition:background .15s}
+.weak:active{background:#e5e8eb}
+.nob{border:0;background:none;color:#6b7684;font:500 14.5px 'Pretendard Variable',Pretendard,system-ui,sans-serif;min-height:44px;cursor:pointer;align-self:center;padding:0 12px;transition:transform .12s}
+.nob:active{transform:scale(.93)}
+.chev{width:18px;height:18px;color:#8b95a1;flex:0 0 auto}
+.eb3{font-size:13.5px;font-weight:600;color:#166841;margin:0 0 4px}
+.card{margin:18px 16px 0;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.03)}
+
+/* 세로 칸 */
+.tl{padding:20px 20px 4px}
+.st{display:grid;grid-template-columns:24px 1fr;column-gap:14px;position:relative;padding-bottom:18px}
+.nd{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #d1d6db;background:#fff;transition:background-color .3s,border-color .3s,border-width .3s;position:relative;z-index:1}
+.nd .dot{display:none;width:8px;height:8px;border-radius:50%;background:#3a8a5f}
+.nd svg{display:none;width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.nd svg path{stroke-dasharray:22}
+.st.sd .nd{background:#3a8a5f;border-color:#3a8a5f}
+.st.sd .nd .ck{display:block}
+.st.nt .nd{background:#b0b8c1;border-color:#b0b8c1}
+.st.nt .nd .ds{display:block}
+.st.cur .nd{border:3px solid #3a8a5f}
+.st.cur .nd .dot{display:block}
+.st .tx b{display:block;font-size:16px;font-weight:600;color:#191f28;line-height:24px;transition:color .3s;transform-origin:left center;animation:illIn .32s cubic-bezier(.34,1.56,.64,1) var(--td,0s) backwards}   /* 11-09 유성: 흰 박스 글자 먼저 하나씩(4번과 같은 등장), 왼쪽 동그라미는 이어서 */
+.scrn.in-r .st .tx b,.scrn.in-l .st .tx b{animation-delay:calc(var(--td,0s) + .38s)}
+.st.td .tx b{color:#6b7684;font-weight:500}
+.st.cur .tx b{color:#166841}
+.ln{position:absolute;left:11px;top:28px;bottom:4px;width:2px;border-radius:1px;background:#e5e8eb;overflow:hidden;transform-origin:top}
+.lf{position:absolute;inset:0;background:#3a8a5f;transform-origin:top;transition:transform .42s cubic-bezier(.22,.85,.25,1)}
+.ln .lf.off,.ln .lf.pre{transform:scaleY(0)}
+/* 한 칸 나아감(모션 3)의 「전」 모양 */
+.st.nt.pre .nd{background:#fff;border:3px solid #3a8a5f}
+.st.nt.pre .nd .ds{display:none}
+.st.nt.pre .nd .dot{display:block}
+.st.nt.pre .tx b{color:#166841}
+.st.cur.pre .nd{border:2px solid #d1d6db}
+.st.cur.pre .nd .dot{display:none}
+.st.cur.pre .tx b{color:#6b7684;font-weight:500}
+.st.nt.chg .nd .ds path{animation:ckDraw .3s ease .08s backwards}
+.st.cur.arr .nd{animation:ringIn .3s cubic-bezier(.34,1.56,.64,1),ring 1.8s ease-out .3s infinite}   /* 지금 칸 = 계속 퍼짐(11-10 유성 — 3번 화면이 한 번만 퍼졌다) */
+.st.cur.arr .nd .dot{animation:pop .3s ease-out .08s backwards}
+/* 가로 세 칸 (4번 화면) */
+.trk{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 22px 4px;position:relative}
+.tln{position:absolute;left:16.6%;right:16.6%;top:9px;height:2px;background:#e5e8eb}
+.tn{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;font-size:12.5px;color:#6b7684;transition:color .3s}
+.tn i{width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #d1d6db;display:flex;align-items:center;justify-content:center;transition:border-color .3s,border-width .3s}
+.tn i svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.tn i b{width:6px;height:6px;border-radius:50%;background:#3a8a5f}
+.tn.sd i{background:#3a8a5f;border-color:#3a8a5f}
+.tn.cur{color:#166841;font-weight:600}
+.tn.cur i{border:3px solid #3a8a5f}
+.tn.cur.pre{color:#6b7684;font-weight:400}
+.tn.cur.pre i{border:2px solid #d1d6db}
+.tn.cur.pre i b{display:none}
+.tn.cur.arr i{animation:ringIn .3s cubic-bezier(.34,1.56,.64,1),ring 1.8s ease-out .3s 1}
+/* 4번 화면 줄 = 글 왼쪽, 그림 오른쪽(› 자리). 고르면 체크팝 후 넘어감 (§4.9, 06 _confirmSelect_ 복제) */
+.lst3{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.r3{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;min-height:82px;padding:12px 14px 12px 18px;border:0;border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.03);font-family:inherit;text-align:left;cursor:pointer;transition:transform .08s}
+.r3:active{transform:scale(.96)}
+.r3 span.t{flex:1;min-width:0}
+.r3 b{display:block;font-size:17px;font-weight:600;color:#191f28}
+.r3 em{display:block;font-style:normal;font-size:13.5px;color:#6b7684;margin-top:3px}
+.r3 .ill{flex:0 0 auto;width:50px;height:50px;display:block;animation:illIn .32s cubic-bezier(.34,1.56,.64,1) var(--id,0s) backwards}
+/* 11-09 유성: 그림만 말고 버튼 안 글자도 같은 등장(글자는 왼쪽 기준으로 커짐) */
+.r3 .t b,.r3 .t em{transform-origin:left center;animation:illIn .32s cubic-bezier(.34,1.56,.64,1) var(--id,0s) backwards}
+.scrn.in-r .r3 .ill,.scrn.in-l .r3 .ill,.scrn.in-r .r3 .t b,.scrn.in-l .r3 .t b,.scrn.in-r .r3 .t em,.scrn.in-l .r3 .t em{animation-delay:calc(var(--id,0s) + .38s)}
+.r3 .ill svg{width:100%;height:100%;display:block}
+.card-chk{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.5);opacity:0;pointer-events:none;transition:opacity .1s}
+.confirming .card-chk{opacity:1}
+.card-chk b{width:34px;height:34px;border-radius:50%;background:#3a8a5f;display:flex;align-items:center;justify-content:center;transform:scale(0)}
+.confirming .card-chk b{animation:cardcpop .3s cubic-bezier(.34,1.56,.64,1) forwards}
+.card-chk svg{width:18px;height:18px;stroke-dasharray:22;stroke-dashoffset:22}
+.confirming .card-chk svg{animation:cardcdraw .25s .12s ease forwards}
+@keyframes cardcpop{to{transform:scale(1)}}
+@keyframes cardcdraw{to{stroke-dashoffset:0}}
+
+/* ===== 모션 (화면마다 정함) ===== */
+/* 1 블록 등장 = 5번 화면 */
+.m1 .b1{animation:fu .4s ease backwards}
+.m1 .b2{animation:fu .4s ease .26s backwards}
+.m1 .b3{animation:fu .4s ease .36s backwards}
+.m1 .st.cur.arr .nd{animation:ringIn .3s cubic-bezier(.34,1.56,.64,1),ring 1.8s ease-out .3s infinite}
+/* 3 한 칸 나아감 = 3번, 4번, 등급 화면 (지난 칸이 바뀌고, 선이 차고, 다음 칸이 켜짐 + 화면은 옆으로 밀림) */
+.m3 .b1,.m3 .b2,.m3 .b3{animation:fu .3s ease backwards}
+.m3.in-r .b1,.m3.in-r .b2,.m3.in-r .b3,.m3.in-l .b1,.m3.in-l .b2,.m3.in-l .b3{animation:none}
+.scrn.in-r{animation:slInR .36s cubic-bezier(.22,.85,.25,1) backwards}
+.scrn.in-l{animation:slInL .36s cubic-bezier(.22,.85,.25,1) backwards}
+.scrn.out-l{animation:slOutL .36s cubic-bezier(.22,.85,.25,1) forwards;pointer-events:none}
+.scrn.out-r{animation:slOutR .36s cubic-bezier(.22,.85,.25,1) forwards;pointer-events:none}
+
+/* ===== 등급 고르기 + 확인 창 + 알려준 뒤 ===== */
+.hd{padding:22px 22px 0}
+/* 11-09 유성 「기준을 등으로」: 머리 줄 높이 = 뱃지 높이 24.75(12.5 × 1.5 + 위아래 3), 뱃지 없는 3번(「알려주셔서 감사해요」)도 같은 줄에 넣어 제목 자리가 58.75로 같다 */
+.who{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-height:24.75px}
+.who .eb3{font-size:13.5px;font-weight:600;color:#166841;margin:0}
+.who .bdg{font-size:12px;font-weight:600;color:#ffffff;background:#3a8a5f;border-radius:999px;padding:3px 10px;line-height:1.5}   /* 유성 11-09 = 원칙 §4.15 fill. 이 화면은 늘 밝은 판이라 hex */
+.who span{font-size:13.5px;color:#4e5968}
+.q{font-size:24px;line-height:1.36;font-weight:700;letter-spacing:-.5px;margin:0}
+.qs{font-size:15px;color:#6b7684;margin:8px 0 0;line-height:1.5}
+.lst{padding:16px 16px 4px;display:flex;flex-direction:column;gap:8px}
+.lh{display:flex;justify-content:space-between;padding:0 46px 0 16px;font-size:12px;color:#6b7684;margin:0 0 -2px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:9px 18px 9px 16px;border:0;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.03);font-family:inherit;color:#191f28;cursor:pointer;text-align:left;transition:transform .08s}
+.row:active,.row.press{transform:scale(.96)}
+.gl{flex:1;min-width:0;font-size:17px;font-weight:500;letter-spacing:-.2px}
+.am3{font-size:15px;color:#4e5968;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* › 물결 = 위에서부터 하나씩 초록 굵게 (유성 11-07). 11-09 「월 본인부담금액에도 … 폰트웨이트 + 그린컬러」, 「딜레이 추가하여 계속 반복」. 창이 열려 있는 동안은 끔 */
+.lst.wave .row .chev{animation:chevLoop 5.5s ease-in-out calc(var(--i) * .5s) infinite backwards}
+.lst.wave .row .am3{animation:amtLoop 5.5s ease-in-out calc(var(--i) * .5s) infinite backwards}
+.lst.wave.wvw .row .am3{animation-name:amtLoopW}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.42);opacity:0;transition:opacity .22s}
+.dim.on{opacity:1}
+.bs{position:absolute;left:8px;right:8px;bottom:8px;background:#fff;border-radius:24px;padding:10px 20px 12px;transform:translateY(calc(100% + 16px));transition:transform .32s cubic-bezier(.2,.8,.2,1);touch-action:none}
+.bs.on{transform:none}
+.bs.grab{transition:none}
+.bs.press{scale:.97;transition:scale .12s}
+.bs .hdl{width:40px;height:4px;border-radius:2px;background:#e5e8eb;margin:0 auto 18px}
+.bs.on>*{animation:fu .6s cubic-bezier(.22,.7,.25,1) backwards;will-change:transform,opacity}   /* 11-09 유성 = 원칙 §4.3-6 */
+.bs.on>*:nth-child(1){animation-delay:.06s}.bs.on>*:nth-child(2){animation-delay:.16s}.bs.on>*:nth-child(3){animation-delay:.26s}.bs.on>*:nth-child(4){animation-delay:.36s}.bs.on>*:nth-child(5){animation-delay:.46s}.bs.on>*:nth-child(6){animation-delay:.56s}
+.bs h4{font-size:21px;line-height:1.36;font-weight:700;letter-spacing:-.4px;margin:0}
+.bs .bsub{font-size:15px;color:#6b7684;margin:6px 0 16px}
+.rcpt{background:#f9fafb;border-radius:14px;padding:6px 16px}
+.rcpt div{display:flex;justify-content:space-between;align-items:center;min-height:42px;font-size:15px;color:#4e5968}
+.rcpt div+div{border-top:1px solid #eef0f2}
+.rcpt b{font-size:18px;font-weight:600;color:#191f28;font-variant-numeric:tabular-nums}
+.rcpt span.v{font-variant-numeric:tabular-nums;color:#333d4b;font-weight:500}
+/* 금액 하이라이트 = 11-09 유성 캡처 실측(글자 잉크 높이 기준 윗변 41.7%, 아랫변 잉크 아래 8.3%). 금액 18px 600: 윗변 12.65, 아랫변 상자 아래에서 7.2, 양옆 -1/-.4, 모서리 2. 값 = 정본 green200 */
+.rcpt b.hl{position:relative;isolation:isolate}
+.rcpt b.hl::before{content:"";position:absolute;left:-1px;right:-.4px;top:12.65px;bottom:7.2px;z-index:-1;border-radius:2px;background:#d5efde}
+.bs.on .rcpt b.hl::before{animation:hlDraw .5s cubic-bezier(.22,.7,.25,1) 1.2s backwards}   /* 11-09 유성 「다 켜지고 나서」: 마지막 칸 .56 + .6 = 1.16초 뒤 */
+.bs .btns{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.dn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 22px 28px;text-align:center}
+.fls{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:330px}
+.fl{border:0;padding:0;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.09);cursor:zoom-in;aspect-ratio:1264/1772;display:block;transition:transform .12s}
+.fl:active{transform:scale(.96)}
+.fl img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.ty{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px}
+.fls+.ty{margin-top:28px}
+/* 11-09 유성: 오감쑥쑥 말고는 체크를 글 옆이 아니라 위에 크게(09, 22 완료 화면 .done-icon 80px) */
+.dn.big .ty{flex-direction:column;gap:20px;margin-bottom:10px}
+.dn.big .oka{width:80px;height:80px}
+.ty h3{font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-.4px;margin:0}
+.oka{width:24px;height:24px;flex:0 0 auto;overflow:visible}
+.oka circle{fill:#3a8a5f;transform-box:fill-box;transform-origin:center;animation:pop .34s cubic-bezier(.34,1.56,.64,1) .15s backwards}
+.oka path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16;animation:okDraw .28s ease .4s backwards}
+@keyframes okDraw{from{stroke-dashoffset:16}to{stroke-dashoffset:0}}
+.dd{font-size:15px;line-height:1.62;color:#4e5968;margin:0}
+.mv{margin-top:14px;display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:#166841;font:600 15px 'Pretendard Variable',Pretendard,system-ui,sans-serif;min-height:44px;padding:0 8px;cursor:pointer;border-radius:10px;transition:transform .12s;text-decoration:none}
+.mv:active,.mv.press{transform:scale(.93)}
+.mv svg{width:17px;height:17px}
+
+/* ===== 7차 더한 것 ===== */
+/* 지금 칸으로 들어오는 점선 = 위에서부터 초록으로 차오름, 반복 (유성 11-07). 점 굵기 = 옆 실선과 같은 2px */
+.ln.dl{top:27px;bottom:1px;left:11px;width:2px;background:none;overflow:visible;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.ln.dl b{display:block;width:2px;height:2px;border-radius:50%;background:#d1d6db;animation:dotGo 1.6s ease-in-out calc(var(--d0,0s) + var(--k) * .18s) infinite}
+.ln.dl.pre b{animation:none}
+@keyframes dotGo{0%{background:#d1d6db}18%,60%{background:#3a8a5f}80%,100%{background:#d1d6db}}
+/* 가운데 모달 = docs/1 §4.4, 07 종료 안내 .cmodal 실코드(라운드 §4.4 값 20) */
+.cmodal{position:absolute;left:50%;top:50%;width:calc(100% - 84px);max-width:320px;background:#fff;border-radius:20px;padding:24px 22px 18px;text-align:left;opacity:0;transform:translate(-50%,-46%) scale(.96);transition:opacity .2s,transform .2s}
+.cmodal.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.cmodal h3{font-size:17px;font-weight:700;line-height:1.45;margin:0 0 8px}
+.cmodal p{font-size:14px;line-height:1.5;color:#6b7684;margin:0 0 16px}
+.cmodal .row2{display:flex;gap:8px}
+.cm-btn{position:relative;overflow:hidden;flex:1;min-height:44px;padding:13px 6px;border:0;border-radius:14px;font:700 15px 'Pretendard Variable',Pretendard,system-ui,sans-serif;background:#f2f4f6;color:#4e5968;cursor:pointer;white-space:nowrap}
+.cm-btn:active{background:#e5e8eb}
+.cm-btn.primary{background:#3a8a5f;color:#fff}
+.cm-btn.primary:active{background:#166841}
+/* 4번 가로 칸: 신청 → 바우처 결과 = 점선(점 13개, 2px = 오른쪽 회색 실선 굵기), 왼쪽부터 초록, 반복 */
+.tln.half{left:50%}
+.tdl{position:absolute;left:calc(16.667% + 14px);right:calc(50% + 14px);top:9px;height:2px;display:flex;justify-content:space-between;align-items:center}
+.tdl b{display:block;width:2px;height:2px;border-radius:50%;background:#d1d6db;animation:dotGo 1.6s ease-in-out calc(var(--d0,0s) + var(--k) * .03s) infinite}
+.tdl.pre b{animation:none}
+
+/* ===== 8차: 등급 화면 = 나(여섯째 줄) + 글 1 (11-09 유성) ===== */
+.d-b .lst{gap:6px;padding-top:12px}
+.d-b .row{min-height:54px}
+.row.unk{background:#efede7;box-shadow:none}
+.row.unk .gl b{display:block;font-size:16px;font-weight:600;color:#333d4b;line-height:1.3}
+.row.unk .gl em{display:block;font-style:normal;font-size:12.5px;font-weight:400;color:#6b7684;line-height:1.3;margin-top:1px}
+.d-b .ft{align-items:center;padding-top:8px}
+.pill{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 18px 0 12px;border:0;border-radius:22px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.03);color:#4e5968;font:600 14.5px 'Pretendard Variable',Pretendard,system-ui,sans-serif;cursor:pointer;transition:transform .08s}
+.pill:active,.pill.press{transform:scale(.96)}
+.pill svg{width:17px;height:17px}
+
+/* ===== 11-10 리허설 2차(유성): 끝 화면 「잘못 눌렀어요」 = 좌상단 ← + 글(아래 알약은 끝내는 버튼처럼 보였다), 아래 = 사라지지 않는 기본 토스트 「이제 창을 닫아도 돼요.」 ===== */
+:root{--toast-bg:#333d4b;--toast-fg:#F9FBFA;--toast-r:23px;--toast-ck:18px}   /* §3.1 정본 사본(docs/1 §5.5 — 정본을 바꾸면 --toast-로 grep해 같이) */
+/* ← = docs/1 §4.10 화살표, 자리 = §4.10-4(링크로 들어온 화면 — 고정 줄 없이 스크롤 칸 안, 위 4 왼쪽 12, 내리면 같이 올라감) */
+.bk{position:absolute;top:4px;left:12px;z-index:3;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 4px;border:0;background:none;color:#4e5968;font:600 15px 'Pretendard Variable',Pretendard,system-ui,sans-serif;cursor:pointer;transition:transform .12s}
+.bk svg{width:24px;height:24px;flex:0 0 auto}
+.bk:active,.bk.press{transform:scale(.93)}
+.bk~.dn{padding-top:56px;padding-bottom:86px}   /* 위 = ← 줄 52 + 4, 아래 = 토스트 46 + 24 + 16 */
+/* 토스트 = docs/1 §5.5(진회색 알약, 14.5px 600, 여백 12px 19px, 그림자 없음). 체크 = 두 번 밀어 나가기 안내만(§4.11-4), 끝 화면 토스트는 글자만 */
+.tst{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;gap:11px;width:max-content;max-width:calc(100% - 32px);background:var(--toast-bg);color:var(--toast-fg);font:600 14.5px/1.5 'Pretendard Variable',Pretendard,system-ui,sans-serif;border-radius:var(--toast-r);padding:12px 19px;white-space:pre-line;text-align:left;opacity:0;transform:translate(-50%,8px);pointer-events:none;transition:opacity .25s,transform .25s}
+.tst.on{opacity:1;transform:translate(-50%,0)}
+.tst.okk{padding-left:15px}
+.tst .tk{display:none;width:var(--toast-ck);height:var(--toast-ck);border-radius:50%;background:#3a8a5f;flex:none;align-items:center;justify-content:center}
+.tst.okk .tk{display:inline-flex}
+.tst .tk svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#app.isbad .tst{display:none}
+@media (prefers-reduced-motion:reduce){.tst{transition:none}}
+
+/* ===== 이 페이지에서 더한 것 ===== */
+/* 불러오는 동안 = 올 화면 마크업 그대로 그리고(자리가 뜬 화면과 같게 — 11-10 유성 「선정되지 못했어요 뼈대와 뜬 화면이 아예 달라」),
+   보이는 건 덩어리만(11-10 유성 2차 「스켈레톤이 너무 과해. 흰색 박스 안에 텍스트당 스켈레톤이 들어가지 않아도돼. 나머지도 적당히」):
+   흰 박스(줄 버튼, 카드) = 빈 박스째, 박스 밖 = 제목 막대와 큰 버튼 자리. 나머지는 visibility:hidden이라 자리는 그대로 */
+.sk{pointer-events:none}
+.sk *{animation:none!important;transition:none!important;visibility:hidden}
+.sk .q,.sk .q *,.sk .ty h3,.sk .ty h3 *,.sk .r3,.sk .row,.sk .card,.sk .cta,.sk .fl,.sk .oka,.sk .oka circle{visibility:visible}
+.sk .skt{color:transparent!important;background-color:#e5e8eb;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone;background-image:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.7),rgba(255,255,255,0));background-size:60% 100%;background-repeat:no-repeat;animation:sksh 1.5s ease-in-out infinite!important}
+@keyframes sksh{0%{background-position:-150% 0}70%,100%{background-position:250% 0}}
+.sk .cta{background:#e5e8eb!important;box-shadow:none!important;color:transparent!important}
+.sk .fl{background:#e5e8eb}
+.sk .oka circle{fill:#e5e8eb}
+.sk .row,.sk .r3{cursor:default}
+/* 링크가 맞지 않을 때 = /continue .bad 그대로 */
+.bad{display:none;position:absolute;inset:0;flex-direction:column;justify-content:center;padding:24px;text-align:center;font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif}
+.bad h2{font-size:21px;font-weight:700;letter-spacing:-.5px;line-height:1.4;margin:0 0 8px}
+.bad p{font-size:16px;color:#4e5968;line-height:1.6;margin:0}
+#app.isbad .pg,#app.isbad .ov{display:none}
+#app.isbad .bad{display:flex}
+@media (prefers-reduced-motion:reduce){.scrn *,.scrn,.ov *,.ov *::after,.ov *::before{animation:none!important;transition:none!important}.sk .skt{animation:none!important}}
+:root{
+  /* MOCK:START — §3.8 폰 목업 값. 직접 편집 금지: docs/1 §3.8 고치고 node 디자인프리뷰/토큰동기.js --mock */
+
+  --mock-w:430px; --mock-r:40px; --mock-gap:19px;
+  --mock-bezel:var(--g200,#e5e8eb); --mock-sh:0 8px 20px rgba(25,31,40,.15);
+  /* MOCK:END */
+}
+/* PC = 폰 목업(docs/1 §3.8) — 값은 바로 위 MOCK 마커(숫자를 쓰지 말 것, 11-12 이 줄이 「/continue와 같은 값」으로 라이브판을 베껴 곡선이 빠졌었다) */
+.outdim{display:none}
+@media (min-width:480px) and (hover:hover) and (pointer:fine){
+  html,body{background:var(--mock-bezel)!important}
+  body{padding-top:var(--mock-gap)}
+  .outdim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .25s}
+  .outdim.on{opacity:1}
+  #app{max-width:min(var(--mock-w),calc(100% - 2*var(--mock-gap)));height:100%;border-radius:var(--mock-r) var(--mock-r) 0 0;corner-shape:superellipse(2.3);box-shadow:var(--mock-sh);transform:translateZ(0)}
+  /* ⓑ 안쪽 층도 같은 모양 — 없으면 크림 바탕이 곡선 밖으로 1px 샌다(11-12 크롬 157 모서리 픽셀 실측, docs/1 §3.8) */
+  #app > .pg, #app > .ov, #app > .tfpv{border-radius:var(--mock-r) var(--mock-r) 0 0;corner-shape:superellipse(2.3)}
+  /* ⑦ 막이 뜨면 #app 바탕 = 미리 섞은 단일색(반투명이면 곡선 가장자리에 밝은 선 — 같은 실측). 막이나 #app 색을 바꾸면 같이:
+     .dim rgba(0,0,0,.42) × #f7f5f1 = rgb(143,142,140) / 홍보지 크게 보기(.tfpv, 사진 뷰어) = 불투명 검정 #000 */
+  #app:has(.dim.on){background-color:rgb(143,142,140)}
+  #app:has(.tfpv.on){background-color:#000}
+}
+</style><script>
+// 시뮬레이터용: 주소 끝 go=장면 이면 그 칸이 보이는 데까지 스스로 가고, 누를 칸에 이름표(TARGET)를 붙인 뒤 크기와 자리를 1초에 네 번 서버에 적는다
+(function () {
+  var g = /[?&]go=([\w-]+)/.exec(location.search); if (!g || window !== window.top) return; g = g[1];
+  var w = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, q = function (s) { return doc().querySelector(s); }, fr = null;
+  function doc() { return fr ? fr.contentDocument : document; } function win() { return fr ? fr.contentWindow : window; }
+  async function until(f) { for (var i = 0; i < 80; i++) { try { var v = f(); if (v) return v; } catch (e) {} await w(150); } throw new Error('못 기다림 ' + f); }
+  async function inner() { fr = await until(function () { return [].find.call(document.querySelectorAll('iframe'), function (f) { return /apply-form/.test(f.src) && f.contentDocument && f.contentDocument.querySelector('#phone'); }); }); await w(900); }
+  function set(e, v) { if (typeof e === 'string') e = q(e); e.value = v; e.dispatchEvent(new (win().Event)('input', { bubbles: true })); e.dispatchEvent(new (win().Event)('change', { bubbles: true })); }
+  function run(s) { return win().eval(s); }
+  function fill() { run("pickMode('재가'); if(!REG) pick('ogam');"); var v = q('input[name="voucher"][value="네"]'); if (v) v.click(); var b = q('#childList .child-block'); set(b.querySelector('.child-name'), '김하나'); set(b.querySelector('.child-dob'), '2022-03-15'); b.querySelector('input[name^="gender-"]').click(); set('#roadAddress', '인천 미추홀구 예시로77'); set('#detailAddress', '별빛빌라 305호'); var reg = run('typeof REG!=="undefined" && !!REG'); var a = q('input[name="avail"]'); if (a && !reg) a.click(); set('#phone', '010-0000-0000'); var r = q('input[name="referral"][value="지도 검색"]'); if (r && !reg) r.click(); }
+  async function otp() { await inner(); fill(); run('submitForm()'); await w(1000); [].find.call(doc().querySelectorAll('#consentSheet button'), function (x) { return /동의하고/.test(x.innerText); }).click(); await until(function () { return q('.op-in'); }); await w(1200); }
+  async function recIn(p) { q('#lookupBtn').click(); set('#lk_phone', '010-0000-0000'); set('#lk_name', '김하나'); q('#lkBtn').click(); await w(1500); if (p) { run("curKid().rrnBack='4000000'"); if (p > 1) run("go('p2')"); if (p > 2) run("go('p3')"); } await w(700); }
+  async function monIn() { await w(800); var i = document.querySelectorAll('#kidList input'); set(i[0], '김하나'); set(i[1], '2020. 01. 01'); await w(300); q('#gateBtn').click(); await w(1500); }
+  async function feedIn() { await w(800); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); await w(300); q('#nextBtn').click(); await w(1500); q('.chip').click(); q('#overallOpts .opt').click(); await w(500); }
+  // [준비, 누를 칸, 볼 버튼, 키보드가 뜬 뒤 할 일]
+  var G = {
+    ct_name: [async function () { await inner(); run("pickMode('재가'); pick('ogam')"); await w(800); }, '.child-name', ''],
+    ct_notes: [async function () { await inner(); fill(); await w(800); }, '#notes', ''],
+    ct_otp: [otp, '.op-in', '.op-entry button'],
+    ct_lk: [async function () { await inner(); run('showLookup()'); await w(700); }, '#lkPhone', '#lkBtn', function () { set('#lkName', '김하나'); set('#lkPhone', '010-0000-0000'); }],
+    ct_agree: [async function () { await inner(); fill(); run('submitForm()'); await w(1500); }, '#consentAgree', '.op-in'],   // 동의를 손가락으로 누르면 키보드가 저절로 떠야 한다
+    ct_lkotp: [async function () { await inner(); run('showLookup()'); await w(700); }, '#lkPhone', '.op-in', function () { run("_lookupOtp_({otp:'need',left:300,gone:0},'01000000000','김하나')"); }],   // 수정 찾기에서 떠 있던 키보드가 인증번호 칸으로 옮겨 가나
+    rg_otp: [otp, '.op-in', '.op-entry button'],
+    rc_name: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(700); }, '#kname0', '#goBtn'],
+    rc_phone: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(500); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); await w(700); }, '#phone', '#goBtn'],
+    rc_full: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(500); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); set('#phone', '010-0000-0000'); await w(700); }, '#kname0', '#goBtn'],   // 다 찬 뒤 이름을 다시 누름 = 버튼이 키보드 위
+    re_lk: [async function () { await w(800); q('#lookupBtn').click(); await w(800); }, '#lk_phone', '#lkBtn', function () { set('#lk_name', '김하나'); set('#lk_phone', '010-0000-0000'); }],
+    re_p1: [async function () { await w(800); await recIn(1); }, '#c_name', '.scr.on .btn.cta'],
+    re_p2: [async function () { await w(800); await recIn(2); }, '#g_phone', '.scr.on .btn.cta'],
+    re_p3: [async function () { await w(800); await recIn(3); }, '#t_wish', '.scr.on .btn.cta'],
+    ml_mail: [async function () { await w(1200); set('#phone', '010-0000-0000'); set('#dob', '2015. 04. 12'); }, '#email', '#sendBtn', function () { set('#email', 'test'); }],
+    mo_gate: [async function () { await w(1000); }, '#kidList input', '#gateBtn'],
+    mo_full: [async function () { await w(1000); var i = document.querySelectorAll('#kidList input'); set(i[0], '김하나'); set(i[1], '2020. 01. 01'); await w(400); }, '#kidList input', '#gateBtn'],
+    mo_text: [async function () { await monIn(); run('curPage=SECTIONS.length-1; renderPage()'); await w(800); }, 'textarea[data-id]', '#bottomBtn'],
+    fe_gate: [async function () { await w(1000); }, '#kname0', '#nextBtn'],
+    fe_text: [feedIn, '#ta4', '#submit'],
+    sf_end: [async function () { await w(1200); q('#startBtn').click(); await w(900); for (var i = 0; i < 40 && !q('#sEnd').classList.contains('on'); i++) { var o = q('#ox button'); if (o) o.click(); await w(250); var n = q('#nextBtn'); if (n) n.click(); await w(500); } set('#fName', '홍길동'); set('#fBirth', '2021. 03. 15'); await w(600); }, '#fGuard', '#endBtn'],
+    sf_card: [async function () { await w(1200); q('#startBtn').click(); await w(1500); }, '#ox button', ''],
+    rs_dob: [async function () { await w(1800); }, '#dob', '#viewBtn', function () { set('#dob', '2021. 03. 15'); }],
+    ask: [async function () { await until(function () { return q('#tiTa'); }); await w(1200); }, '#tiTa', '.ti-chatline .ti-send'],
+    c: [async function () { await until(function () { return q('#tiTa'); }); await w(1800); }, '#tiTa', '.ti-chatline .ti-send'],
+    ask2: [async function () { await until(function () { return q('#tiTa'); }); await w(1200); q('#tiTa').focus(); await w(700); var b = [].find.call(document.querySelectorAll('#tfInq button'), function (x) { return /동의하고 시작하기/.test(x.textContent); }); if (b) b.click(); await w(900); document.activeElement.blur(); await w(500); }, '#tiTa', '.ti-chatline .ti-send']
+  };
+  var S = G[g.replace(/_old$/, '')], st = 'go', probe, first = 0;
+  function rect(e) { if (!e) return null; var r = e.getBoundingClientRect(), y = fr ? fr.getBoundingClientRect().top : 0; return [Math.round(r.left), Math.round(r.top + y), Math.round(r.right), Math.round(r.bottom + y)]; }
+  function send() {
+    var vv = window.visualViewport, a = doc().activeElement, b = S[2] && q(S[2]), o = { g: g, st: st, ih: innerHeight, vh: Math.round(vv.height), vt: Math.round(vv.offsetTop), svh: probe ? Math.round(probe.getBoundingClientRect().height) : 0, scr: screen.height, sy: Math.round(win().scrollY), oy: Math.round(scrollY), z: +vv.scale.toFixed(2), act: a && (a.id || a.className || a.tagName), t: rect(q(S[1])), b: rect(b), v: (/Version\/([\d.]+)/.exec(navigator.userAgent) || [])[1] };
+    if (b) { o.dis = !!b.disabled; try { var x = rect(b), h = doc().elementFromPoint((x[0] + x[2]) / 2, (b.getBoundingClientRect().top + b.getBoundingClientRect().bottom) / 2); o.hit = !!h && (h === b || b.contains(h)); } catch (e) {} }
+    try { fetch('/log', { method: 'POST', body: JSON.stringify(o) }); } catch (e) {}
+    if (S[3] && st === 'ready' && a && a === q(S[1])) { first = first || Date.now(); if (Date.now() - first > 1800) { st = 'filled'; S[3](); } }
+  }
+  addEventListener('load', async function () {
+    probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
+    try { await S[0](); var t = await until(function () { return q(S[1]); }); t.setAttribute('aria-label', 'TARGET'); if (!/op-in|tiTa/.test(S[1])) t.scrollIntoView({ block: 'center' }); await w(500); st = 'ready'; } catch (e) { st = '오류 ' + e.message; }
+    setInterval(send, 250);
+  });
+})();
+
+</script>
+</head>
+<body>
+<script>
+/* 화면 높이 — 아이폰에서 링크로 새 탭이 뜰 때 화면 크기가 늦거나 0으로 오면 내용이 다 접혀 배경만 남는다(유성 12-30, until/ 과 같은 막음). 접혔으면 px로 편다 */
+(function () {
+  var b = document.body, on = false, t0 = Date.now();
+  function fit() { var want = window.innerHeight || Math.round(((window.screen || {}).height || 800) * .76); if (on) { b.style.height = ''; on = false; } if (b.offsetHeight < want * .6) { b.style.height = want + 'px'; on = true; } }
+  fit(); var iv = setInterval(function () { fit(); if (Date.now() - t0 > 8000) clearInterval(iv); }, 200);
+  ['resize', 'pageshow', 'orientationchange'].forEach(function (n) { window.addEventListener(n, fit); }); document.addEventListener('visibilitychange', fit);
+})();
+</script>
+<div class="outdim" id="outdim"></div>
+<div id="app">
+  <div class="pg" id="pg"></div>
+  <div class="ov" id="ov"></div>
+  <div class="bad" id="bad"><h2>링크가 맞지 않아요</h2><p>받으신 링크를 다시 눌러 주세요.</p></div>
+  <div class="tst" id="tst" role="status" aria-live="polite"><span class="tk"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 12.5 10 17 19 7.5"/></svg></span><span class="tm"></span></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var GAS06 = 'https://script.google.com/macros/s/AKfycbyDLm7VCcRNmPrK08waOFx3JHt9lvxP22coImDfK9xfWNheiS11My2xcJJrqrE6GVRPSw/exec';
+  var KEY = (location.search.match(/[?&]k=([A-Za-z0-9_-]{16,40})(?:&|$)/) || [])[1] || '';
+  var A = (location.search.match(/[?&]a=(yes|no)(?:&|$)/) || [])[1] || '';   // yes = 「선정됐어요 →」, no = 「선정되지 못했어요」, 없음 = 대체문자
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── 정한 글. ⚠️바꿀 땐 프리뷰(7차, 8차)와 같이
+  // 5번 제목: 서버가 again === false(처음 포함 3번째라 더 여쭙지 않음)를 주면 「다시 여쭤볼게요」가 거짓이 되므로 아래 제목
+  var WAIT_T = '결과가 나올 때쯤<br>다시 여쭤볼게요';
+  var WAIT_T_LAST = '결과를 기다리고<br>있을게요';
+  var NOTYET_LAST = '결과를 받으시면 여기서 알려주세요';   // 4번 셋째 줄 아래 글, again === false 때(옛 「결과가 나올 때쯤 다시 여쭤볼게요」)
+  var WAIT_SUB = '이제 창을 닫아도 돼요.';            // 11-09 원칙과 다른 곳 8번 = 원칙대로(옛 판 「지금은 하실 일이 없어요.」)
+  // 선생님이 이미 정해진 아이가 「선정되지 못했어요」(sel_no → st 'check') = 5번과 같은 머리, 칸 없음
+  var CHECK_T = '확인하고<br>연락드릴게요';
+  var CHECK_SUB = '이제 창을 닫아도 돼요.';
+  // 보내다 실패(다시 시도까지) = 사전계획 6판 「인터넷이 끊김」 화면 글
+  var FAIL_T = '아직 전해지지 않았어요';
+  var FAIL_SUB = '인터넷 연결을 확인하고 다시 보내주세요.';
+  var FAIL_BTN = '다시 보내기';
+  // 처음 불러오기 실패 = kr js/form-wait.js 「다시 불러오기」 카드 글
+  var LFAIL_T = '아직 못 불러왔어요';
+  var LFAIL_SUB = '와이파이나 데이터를 확인하고 다시 불러와 주세요';
+  var LFAIL_BTN = '다시 불러오기';
+  var THANKS = '적어주신 시간에 맞는 선생님을 찾아볼게요.<br>가능한 선생님이 생기면 연락드려요.';
+  // 11-10 리허설 뒤(유성)
+  var UNDO = '잘못 눌렀어요';                         // 완료 화면마다 = 앞 화면으로(보호자 말투). 끝 화면(done, nv) = 좌상단 ← + 글(11-10 2차 「완료 버튼으로 보여져」), 5번, 확인 화면 = 아래 알약 그대로
+  var CLOSE_OK = '이제 창을 닫아도 돼요.';             // 끝 화면(done, nv) 아래 = 사라지지 않는 기본 토스트, 체크 없음(11-10 2차). 5번, 확인 화면은 부제 그대로(「지금처럼 유지해」)
+  // 두 번 밀어 나가기(docs/1 §4.11-4) 안내 = 첫째 줄 그 화면에 남을 이유(07 /continue와 같은 꼴) + 둘째 줄 원칙 글 그대로
+  var EXIT = { grade: '등급만 알려주시면 돼요.', choice: '결과만 알려주시면 돼요.' };
+  var EXIT2 = '한 번 더 뒤로 가면 나가요.';
+  var NO_SUB = '원하지 않으시면 창을 닫아도 돼요.';     // 3번 부제 = 바우처 없는 수업으로 미는 느낌을 덜어 줌
+  var NV_BTN = '바우처 없이 이어가기';                 // 옛 「바우처 없이 신청하기」
+
+  var BADGE = { '오감': '오감쑥쑥', '아청심': '아동청소년심리', '성인': '성인심리', '정신토탈': '정신토탈' };
+  // 등급표 = 8차 「서비스별 등급표」. 금액 = 2026 단가(11월 고시로 바뀌면 여기도 — 부모 레포 단가 미러 목록에 이 파일)
+  // 오감 = 월 본인부담금, 아청심 = 월 정부지원금(본인부담금이 선생님마다 달라 통지서와 안 맞음), 성인 = 2줄, 정신토탈 = 묻지 않음(표 없음)
+  var GRADES = {
+    '오감': { head: '월 본인부담금', amt: { 1: 26000, 2: 39000, 3: 52000, 4: 65000, 5: 104000 }, gov: { 1: 104000, 2: 91000, 3: 78000, 4: 65000, 5: 26000 } },
+    '아청심': { head: '월 정부지원금', amt: { 1: 162000, 2: 144000, 3: 126000, 4: 108000, 5: 36000 } },
+    '성인': { head: '월 본인부담금', amt: { 1: 20000, 2: 40000 }, gov: { 1: 180000, 2: 160000 } }
+  };
+  var IMG = { L: 'selected/flyer-front.jpg', R: 'selected/flyer-back.jpg' };
+
+  var app = document.getElementById('app'), pg = document.getElementById('pg'), ov = document.getElementById('ov'), outdim = document.getElementById('outdim');
+  var S = { step: 'loading', skel: '', g: '', timers: [], busy: false, info: {}, pending: null, hasEntry: false, d: 0 };
+  var hLayer = false, skipPop = 0;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function won(n) { return Number(n).toLocaleString('ko-KR') + '원'; }
+  function noGrade() { return !GRADES[S.info.svc]; }   // 정신토탈(과 모르는 서비스) = 등급을 묻지 않는다
+  function WHO() {
+    var i = S.info;
+    if (!i.svc) return '<div class="who"></div>';
+    return '<div class="who"><span class="bdg">' + esc(BADGE[i.svc] || i.svc) + '</span><span>' + esc(i.who ? i.who + ' 보호자님' : '보호자님') + '</span></div>';
+  }
+
+  var SV = {
+    okA: '<svg class="oka" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M7 12.4l3.3 3.2L17 8.9"/></svg>',
+    ck: '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.3 4.2L19 7.5"/></svg>',
+    ds: '<svg class="ds" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+    arrL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="#F9FBFA" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    pick: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+  };
+  // 4번 화면 줄 그림 ② (48 격자 — 7차와 같음)
+  function PAPER(fill, line) { return '<g transform="rotate(-7 21 22)"><rect x="8" y="5" width="27" height="33" rx="4.5" fill="' + fill + '"/><rect x="13" y="12" width="13" height="3" rx="1.5" fill="' + line + '"/><rect x="13" y="18.5" width="17" height="3" rx="1.5" fill="' + line + '"/><rect x="13" y="25" width="10" height="3" rx="1.5" fill="' + line + '"/></g>'; }
+  function BADGEC(fill, inner) { return '<circle cx="34.5" cy="34.5" r="11.5" fill="#fff"/><circle cx="34.5" cy="34.5" r="9.5" fill="' + fill + '"/>' + inner; }
+  var ILL = {
+    ok: '<svg viewBox="0 0 48 48" aria-hidden="true">' + PAPER('#d6efe0', '#93cba9') + BADGEC('#3a8a5f', '<path d="M30.2 34.6l3 2.9 5.6-5.9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>') + '</svg>',
+    blocks: '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+      '<rect x="5" y="26" width="18" height="18" rx="4" fill="#f2bf4b"/><rect x="8.5" y="29.5" width="7" height="2.6" rx="1.3" fill="#fff" fill-opacity=".55"/>' +
+      '<rect x="25" y="26" width="18" height="18" rx="4" fill="#ee9476"/><rect x="28.5" y="29.5" width="7" height="2.6" rx="1.3" fill="#fff" fill-opacity=".55"/>' +
+      '<g transform="rotate(10 24 15.5)"><rect x="15" y="6.5" width="18" height="18" rx="4" fill="#5fb585"/><rect x="18.5" y="10" width="7" height="2.6" rx="1.3" fill="#fff" fill-opacity=".55"/></g></svg>',
+    wait: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="32" height="24" rx="4" fill="#d9e2ec"/><path d="M6.8 12.8L20 23.6l13.2-10.8" fill="none" stroke="#a4b4c5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="34.5" cy="34.5" r="11.5" fill="#fff"/><circle cx="34.5" cy="34.5" r="9.2" fill="#fff" stroke="#8b95a1" stroke-width="2.2"/><path d="M34.5 29.6v5l3.2 2.2" fill="none" stroke="#6b7684" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  // ── 칸 = [상태, 이름] (sd 지남 / nt 지남(회색) / cur 지금 / td 아직). 꼬리표, 칸 아래 글 없음 (11-07 유성 6차 뒤)
+  var BASE = {
+    no: { eb: '알려주셔서 감사해요', t: '바우처 없이도<br>신청할 수 있어요', sub: NO_SUB,
+      steps: [['sd', '신청서를 냈어요'], ['nt', '결과를 받았어요'], ['cur', '바우처 없이도 신청할 수 있어요'], ['td', '선생님 연락을 받아요'], ['td', '첫 수업을 시작해요']] },
+    choice: { t: '바우처 결과를<br>다시 골라주세요',
+      rows: [['yes', '선정됐어요', '등급만 알려주시면 돼요', 'ok'], ['no', '선정되지 못했어요', '바우처 없는 수업을 알려드려요', 'blocks'], ['notyet', '아직 결과를 받지 못했어요', '결과가 나올 때쯤 다시 여쭤볼게요', 'wait']] },
+    wait: { t: WAIT_T, sub: WAIT_SUB,
+      steps: [['sd', '신청서를 냈어요'], ['cur', '결과를 기다려요'], ['td', '선생님 연락을 받아요'], ['td', '첫 수업을 시작해요']] }
+  };
+  var TRKL = ['신청', '바우처 결과', '선생님 찾기'];
+  // 화면마다 모션 (11-07 유성: 3번 = 3, 5번 = 1 / 4번, 등급 = 3)
+  var MOT = { loading: '0', no: '3', choice: '3', wait: '1', grade: '3', done: '3', nv: '3', check: '1', fail: '1', lfail: '1' };
+  var STEPS = { no: 1, choice: 1, wait: 1, grade: 1, done: 1, nv: 1, check: 1, fail: 1, lfail: 1 };
+
+  function headHTML(eb, t, sub) {
+    return '<div class="hd b1">' + (eb ? '<div class="who"><span class="eb3">' + eb + '</span></div>' : WHO()) + '<h3 class="q">' + t + '</h3>' + (sub ? '<p class="qs">' + sub + '</p>' : '') + '</div>';
+  }
+  function undoFt() { return '<div class="ft ftc b3"><button type="button" class="pill" data-act="undo">' + SV.back + UNDO + '</button></div>'; }
+  function undoBk() { return '<button type="button" class="bk" data-act="undo">' + SV.arrL + UNDO + '</button>'; }
+  function build(step) {
+    if (step === 'loading') return skelHTML();
+    if (step === 'grade') return gradeHTML();
+    if (step === 'done') return undoBk() + END('');
+    if (step === 'nv') return undoBk() + END(' nv');
+    if (step === 'check') return headHTML('', CHECK_T, CHECK_SUB) + undoFt();
+    if (step === 'fail') return headHTML('', FAIL_T, FAIL_SUB) + '<div class="ft b3"><button type="button" class="cta" data-act="retry">' + FAIL_BTN + '</button></div>';
+    if (step === 'lfail') return headHTML('', LFAIL_T, LFAIL_SUB) + '<div class="ft b3"><button type="button" class="cta" data-act="reload">' + LFAIL_BTN + '</button></div>';
+    var c = BASE[step], p3 = MOT[step] === '3' && !RM;
+    var t = step === 'wait' && S.info.again === false ? WAIT_T_LAST : c.t;
+    var head = headHTML(c.eb, t, c.sub);
+    if (step === 'no') return head + stepCard(c.steps, p3, 0, 0.18) +
+      '<div class="ft b3"><button type="button" class="cta" data-act="nvsheet">' + NV_BTN + SV.arrow + '</button><button type="button" class="qlink" data-act="redo">결과 다시 고르기</button></div>';
+    if (step === 'wait') return head + stepCard(c.steps, !RM, 0, 0.32) + undoFt();
+    // choice
+    return head + trk(p3) + '<div class="lst3 b3">' + c.rows.map(function (r, i) {
+      // 세 번째 알림을 받은 집(again === false)엔 더 안 여쭙는다 = 「다시 여쭤볼게요」가 거짓이 되므로 바꿈
+      var em = r[0] === 'notyet' && S.info.again === false ? NOTYET_LAST : r[2];
+      return '<button type="button" class="r3" style="--id:' + (0.18 + 0.1 * i).toFixed(2) + 's" data-act="pick" data-v="' + r[0] + '"><span class="t"><b>' + r[1] + '</b><em>' + em + '</em></span><i class="ill">' + ILL[r[3]] + '</i></button>';
+    }).join('') + '</div>';
+  }
+  // 세로 칸. 지금 칸으로 들어오는 선 = 점선(점 3개, 위에서부터 초록, 반복). tb = 첫 글자가 나오는 때(초), 글자는 .1초 간격, 마지막 글자 뒤 동그라미 차례(T0)
+  function stepCard(list, p3, d0, tb) {
+    var ci = -1; list.forEach(function (x, i) { if (ci < 0 && x[0] === 'cur') ci = i; });
+    var viaNt = ci > 0 && list[ci - 1][0] === 'nt';
+    var T0 = Math.round((tb + 0.1 * (list.length - 1) + 0.32) * 1000) + 40;
+    var A2 = viaNt ? { n: T0, l: T0, c: T0 + 300 } : { l: T0, c: T0 + 250 };
+    var h = '<div class="card tl b2">';
+    list.forEach(function (x, i) {
+      var cls = x[0], b = x[1], nx = list[i + 1];
+      var stc = 'st ' + cls, at = '';
+      if (p3 && viaNt && i === ci - 1) { stc += ' pre'; at = ' data-at="' + A2.n + '" data-chg="1"'; }
+      if (p3 && i === ci) { stc += ' pre'; at = ' data-at="' + A2.c + '" data-arr="1"'; }
+      var ln = '';
+      if (nx && i === ci - 1) {
+        ln = '<i class="ln dl' + (p3 ? ' pre" data-at="' + A2.l : '') + '" style="--d0:' + d0 + 's"><b style="--k:0"></b><b style="--k:1"></b><b style="--k:2"></b></i>';
+      } else if (nx) {
+        ln = '<i class="ln"><i class="lf' + (nx[0] !== 'td' ? '' : ' off') + '"></i></i>';
+      }
+      h += '<div class="' + stc + '"' + at + ' style="--td:' + (tb + 0.1 * i).toFixed(2) + 's"><span class="nd"><i class="dot"></i>' + SV.ck + SV.ds + '</span><div class="tx"><b>' + b + '</b></div>' + ln + '</div>';
+    });
+    return h + '</div>';
+  }
+  // 가로 칸: 신청 → 지금 칸(바우처 결과) = 점선 반복, 지금 칸 → 선생님 찾기 = 회색 실선
+  function trk(p3) {
+    var dots = ''; for (var k = 0; k < 13; k++) dots += '<b style="--k:' + k + '"></b>';
+    return '<div class="trk b2"><i class="tln half"></i><i class="tdl' + (p3 ? ' pre" data-at="400' : '') + '">' + dots + '</i>' +
+      '<div class="tn sd"><i>' + SV.ck + '</i>' + TRKL[0] + '</div>' +
+      '<div class="tn cur' + (p3 ? ' pre' : '') + '"' + (p3 ? ' data-at="650" data-arr="1"' : '') + '><i><b></b></i>' + TRKL[1] + '</div>' +
+      '<div class="tn"><i></i>' + TRKL[2] + '</div></div>';
+  }
+  // 등급 화면 = 8차 나 + 글 1(정한 판): 여섯째 줄 「아직 몰라요」 → 가운데 모달, 아래 알약 「선정 문자를 못 받았어요」 → 4번
+  function gradeHTML() {
+    var T = GRADES[S.info.svc], gs = Object.keys(T.amt);
+    return '<div class="hd">' + WHO() + '<h3 class="q">몇 등급으로<br>선정되셨나요?</h3><p class="qs">선정 문자 또는 통지서를 확인해주세요.</p></div>' +
+      '<div class="lst"' + (RM ? '' : ' data-at="450" data-wave="1"') + '><div class="lh"><span>등급</span><span>' + T.head + '</span></div>' +
+      gs.map(function (g, i) { return '<button type="button" class="row" style="--i:' + i + '" data-act="open" data-g="' + g + '"><span class="gl">' + g + '등급</span><span class="am3">' + won(T.amt[g]) + '</span>' + SV.chev + '</button>'; }).join('') +
+      '<button type="button" class="row unk" style="--i:' + gs.length + '" data-act="gate"><span class="gl"><b>아직 몰라요</b><em>선정 문자에 등급이 적혀있지 않아요.</em></span>' + SV.chev + '</button></div>' +
+      '<div class="ft ftc"><button type="button" class="pill" data-act="back">' + SV.back + '선정 문자를 못 받았어요</button></div>';
+  }
+  // 알려준 뒤: 오감쑥쑥 = 홍보지 + 작은 체크 + 활동사진 / 그 밖 = 큰 체크만 (유성 11-09)
+  function END(cls) {
+    var og = S.info.svc === '오감';
+    var fls = og ? '<div class="fls in1"><button type="button" class="fl" data-act="zoom" data-p="L" aria-label="홍보지 앞면 크게 보기"><img src="' + IMG.L + '" alt="" draggable="false" decoding="async"></button><button type="button" class="fl" data-act="zoom" data-p="R" aria-label="홍보지 뒷면 크게 보기"><img src="' + IMG.R + '" alt="" draggable="false" decoding="async"></button></div>' : '';
+    return '<div class="dn' + cls + (og ? '' : ' big') + '">' + fls + '<div class="ty">' + SV.okA + '<h3 class="in3">알려주셔서 감사해요!</h3></div><p class="dd in3">' + THANKS + '</p>' +
+      (og ? '<a class="mv in4" href="https://think-factory.kr/activities" data-act="more">활동사진 보러가기' + SV.arrow + '</a>' : '') + '</div>';
+  }
+  // 불러오는 동안 뼈대 = 올 화면(S.skel)을 같은 build()로 그리고 제목 글자만 막대로(skText, 나머지는 CSS가 숨김). 서비스, 이름은 아직 모르니 흔한 값(오감 = 등급 5줄)으로 자리만
+  function skelHTML() {
+    var keep = S.info, t = S.skel || 'choice';
+    S.info = { svc: (t === 'done' || t === 'nv') ? '정신토탈' : '오감', who: '김하○' };
+    var h = build(t);
+    S.info = keep;
+    return h;
+  }
+  function skText(root) {
+    var list = [];
+    root.querySelectorAll('.q, .ty h3').forEach(function (el) {
+      var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n;
+      while ((n = tw.nextNode())) if (n.nodeValue.trim()) list.push(n);
+    });
+    list.forEach(function (x) { var s = document.createElement('span'); s.className = 'skt'; x.parentNode.insertBefore(s, x); s.appendChild(x); });
+  }
+
+  // ── 그리기. dir = none(제자리) | fwd(앞으로) | back(되돌아감). 넘김은 들어오는 화면의 모션대로(3 = 밀림, 1 = 바로)
+  function render(dir) {
+    S.timers.forEach(clearTimeout); S.timers = []; S.busy = false;
+    app.classList.remove('isbad');
+    pg.querySelectorAll('.scrn.leaving').forEach(function (x) { x.remove(); });
+    var old = pg.querySelector('.scrn');
+    var sc = document.createElement('div');
+    var sk = S.step === 'loading', look = sk ? S.skel : S.step;
+    var m = MOT[look] || '3';
+    sc.className = 'scrn m' + m + (look === 'grade' ? ' d-b' : '') + (sk ? ' sk' : '');
+    var slide = !sk && m === '3' && dir && dir !== 'none' && !RM && old && !old.classList.contains('sk');
+    if (slide) sc.classList.add(dir === 'back' ? 'in-l' : 'in-r');
+    sc.innerHTML = build(S.step);
+    if (sk) { skText(sc); sc.querySelectorAll('[data-act]').forEach(function (x) { x.removeAttribute('data-act'); }); }
+    pg.appendChild(sc);
+    if (old) {
+      if (slide) { old.classList.add('leaving', dir === 'back' ? 'out-r' : 'out-l'); S.timers.push(setTimeout(function () { old.remove(); }, 420)); }
+      else old.remove();
+    }
+    closeOv(true);
+    if (G.armed) { G.armed = false; clearTimeout(G.t); }
+    tstHide();
+    if (sk) return;
+    var base = slide ? 380 : 0;
+    // 끝 화면 = 글이 다 나온 뒤 아래에 「이제 창을 닫아도 돼요.」(사라지지 않음)
+    if (S.step === 'done' || S.step === 'nv') S.timers.push(setTimeout(function () { if (curScrn() === sc) tst(CLOSE_OK, false, 0); }, base + 560));
+    sc.querySelectorAll('[data-at]').forEach(function (el) {
+      S.timers.push(setTimeout(function () {
+        el.classList.remove('pre');
+        if (el.dataset.chg) el.classList.add('chg');
+        if (el.dataset.arr) el.classList.add('arr');
+        if (el.dataset.wave) whenFont(function () { if (el.isConnected && curScrn() === sc && !ov.classList.contains('live')) waveOn(el); });
+      }, base + +el.dataset.at));
+    });
+  }
+  function curScrn() { return pg.querySelector('.scrn:not(.leaving)'); }
+  function hold(el, fn) { el.classList.add('press'); S.timers.push(setTimeout(function () { el.classList.remove('press'); fn(); }, 170)); }
+  // 파도 = 색은 늘, 굵기는 가변 글꼴을 받았을 때만(FONT.ok). 글꼴을 기다리는 동안엔 파도를 안 시작한다(시작한 뒤 굵기를 붙이면 색과 박자가 어긋난다)
+  function waveOn(l) { l.classList.add('wave'); l.classList.toggle('wvw', FONT.ok); }
+  function waveOff() { pg.querySelectorAll('.lst.wave').forEach(function (x) { x.classList.remove('wave', 'wvw'); }); }
+  function odSync() { outdim.classList.toggle('on', !!ov.querySelector('.dim.on') || !!(PV && PV.isOpen())); }
+
+  // ── 뒤로(docs/1 §4.11): 창, 모달, 크게 보기 = 히스토리 1칸(뒤로 = 그것만 닫음) / 화면 넘김 = 1칸(뒤로 = 앞 화면)
+  //    칸마다 { step, d }(d = 이 페이지 안에서 몇 칸째) — 새로고침하면 그 칸의 step으로 다시 그리고(boot), 「잘못 눌렀어요」는 d > 0이면 history.back()(§4.11-2 같은 길)
+  function layerIn() { if (hLayer) return; try { history.pushState({ tf: 'layer', step: S.step, d: S.d + 1 }, ''); hLayer = true; } catch (_) {} }
+  function layerDrop() { if (!hLayer) return; hLayer = false; skipPop++; try { history.back(); } catch (_) { skipPop--; } }
+  function nav(step, dir, rep) {
+    try {
+      // 창 위에서 넘어가면 그 창 칸을 새 화면 칸으로 바꾼다(뒤로 + 넣기를 잇달아 하면 순서가 꼬인다)
+      if (hLayer) { history.replaceState({ tf: 'scr', step: step, d: S.d + 1 }, ''); S.d++; G.on = false; }
+      else if (rep || !S.hasEntry || S.step === 'fail' || S.step === 'lfail' || S.step === 'loading') history.replaceState({ tf: G.on ? 'guard' : 'scr', step: step, d: S.d }, '');
+      else { history.pushState({ tf: 'scr', step: step, d: S.d + 1 }, ''); S.d++; G.on = false; }
+    } catch (_) {}
+    hLayer = false; S.hasEntry = true;
+    S.step = step; render(dir);
+    guardSync();
+  }
+  // ── 두 번 밀어 나가기(docs/1 §4.11-4, 11-10 유성 2차 「몇등급으로 선정되셨나요 페이지에서 스와이프 두번 … 바우처 결과를 다시 골라주세요 에도」)
+  //    처음 들어온 화면(d = 0)이 등급 화면, 결과 고르기 화면이면 그 칸 위에 가드 1칸. 첫 뒤로 = 가드가 걷히고 안내 2초만(가드를 다시 쌓지 않음 —
+  //    그래야 두 번째 뒤로를 브라우저가 받아 나간다), 2초 뒤나 화면을 만지면 가드를 다시 쌓는다.
+  //    다른 화면에서 넘어온 등급, 「선정되지 못했어요」 화면(d > 0)은 가드 없이 뒤로 = 앞 화면(「바우처 결과를 다시 골라주세요를 들렀다가 … 그 페이지로 와야겠지」)
+  var G = { on: false, armed: false, t: 0 };   // on = 가드 칸 위에 있음(그 위에 창 칸이 열려 있어도), armed = 안내가 떠 있는 2초
+  function guardSync() {
+    if (G.on || G.armed || S.d !== 0 || !EXIT[S.step]) return;
+    try { history.pushState({ tf: 'guard', step: S.step, d: 0 }, ''); G.on = true; } catch (_) {}
+  }
+  function disarm() { clearTimeout(G.t); if (!G.armed) return; G.armed = false; tstHide(); guardSync(); }
+  document.addEventListener('pointerdown', function () { if (G.armed) disarm(); }, true);
+  window.addEventListener('popstate', function (e) {
+    if (skipPop > 0) { skipPop--; return; }
+    if (hLayer) { hLayer = false; closeOv(); return; }
+    var st = e.state;
+    // 가드가 걷힌 첫 뒤로(가드 바로 아래 = 처음 화면 칸) = 화면은 그대로, 안내만
+    if (G.on && st && st.tf === 'scr' && !(st.d > 0)) {
+      G.on = false;
+      try { history.replaceState({ tf: 'scr', step: S.step, d: 0 }, ''); } catch (_) {}
+      if (!EXIT[S.step]) { try { history.back(); } catch (_) {} return; }   // 가드 위 화면이 나가는 화면이 아니게 바뀐 드문 경우 = 한 번에 나감
+      G.armed = true; tst(EXIT[S.step] + '\n' + EXIT2, true, 2000);
+      clearTimeout(G.t); G.t = setTimeout(disarm, 2000);
+      return;
+    }
+    if (!st || (st.tf !== 'scr' && st.tf !== 'guard') || !STEPS[st.step]) return;
+    G.on = st.tf === 'guard';
+    S.d = st.d || 0;
+    var step = st.step;
+    if (step === 'fail' && !S.pending) step = 'choice';
+    if (step === 'grade' && noGrade()) step = 'choice';
+    S.step = step; render('back');
+    guardSync();
+  });
+  // ── 토스트(docs/1 §5.5). ms 0 = 사라지지 않음(끝 화면). 화면 아래 고정 줄(.ft)이 있으면 그 위 12px(§5.5 「하단 버튼을 가리지 않게」)
+  var tstEl = document.getElementById('tst'), tstM = tstEl.querySelector('.tm'), tstT = 0;
+  function tst(msg, ok, ms) {
+    clearTimeout(tstT);
+    var sc = curScrn(), f = sc && sc.querySelector('.ft > *'), b = '';
+    if (f) { var r = f.getBoundingClientRect(); if (r.height) b = Math.round(app.getBoundingClientRect().bottom - r.top + 12) + 'px'; }
+    tstEl.style.bottom = b;
+    tstM.textContent = msg; tstEl.classList.toggle('okk', !!ok); tstEl.classList.add('on');
+    if (ms) tstT = setTimeout(tstHide, ms);
+  }
+  function tstHide() { clearTimeout(tstT); tstEl.classList.remove('on'); }
+  // 「← 잘못 눌렀어요」 = 앞 화면. 아직 안 보낸 다음 누름은 버리고(보내는 중인 것은 서버에 닿는다 — 다시 고르면 그 값이 이긴다), 새로고침 때 다시 보낼 기록도 지운다
+  function parentOf(step) { return step === 'done' ? (noGrade() ? 'choice' : 'grade') : step === 'nv' ? 'no' : 'choice'; }
+  function undo() {
+    Q.next = null; ssClear();
+    if (S.d > 0) { try { history.back(); return; } catch (_) {} }
+    nav(parentOf(S.step), 'back', true);
+  }
+
+  // ── 창, 모달, 로더
+  function liftSheet() {
+    ov.classList.add('live'); layerIn();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { ov.querySelector('.dim').classList.add('on'); ov.querySelector('.bs,.cmodal').classList.add('on'); odSync(); }); });
+  }
+  function openSheet(g) {
+    waveOff();
+    S.g = String(g);
+    var T = GRADES[S.info.svc];
+    var rows = '<div><span>' + T.head + '</span><b class="hl">' + won(T.amt[g]) + '</b></div>' + (T.gov ? '<div><span>월 정부지원금</span><span class="v">' + won(T.gov[g]) + '</span></div>' : '');
+    ov.innerHTML = '<div class="dim" data-act="close"></div><div class="bs" role="dialog" aria-modal="true" aria-label="등급 확인"><div class="hdl"></div>' + WHO() + '<h4>' + g + '등급이 맞을까요?</h4><p class="bsub">통지서의 금액과 같은지 확인해주세요.</p><div class="rcpt">' + rows + '</div><div class="btns"><button type="button" class="cta" data-act="submit">' + g + '등급으로 알려주기</button><button type="button" class="weak" data-act="close">다시 고르기</button></div></div>';
+    liftSheet();
+  }
+  // 「아직 몰라요」 → 가운데 모달(§4.4) = 게이트. 왼쪽 「닫기」 = 창만 닫음(옛 「아니요」 = 5번 — 11-10 유성: 등급 화면 아래 「선정 문자를 못 받았어요」가 이미 그 길),
+  // 「네, 받았어요」 = 바로 신청된 걸로(등급 모름, 유성 11-09)
+  function openGate() {
+    waveOff();
+    ov.innerHTML = '<div class="dim" data-act="close"></div><div class="cmodal" role="alertdialog" aria-modal="true" aria-label="선정 문자 확인"><h3>선정 문자는 받으셨나요?</h3><p>등급은 계약할 때 확인해 드릴게요 ☺️</p><div class="row2"><button type="button" class="cm-btn" data-act="close">닫기</button><button type="button" class="cm-btn primary" data-act="gateYes">네, 받았어요</button></div></div>';
+    liftSheet();
+  }
+  function openNvSheet() {
+    ov.innerHTML = '<div class="dim" data-act="close"></div><div class="bs" role="dialog" aria-modal="true" aria-label="바우처 없이 신청"><div class="hdl"></div><h4>선생님 일정부터<br>알아볼까요?</h4><div class="btns"><button type="button" class="cta" data-act="nvok">네, 알아봐주세요</button><button type="button" class="nob" data-act="close">조금 더 생각해 볼게요</button></div></div>';
+    liftSheet();
+  }
+  // 홍보지 크게 보기 = 활동 글 사진 뷰어(js/photo-viewer.js tfPhotoViewer.flyer, 11-26 유성 「참고에서 그대로」). 폰 틀 안(#app), 뒤로가기 = 이 화면의 창 한 겹(history 'host':
+  //   ×, 사진 누름, Esc, 쓸어 닫기 = userClose → 뷰어 닫고 layerDrop / 브라우저 뒤로 = popstate hLayer → closeOv가 닫음)
+  var PV = null;
+  function zoom(p) {
+    if (!PV && window.tfPhotoViewer) PV = window.tfPhotoViewer.flyer({ history: 'host', root: app, onRequestClose: userClose, onOpen: odSync, onClose: odSync });
+    if (!PV) { try { window.open(IMG[p], '_blank', 'noopener'); } catch (_) {} return; }   // 뷰어 파일을 못 받았으면(끊김) 사진만이라도 — 눌러도 무반응 = 데드클릭
+    if (PV.isOpen()) return;
+    PV.open(p === 'L' ? 0 : 1); layerIn(); odSync();
+  }
+  function closeOv(now) {
+    if (PV && PV.isOpen()) PV.close();   // 홍보지 크게 보기도 이 화면의 창 한 겹
+    if (!ov.innerHTML) { odSync(); return; }
+    if (now) { ov.innerHTML = ''; ov.classList.remove('live'); odSync(); return; }
+    if (S.step === 'grade' && !RM) {
+      var l = curScrn() && curScrn().querySelector('.lst');
+      if (l) { if (FONT.done) waveOn(l); else whenFont(function () { if (l.isConnected && !ov.classList.contains('live')) waveOn(l); }); }
+    }
+    var dim = ov.querySelector('.dim'), bs = ov.querySelector('.bs,.cmodal');
+    if (dim) dim.classList.remove('on');
+    if (bs) { bs.classList.remove('on', 'grab', 'press'); bs.style.transform = ''; }
+    ov.classList.remove('live'); odSync();
+    setTimeout(function () { if (!ov.classList.contains('live')) ov.innerHTML = ''; }, 330);
+  }
+  function userClose() { closeOv(); layerDrop(); }
+
+  // ── 글꼴: 파도의 굵기는 Pretendard Variable(가변 — 굵기가 이어서 변함)을 받은 뒤에만. 4초 안에 못 받으면 색만 움직인다
+  var FONT = { ok: false, done: false, cbs: [] };
+  function whenFont(f) { if (FONT.done) f(); else FONT.cbs.push(f); }
+  (function () {
+    function fin(ok) { if (FONT.done) return; FONT.done = true; FONT.ok = !!ok; FONT.cbs.splice(0).forEach(function (f) { f(); }); }
+    var F = '15px "Pretendard Variable"', TX = '0123456789,원';
+    try {
+      if (!document.fonts || !document.fonts.load) { fin(false); return; }
+      // load()가 돌려준 글꼴이 하나도 없으면(글꼴 CSS를 못 받음) check()는 그래도 참이라 믿지 않는다
+      Promise.all([document.fonts.load('400 ' + F, TX), document.fonts.load('700 ' + F, TX)]).then(function (r) {
+        var faces = r[0].concat(r[1]);
+        fin(faces.length > 0 && faces.every(function (f) { return f.status === 'loaded'; }));
+      }, function () { fin(false); });
+      setTimeout(function () { fin(false); }, 4000);
+    } catch (_) { fin(false); }
+  })();
+
+  // ── 서버(06 웹앱). 읽기 3번, 쓰기 2번(서버 쓰기는 같은 값이면 그대로라 한 번 더 보내도 됨). busy, error = 다시
+  //    keep = 쓰기 — 화면을 닫거나 「활동사진 보러가기」로 떠나도 요청은 끝까지 간다(keepalive)
+  function call06(action, tries, extra, keep) {
+    return new Promise(function (res, rej) {
+      var left = tries;
+      (function one() {
+        var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 15000) : 0;
+        fetch(GAS06 + '?action=' + action + '&k=' + encodeURIComponent(KEY) + (extra || ''), { signal: ac ? ac.signal : undefined, cache: 'no-store', keepalive: !!keep })
+          .then(function (r) { return r.text(); })
+          .then(function (tx) { clearTimeout(t); var j = JSON.parse(tx); if (!j || j.busy || j.error || j.bad) throw 0; res(j); })
+          .catch(function () { clearTimeout(t); if (--left > 0) setTimeout(one, 900); else rej(); });
+      })();
+    });
+  }
+  function setInfo(r) {
+    ['svc', 'who', 'st', 'g', 'again'].forEach(function (k) { if (r && r[k] !== undefined) S.info[k] = r[k]; });
+    if (S.info.svc === '오감' && !setInfo.pre) { setInfo.pre = 1; setTimeout(function () { [IMG.L, IMG.R].forEach(function (u) { var i = new Image(); i.src = u; }); }, 800); }
+  }
+  function showBad() { S.timers.forEach(clearTimeout); closeOv(true); tstHide(); pg.innerHTML = ''; app.classList.add('isbad'); }
+  var ACT = { yes: 'sel_yes', no: 'sel_no', wait: 'sel_wait', nov: 'sel_nov' };
+  // 「선정되지 못했어요」 = 서버 st로 갈림: check(선생님이 이미 정해짐), nov(이미 바우처 없이 신청 — 서버가 그대로 둠), 그 밖 3번
+  function noStep(r) { return r.st === 'check' ? 'check' : r.st === 'nov' ? 'nv' : 'no'; }
+  function resultStep(kind, r) { return kind === 'yes' ? 'done' : kind === 'nov' ? 'nv' : kind === 'wait' ? 'wait' : noStep(r); }
+  // 응답만 놓친 경우(작업은 됨)를 가르려고 실패 뒤 한 번 지금 상태를 묻는다
+  function landed(kind, g, r) {
+    var want = { yes: ['yes'], no: ['no', 'check', 'nov'], wait: ['wait'], nov: ['nov'] }[kind];
+    return want.indexOf(r.st) >= 0 && (kind !== 'yes' || String(r.g == null ? '' : r.g) === String(g));
+  }
+  // ── 누름 = 결과 화면을 바로 그리고(낙관, 11-10 유성 「모든 버튼을 로딩 없이」), 서버엔 뒤에서 차례대로 보낸다.
+  //    Q.cur = 보내는 중 하나, Q.next = 그 뒤에 누른 것 중 마지막 하나(중간 것은 버림 — 서버엔 마지막 누름만 남으면 된다. 1등급 → 잘못 눌렀어요 → 3등급 = 3등급).
+  //    끝내 못 보냈고 그 결과 화면을 아직 보고 있으면 = 실패 화면(다시 보내기). 다른 답을 고르는 중이면 조용히(그 답이 보낸다).
+  //    보내던 누름은 sessionStorage에도(새로고침하면 서버를 보고 안 닿았으면 다시 보냄 — 같은 값이면 서버가 그대로라 두 번 보내도 됨)
+  var Q = { cur: null, next: null }, SSK = 'tf_sel_last';
+  function ssSet(w) { try { sessionStorage.setItem(SSK, JSON.stringify({ k: KEY, kind: w.kind, g: w.g, step: w.step, at: Date.now() })); } catch (_) {} }
+  function ssGet() { try { var o = JSON.parse(sessionStorage.getItem(SSK) || 'null'); return o && o.k === KEY && ACT[o.kind] && STEPS[o.step] && Date.now() - o.at < 600000 ? o : null; } catch (_) { return null; } }
+  function ssClear() { try { sessionStorage.removeItem(SSK); } catch (_) {} }
+  function want(kind, g, step) {
+    var w = { kind: kind, g: g == null ? '' : String(g), step: step };
+    S.pending = null; ssSet(w);
+    if (Q.cur) Q.next = w; else run(w);
+  }
+  function run(w) {
+    Q.cur = w;
+    call06(ACT[w.kind], 2, w.kind === 'yes' ? '&g=' + encodeURIComponent(w.g) : '', true).then(function (r) { fin(w, r); }, function () {
+      // 응답만 놓친 경우(작업은 됨)를 가르려고 지금 상태를 한 번 묻는다
+      call06('sel_get', 1).then(function (r) { fin(w, r.none || landed(w.kind, w.g, r) ? r : null); }, function () { fin(w, null); });
+    });
+  }
+  function fin(w, r) {
+    Q.cur = null;
+    if (r && r.none) { Q.next = null; ssClear(); showBad(); return; }
+    if (r) setInfo(r);
+    if (Q.next) { var n = Q.next; Q.next = null; run(n); return; }   // 더 나중에 누른 것이 이긴다
+    if (!r) {
+      if (S.step === w.step) { S.pending = w; nav('fail', 'none', true); }
+      else ssClear();
+      return;
+    }
+    ssClear();
+    var real = resultStep(w.kind, r);   // 「선정되지 못했어요」인데 선생님이 이미 정해짐(check) 또는 이미 바우처 없이 신청(nv) = 그 화면으로 바꿔 그림
+    if (S.step === w.step && real !== w.step) nav(real, 'none', true);
+  }
+  // 누른 결과 화면 = 서버 답을 안 기다리고 바로
+  function press(kind, g, step) { want(kind, g, step); nav(step, 'fwd'); }
+  function noGuess() { return S.info.st === 'nov' ? 'nv' : 'no'; }   // 서버도 바우처 없이 뒤 「안 됨」은 그대로 둔다(nov)
+
+  // ── 처음: 열쇠 확인(sel_get). a=no = 누른 것을 바로 보냄(sel_no, 같이 보냄 — 기다림 한 번)
+  //    새로고침(이 칸에 step이 있음) = 그 화면 그대로(서버 상태와 맞는 것만 — restore). 「선정되지 못했어요」도 다시 안 보낸다(그사이 다른 답을 골랐을 수 있다)
+  //    ⚠️새로고침인지는 history.state만으로 가르지 않는다 — 크롬은 같은 주소로 새로 열어도(알림톡 링크를 같은 탭에서 다시) 그 칸의 상태를 넘겨준다.
+  //      그걸 새로고침으로 보면 「선정되지 못했어요」를 다시 눌러도 안 보낸다. 그래서 들어온 방식이 reload, back_forward일 때만
+  var NT = (function () { try { return performance.getEntriesByType('navigation')[0].type || ''; } catch (_) { return ''; } })();
+  // 새 열쇠(12-24부터 'T' + 서비스 번호 — 06 선정확인.js _selNewKey_, SEL_VOUCHER_TABS와 같은 차례) = 서버 답 전에 첫 화면을 바로 그린다. 옛 열쇠('S') = 옛 길
+  var KSVC = ['오감', '아청심', '성인', '정신토탈'][+(KEY.match(/^T([1-4])/) || [])[1] - 1] || '';
+  // 늦게 온 답 = 이름과 「다시 여쭤볼게요」 글만 그 자리에서 채운다(고르거나 창을 연 화면을 안 바꿈)
+  function lateInfo(r) {
+    setInfo(S.info.st === undefined && !Q.cur ? r : { svc: r.svc, who: r.who, again: S.info.again === undefined ? r.again : S.info.again });   // 그사이 누른 답의 상태를 옛 상태로 되돌리지 않게
+    var sc = curScrn(); if (!sc) return;
+    var n = sc.querySelector('.who span:not(.bdg):not(.eb3)'); if (n && S.info.who) n.textContent = S.info.who + ' 보호자님';
+    var em = sc.querySelector('[data-act=pick][data-v=notyet] em'); if (em && S.info.again === false) em.innerHTML = NOTYET_LAST;
+    var q3 = S.step === 'wait' && S.info.again === false && sc.querySelector('.q'); if (q3) q3.innerHTML = WAIT_T_LAST;   // 답이 오기 전에 「아직」을 누른 세 번째 집
+  }
+  function boot() {
+    var hs0 = NT === 'reload' || NT === 'back_forward' ? history.state : null;
+    var hs = hs0 && (hs0.tf === 'scr' || hs0.tf === 'layer' || hs0.tf === 'guard') && STEPS[hs0.step] && hs0.step !== 'lfail' ? hs0.step : '';
+    G.on = !!(hs0 && hs0.tf === 'guard');   // 가드 칸에서 새로고침 = 그 칸을 그대로 가드로(또 쌓지 않음)
+    var pend = hs ? ssGet() : null;
+    if (!hs) ssClear();
+    if (hs === 'fail' && !pend) hs = '';   // 실패 화면에서 새로고침 = 보내던 것이 없으면 처음처럼
+    S.d = hs ? (hs0.d || 0) : 0;
+    S.pending = null; S.step = 'loading';
+    S.skel = hs && hs !== 'fail' ? hs : hs === 'fail' ? pend.step : A === 'yes' ? 'grade' : A === 'no' ? 'no' : 'choice';
+    render('none');
+    if (!KEY) { showBad(); return; }
+    var get = call06('sel_get', 3);
+    if (KSVC && !hs) {
+      setInfo({ svc: KSVC });
+      // 끝내 못 받아도 화면은 그대로 — 누르면 그 누름이 보내지고, 안 되면 「다시 보내기」 화면이 말해 준다
+      get.then(function (r) { if (r.none) showBad(); else lateInfo(r); }, function () {});
+      if (A === 'no') { want('no', '', 'no'); nav('no', 'none'); }
+      else if (A === 'yes' && noGrade()) { want('yes', '', 'done'); nav('done', 'none'); }
+      else nav(A === 'yes' ? 'grade' : 'choice', 'none');
+      return;
+    }
+    if (A === 'no' && !hs) {
+      var w = call06('sel_no', 2, '', true).then(function (r) { return { r: r }; }, function () { return { r: null }; });
+      get.then(function (r) {
+        if (r.none) { showBad(); return; }
+        setInfo(r);
+        w.then(function (x) {
+          if (x.r && x.r.none) { showBad(); return; }
+          if (x.r) { setInfo(x.r); nav(noStep(x.r), 'none'); }
+          else { S.pending = { kind: 'no', g: '', step: 'no' }; nav('fail', 'none'); }
+        });
+      }).catch(function () { nav('lfail', 'none'); });
+      return;
+    }
+    get.then(function (r) {
+      if (r.none) { showBad(); return; }
+      setInfo(r);
+      if (hs) { restore(hs, r, pend); return; }
+      if (A === 'yes') { if (noGrade()) { want('yes', '', 'done'); nav('done', 'none'); } else nav('grade', 'none'); }
+      else nav('choice', 'none');
+    }).catch(function () { nav('lfail', 'none'); });
+  }
+  // 새로고침한 화면 = 서버가 그 화면과 맞을 때만 그대로, 아니면 앞 화면. 보내다 끊긴 누름(10분 안)이 서버에 안 닿았으면 다시 보내고 그 결과 화면
+  function restore(hs, r, pend) {
+    if (hs === 'fail') hs = pend.step;
+    if (pend) {
+      if (!landed(pend.kind, pend.g, r)) {
+        want(pend.kind, pend.g, pend.step);
+        nav(pend.step, 'none'); return;
+      }
+      ssClear();
+    }
+    var st = r.st, gr = noGrade() ? 'choice' : 'grade', s = 'choice';
+    if (hs === 'grade') s = gr;
+    else if (hs === 'done') s = st === 'yes' ? 'done' : gr;
+    else if (hs === 'no') s = st === 'check' ? 'check' : (st === 'no' || st === 'nov') ? 'no' : 'choice';
+    else if (hs === 'nv') s = st === 'nov' ? 'nv' : st === 'no' ? 'no' : st === 'check' ? 'check' : 'choice';
+    else if (hs === 'check') s = st === 'check' ? 'check' : 'choice';
+    else if (hs === 'wait') s = st === 'wait' ? 'wait' : 'choice';
+    nav(s, 'none');
+  }
+
+  // ── 누르기
+  // 4번 화면 줄 = 체크팝 후 0.6초(§4.9)
+  function pickRow(el) {
+    if (S.busy) return; S.busy = true;
+    var ck = document.createElement('span'); ck.className = 'card-chk'; ck.innerHTML = '<b>' + SV.pick + '</b>';
+    el.appendChild(ck);
+    requestAnimationFrame(function () { el.classList.add('confirming'); });
+    S.timers.push(setTimeout(function () {
+      S.busy = false;
+      var v = el.dataset.v;
+      if (v === 'yes') { if (noGrade()) press('yes', '', 'done'); else nav('grade', 'fwd'); }
+      else if (v === 'no') press('no', '', noGuess());
+      else press('wait', '', 'wait');
+    }, 600));
+  }
+  function act(a, el) {
+    if (a === 'pick') { pickRow(el); return; }
+    if (a === 'open') { hold(el, function () { openSheet(el.dataset.g); }); return; }
+    if (a === 'close') { userClose(); return; }
+    if (a === 'submit') { press('yes', S.g, 'done'); return; }
+    if (a === 'nvsheet') { hold(el, openNvSheet); return; }
+    if (a === 'nvok') { press('nov', '', 'nv'); return; }
+    if (a === 'gate') { hold(el, openGate); return; }
+    if (a === 'gateYes') { press('yes', 'u', 'done'); return; }
+    if (a === 'undo') { hold(el, undo); return; }
+    if (a === 'redo' || a === 'back') { hold(el, function () { nav('choice', 'back'); }); return; }
+    if (a === 'more') { var href = el.getAttribute('href'); hold(el, function () { location.href = href; }); return; }
+    if (a === 'zoom') { zoom(el.dataset.p); return; }
+    if (a === 'retry') { var p = S.pending; if (p) { want(p.kind, p.g, p.step); nav(p.step, 'fwd'); } return; }
+    if (a === 'reload') { boot(); return; }
+  }
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el || !app.contains(el)) return;
+    if (el.tagName === 'A') e.preventDefault();
+    act(el.dataset.act, el);
+  });
+  // 초록 버튼 누름 = 누른 자리에서 퍼지는 어두움(§5.3)
+  function blWrap(btn) { if (!btn.querySelector(':scope>.bl')) { var bl = document.createElement('span'); bl.className = 'bl'; while (btn.firstChild) bl.appendChild(btn.firstChild); btn.appendChild(bl); } }   // 누르는 순간 글자를 옮기면 맥 사파리가 마우스 누름을 버린다(2026-12-30) → 마우스가 올라올 때 미리
+  function ripple(btn, e) {
+    blWrap(btn);
+    var r = btn.getBoundingClientRect(), x = e.clientX - r.left;
+    var sp = document.createElement('span'); sp.className = 'rip'; sp.style.left = x + 'px';
+    sp.style.setProperty('--rs', Math.ceil(Math.hypot(Math.max(x, r.width - x), r.height / 2) / 15) + 1);
+    btn.appendChild(sp); requestAnimationFrame(function () { sp.classList.add('go'); });
+    function end() { sp.classList.add('fade'); setTimeout(function () { sp.remove(); }, 340); btn.removeEventListener('pointerup', end); btn.removeEventListener('pointerleave', end); }
+    btn.addEventListener('pointerup', end); btn.addEventListener('pointerleave', end);
+  }
+  app.addEventListener('pointerover', function (e) { var b = e.target.closest('.cta,.cm-btn.primary'); if (b && !b.closest('.sk')) blWrap(b); });
+  app.addEventListener('pointerdown', function (e) { var b = e.target.closest('.cta,.cm-btn.primary'); if (b && !b.closest('.sk')) ripple(b, e); });
+  // 창 아래로 끌어 닫기(§4.3-5): 손잡이 줄과 빈 곳을 잡으면 따라 내려가고, 80px 넘게 내리면 닫힘
+  var dragY = null, dragDy = 0, dragEl = null;
+  ov.addEventListener('pointerdown', function (e) {
+    var bs = e.target.closest('.bs.on'); if (!bs || e.target.closest('button')) return;
+    dragEl = bs; dragY = e.clientY; dragDy = 0; bs.classList.add('grab', 'press');
+    try { bs.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  ov.addEventListener('pointermove', function (e) { if (dragY === null) return; dragDy = Math.max(0, e.clientY - dragY); dragEl.style.transform = 'translateY(' + dragDy + 'px)'; });
+  function dragEnd() {
+    if (dragY === null) return;
+    var bs = dragEl; dragY = null; bs.classList.remove('grab', 'press');
+    if (dragDy > 80) userClose(); else bs.style.transform = '';
+  }
+  ov.addEventListener('pointerup', dragEnd); ov.addEventListener('pointercancel', dragEnd);
+
+  boot();
+})();
+</script>
+</body></html>

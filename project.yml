@@ -1,0 +1,8 @@
+name: P
+options: {deploymentTarget: {iOS: "17.0"}}
+settings: {CODE_SIGNING_ALLOWED: "NO", GENERATE_INFOPLIST_FILE: "YES", SWIFT_VERSION: "5.0"}
+targets:
+  A: {type: application, platform: iOS, sources: [A], settings: {PRODUCT_BUNDLE_IDENTIFIER: probe.a}}
+  T: {type: bundle.ui-testing, platform: iOS, sources: [T], dependencies: [{target: A}], settings: {PRODUCT_BUNDLE_IDENTIFIER: probe.t, TEST_TARGET_NAME: A}}
+schemes:
+  P: {build: {targets: {A: all, T: all}}, test: {targets: [T]}}

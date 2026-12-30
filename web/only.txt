@@ -1,0 +1,1 @@
+drag,rc_name,rc_phone,rc_full,rc_full_old,rc_name_old,mo_gate,mo_full,mo_text,fe_text

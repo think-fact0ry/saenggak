@@ -1,0 +1,840 @@
+/* 생각공작소 홈페이지 — 디자인 토큰은 09 합격작(토스식 미니멀)과 동일 */
+:root{
+/* TOKENS:START — docs/1 §3.1 정본, 토큰동기.js 주입. 직접 수정 X (md 고치고 `node 디자인프리뷰/토큰동기.js`) */
+
+  /* 회색 — §3.1 정본(중립 회색 스케일). 필요한 칸만 골라 써도 되나 이름·값은 이대로 */
+  --g50:#f9fafb; --g100:#f2f4f6; --g200:#e5e8eb; --g300:#d1d6db;
+  --g400:#b0b8c1; --g500:#8b95a1; --g600:#6b7684; --g700:#4e5968;
+  --g800:#333d4b; --g900:#191f28;
+  /* 초록 — §3.1 OKLCH 스케일(회색 명도 사다리 고정, green600=브랜드 #3a8a5f 앵커).
+     밝은 50~400 = 토스 weak 실측 기반 재보정(2026-07-04 유성 #e9f8ee 확정 — ex43 실측 C.021·브랜드 H157,
+     100→500 수렴 가중 1/.85/.62/.40/.20으로 이음새 없음. 옛 A안 채도부스트 값 폐기.
+     2026-11-07 유성: green100 = 07 가격 띠 #f0f8f3(C.011), 200~400 = 같은 식을 새 100에 맞춰 다시(P .326 → .085), 50은 그대로) */
+  --green50:#f8fbf9; --green100:#f0f8f3; --green200:#d5efde; --green300:#aee5c3; --green400:#7fca9e;
+  --green500:#57a77a; --green600:#3a8a5f; --green700:#166841; --green800:#01492a; --green900:#002614;
+  --green:var(--green600); --green-dark:var(--green700); --green-bg:var(--green100);  /* 별칭(기존 코드 호환) */
+  /* 시맨틱 */
+  --red:#f04452;           /* 에러·경고 상태(폼 오류·OTP 오류·알림) */
+  --warn:#f5a623;          /* 주의 신호(비오류) — 근태 지각 색 등(유성 확정 2026-07-14). red=오류/warn=주의 구분 */
+  --warn-weak-bg:#fef4e2; --warn-weak-fg:#8a5a00;   /* warn weak(연주황 채움+진한 갈색주황 폰트 — danger-weak 결). ⚠️fg는 2026-09-02 #c07f00→#8a5a00(유성 확정): 옛 값은 이 bg 위 대비 3.07(본문 4.5 미달, 정본에 실측 이력 없었음) → 5.43. 측정=WCAG 2.x 상대휘도 node 계산 2026-09-02 */
+  --ink-on-dark:#F9FBFA;   /* 어두운 배경 흰 글씨(§3.5 line125) */
+  /* 버튼·뱃지 시맨틱 (§4.14 버튼 체계 — 유성 2026-07-02) */
+  --dark:#525966;          /* dark variant(중립 짙은 회색 버튼/뱃지) + 흰 폰트 */
+  --danger:#D25357;        /* danger variant(파괴적 액션 버튼/뱃지) + 흰 폰트. ※--red(#f04452)와 구분: red=상태알림, danger=버튼 */
+  --danger-weak-bg:#fdecee; --danger-weak-fg:#c0392b;   /* danger weak(연빨강 채움+진한빨강 폰트) */
+  --p-disabled:#b7e0c8; --dark-disabled:#c8ccd0; --danger-disabled:#f2cdce;   /* disabled = variant 흐린 버전+흰폰트(회색 아님) */
+  /* 라운드 — §3.3 (2026-11-11부터 폰에서도 안 줄임 = 폰과 PC 같은 값) */
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  /* 토스트 — §5.5 (2026-11-07~08 유성: 알약, g800, 원 18px. 반지름 23 = 14.5px 글자 한 줄 높이 46의 절반 → 한 줄이면 알약, 여러 줄이면 같은 굽이) */
+  --toast-bg:var(--g800); --toast-fg:#F9FBFA; --toast-r:23px; --toast-ck:18px;
+  /* 타입 스케일 — §3.2 (큰 제목 clamp 유동 / 본문 고정) */
+  --fs-display:clamp(28px,6vw,42px); --fs-h1:clamp(24px,3.4vw,30px); --fs-h2:clamp(20px,2.6vw,26px); --fs-sheet:21px; --fs-h3:20px;
+  --fs-title:17px; --fs-body:15px; --fs-sm:13.5px; --fs-caption:12px;
+  /* 스크롤 그라디언트 — §4.13-6 A안. 스크롤바를 숨기는 곳에 "더 있다"를 말하는 그린 2겹.
+     2026-09-05 정본 승격(유성) — 그전엔 provider-map·09가 각자 :root에 복붙한 이중 진실이었다. 값은 지도 원본 그대로 */
+  --sf-bot:linear-gradient(to bottom,rgba(22,104,65,0) 0%,rgba(22,104,65,.055) 100%),
+           linear-gradient(to bottom,rgba(22,104,65,0) 58%,rgba(22,104,65,.115) 100%);
+  --sf-top:linear-gradient(to top,rgba(22,104,65,0) 0%,rgba(22,104,65,.055) 100%),
+           linear-gradient(to top,rgba(22,104,65,0) 58%,rgba(22,104,65,.115) 100%);
+  /* TOKENS:END */
+  /* ── 홈 전용 토큰(동기 대상 아님, 마커 밖) ── */
+  /* 어두운 영상 위 브랜드 초록 — 유성 조절판 확정(2026-08-03, prototype/홈페이지_히어로_브랜드초록_프리뷰.html).
+     스케일 밖 값인 이유: green300(#a7e7c0)은 히어로 배경 최악 지점에서 2.95로 3:1 미달, 이 값이 3.00으로 턱걸이 통과.
+     둘은 RGB 차 (5,1,3)로 육안 구분이 안 되지만 통과선이 갈린다. 색을 다시 만질 땐 그 조절판에서 정하고 옮길 것.
+     ⛔ 흰 배경 글자로 재사용 금지(흰 위 1.39) — 이름 그대로 '어두운 면 위'에서만. */
+  --green-on-dark:#ace8c3;
+  --maxw:1040px;
+  --maxw-read:900px; /* 2단 폭 체계 — 시각/갤러리=inner-wide(1180), 본문·표·텍스트=읽기 폭(900) */
+  --sh1:0 1px 2px rgba(47,111,77,.05), 0 4px 14px rgba(47,111,77,.06);   /* 그림자: 검정 대신 그린 틴트·2겹 */
+  --sh2:0 2px 8px rgba(47,111,77,.08), 0 12px 30px rgba(47,111,77,.12);
+}
+/* 반응형 전용 줄바꿈 헬퍼 */
+br.mo{ display:none; }
+@media (max-width:760px){ br.mo{ display:inline; } br.pc{ display:none; } }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+/* scroll-padding은 전 페이지 공통: 앵커 이동 시 sticky nav(60px)에 안 가리게.
+   풀페이지 전환은 CSS 스냅 대신 index의 JS(휠 1회=1섹션, 700ms 이징)가 담당 */
+html{ scroll-behavior:smooth; scroll-padding-top:60px; }
+body{
+  margin:0; font-family:'Pretendard Variable','Pretendard',-apple-system,sans-serif;
+  background:#fff; color:var(--g900);
+  -webkit-text-size-adjust:100%; -webkit-font-smoothing:antialiased;
+  word-break:keep-all; letter-spacing:-.2px;
+}
+a{ color:inherit; text-decoration:none; }
+img{ max-width:100%; display:block; }
+.inner{ max-width:var(--maxw); margin:0 auto; padding:0 20px; }
+
+/* ── 상단 내비 ── */
+/* border 대신 box-shadow: 높이에 안 잡혀서 calc(100svh - 60px)가 정확히 맞음 */
+.nav{ position:sticky; top:0; background:rgba(255,255,255,.92); backdrop-filter:blur(12px); box-shadow:0 1px 0 var(--g100); z-index:10; }
+.nav .inner{ display:flex; align-items:center; height:60px; gap:28px; }
+.nav .brand{ display:flex; align-items:center; margin-right:auto; }
+.nav .brand img{ height:28px; }
+.nav a.menu{ font-size:15px; font-weight:600; color:var(--g700); padding:6px 2px; }
+.nav a.menu:hover{ color:var(--g900); }
+.nav a.menu.on{ color:var(--green-dark); }   /* 15px 글자 = 본문 4.5 기준 → green700(6.79). green600은 4.22 미달 (§3.1 2026-08-03) */
+.nav a.cta{ font-size:14px; font-weight:700; color:#fff; background:var(--green); padding:9px 16px; border-radius:var(--r-sm); transition:transform .08s; }   /* ⚠️대비 예외: 채움 green600 + 흰 14px = 4.22(4.5 미달)를 알고 고름(유성 2026-10-10 「우상단만 green600」, 프리뷰 3안 중 ①). 히어로 .btn.fill·.drawer a.dcta는 green700 유지 — 이 버튼 하나만 예외. docs/1 §3.1 대비 */
+.nav a.cta:active{ transform:scale(.97); background:var(--green-dark); }   /* 누름 = green700(green600의 active 칸, §3.1 스케일) */
+@media (max-width:600px){ .nav a.menu{ display:none; } }   /* 600: 태블릿(~700px CSS폭)은 PC 내비, 폰만 햄버거 (유성 2026-06-29 태블릿=PC) */
+
+/* ── 첫 화면(fold): nav(60px) 제외한 한 화면을 hero+실시간 띠가 꽉 채움 ── */
+.fold{ display:flex; flex-direction:column; min-height:calc(100vh - 60px); min-height:calc(100svh - 60px); }
+.fold .hero{ flex:1; display:flex; align-items:center; }
+.fold .hero .inner{ width:100%; }
+
+/* ── 히어로 ── */
+.hero{ padding:84px 0 72px; }
+/* 보조 페이지 머리(활동·약관) = 바짝. 인라인 style 금지 — 명시도가 미디어쿼리를 죽여 반응형이 고착됨(2026-07-05 L7 교훈) */
+.hero.compact{ padding:42px 0 20px; }   /* 위 42(유성 2026-08-23, 옛 32 — 세그 바 아래라 숨 한 칸 더) */
+.sec.tight-top{ padding-top:12px; }
+.inner-prose{ max-width:720px; }   /* 약관 칼럼(콘텐츠 680+패딩40) — 헤더·본문 같은 중앙 칼럼(유성 2026-07-05 L1) */
+.inner-prose.prose{ max-width:720px; }   /* .prose(680)가 같은 요소에 붙으면 나중 선언이 이겨 본문만 20px 밀림 — 조합 시 720 고정(헤더와 좌변 정렬) */
+.hero h1{ font-size:var(--fs-h1); font-weight:800; letter-spacing:-.8px; line-height:1.3; margin:0 0 18px; }   /* 페이지 헤더 = 적당히(§4.4 --fs-h1 clamp 23~30) */
+.fold .hero h1{ font-size:44px; letter-spacing:-1.2px; }   /* 랜딩(영상 히어로)만 크게 */
+.hero h1 b{ color:var(--green); font-weight:800; }
+.hero p{ font-size:18px; color:var(--g600); line-height:1.75; margin:0 0 34px; }   /* g500(3.04) → g600(4.62), §3.6-7 */
+.hero .btns{ display:flex; gap:10px; flex-wrap:wrap; }
+@media (max-width:760px){ .hero{ padding:56px 0 48px; } .fold .hero h1{ font-size:31px; } .hero p{ font-size:16px; } }   /* 랜딩만 모바일 31px; 페이지 헤더는 --fs-h1 clamp 자동 */
+
+.btn{ display:inline-block; padding:15px 26px; border-radius:var(--r-md); font-size:16px; font-weight:700; letter-spacing:-.3px; transition:transform .08s; cursor:pointer; border:none; font-family:inherit; }
+.btn:active{ transform:scale(.97); }
+.btn.fill{ background:var(--green); color:#fff; }   /* ⚠️대비 예외: 채움 green600 + 흰 16px = 4.22(4.5 미달)를 알고 고름(유성 2026-10-10 「btn fill 도 그린 600으로 … 어두워서 바꿨는데 그냥 600으로」 — 08-03 green700 되돌림, docs/1 §3.1-3) */
+.btn.fill:active{ background:var(--green-dark); }   /* 누름 = green700(§3.1 스케일의 active 칸) */
+.btn.soft{ background:var(--g100); color:var(--g900); }
+
+/* ── 실시간 신청 띠 (fold 하단) — 우→좌 마키 ── */
+.live{ background:var(--g50); border-top:1px solid var(--g100); padding:20px 0; }
+.live .inner{ display:flex; align-items:center; gap:16px; }
+.live .badge{ display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--green-dark); white-space:nowrap; }
+.live .badge i{ width:7px; height:7px; border-radius:99px; background:var(--green); animation:pulse 1.6s ease-in-out infinite; }
+@keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+/* 배지 끝 ~ inner 우측 라인(=nav 상담신청 버튼 우측 라인)까지가 흐름 영역 */
+.live .marquee{ flex:1; overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  mask-image:linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); }
+.live .static-item{ font-size:14px; color:var(--g700); line-height:22px; white-space:nowrap; }
+.live .track{ display:inline-flex; white-space:nowrap; will-change:transform; animation:tickerFlow 45s linear infinite; }
+.live .half{ display:inline-flex; }
+.live .m-item{ font-size:14px; color:var(--g700); line-height:22px; white-space:nowrap; padding-right:48px; }
+.live .m-item b{ color:var(--g900); font-weight:700; margin-right:2px; }
+@keyframes tickerFlow{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+@media (prefers-reduced-motion:reduce){ .live .track{ animation:none; } }
+
+/* ── 섹션 공통 ── */
+.sec{ padding:64px 0; }
+.sec.tint{ background:var(--g100); }   /* g50은 흰색과 거의 구분 안 돼 리듬이 안 보임 → g100으로 또렷한 패널 교차 */
+/* 메인 홀수 리듬: 차별점·우리가하는일은 중앙 헤드 (스테이트먼트와 호흡 맞춤) */
+.sec.center h2, .sec.center .sub, .sec.center .note-line{ text-align:center; }
+/* 메인 페이지 섹션은 한 화면씩 꽉 채움 */
+.sec.full{ min-height:calc(100vh - 60px); min-height:calc(100svh - 60px); display:flex; align-items:center;
+  padding-block:clamp(40px,6vh,64px) calc(clamp(40px,6vh,64px) + 60px/2); }   /* 세로패딩=반응형 clamp. 아래=위 + nav/2(여기 60px=nav, min-height의 -60px과 동일 상수). 투명 nav가 흐름 위 60px 차지→콘텐츠가 화면중앙 아래로 보임 → nav-중앙 기준 상단 정렬. §5: 매직px 아닌 nav단위·반응형(유성 2026-06-29) */
+.sec.full .inner{ width:100%; }
+.sec h2{ font-size:28px; font-weight:800; letter-spacing:-.7px; margin:0 0 10px; }
+.sec .sub{ font-size:16px; color:var(--g600); margin:0 0 36px; line-height:1.7; }
+.sec.tint .sub{ color:var(--g700); }   /* 회색 면(g100) 위에선 g600이 4.19로 미달 → g700(6.45). §3.1 배경별 통과선 */
+@media (max-width:760px){ .sec{ padding:48px 0; } .sec h2{ font-size:23px; } }
+
+/* ── 서비스 카드 ── */
+.cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }   /* 서비스 3종 — 성인심리 내림(2026-09-11) */
+@media (max-width:980px){ .cards{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:520px){ .cards{ grid-template-columns:1fr; } }
+.card{ background:#fff; border:1px solid var(--g200); border-radius:var(--r-md); padding:26px 22px; transition:border-color .15s, transform .15s; }
+.card:hover{ border-color:var(--green); transform:translateY(-3px); }
+.card .age{ display:inline-block; font-size:12px; font-weight:700; color:var(--green800); background:var(--green-bg); padding:4px 10px; border-radius:99px; margin-bottom:14px; }   /* 초록 틴트 위 글자 = green800(9.62). green600은 3.84 미달 (§3.1-3) */
+.card h3{ font-size:18px; font-weight:700; margin:0 0 8px; letter-spacing:-.4px; }
+.card p{ font-size:14px; color:var(--g600); line-height:1.7; margin:0; }   /* 카드는 흰 배경 → g600(4.62) */
+.sec.tint .card{ border-color:transparent; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+
+/* ── 스테이트먼트(선생님이 갑니다) — 대형 문장 + 순차 등장 ── */
+.statement{ text-align:center; }
+.statement p{ margin:0; }
+.statement .s1{ font-size:22px; font-weight:700; color:var(--g700); letter-spacing:-.6px; margin-bottom:12px; }   /* g100 면 위: g500 2.76 미달 → g700(6.45) */
+.statement .s2{ font-size:60px; font-weight:800; color:var(--g900); letter-spacing:-1.9px; line-height:1.18; margin-bottom:30px; }   /* 정의 단일화 2026-08-03: 옛 56px 선언을 index 인라인 60px가 덮고 있었음 → 실제 렌더값(60/-1.9/1.18)을 여기로 올리고 인라인 제거. 화면은 불변 */
+.statement .s2 b{ color:var(--green); font-weight:800; }
+.statement .s3{ font-size:18px; color:var(--g700); line-height:1.7; margin-bottom:8px; }
+.statement .s4{ font-size:14px; color:var(--g700); }   /* 동일 — g100 면 위 */
+@media (max-width:760px){
+  .statement .s1{ font-size:17px; }
+  .statement .s2{ font-size:40px; letter-spacing:-1.2px; }   /* 옛 38px 선언도 인라인 40px가 덮고 있었음 — 실제 렌더값으로 통합 */
+  .statement .s3{ font-size:16px; }
+}
+
+/* ── 스크롤 등장(reveal) — transform/opacity만 (합성 단계, 렉 없음) ── */
+.reveal{ opacity:0; transform:translateY(26px); transition:opacity .7s ease, transform .7s ease; }
+.reveal.show{ opacity:1; transform:none; }
+.reveal.d1{ transition-delay:.12s; }
+.reveal.d2{ transition-delay:.24s; }
+.reveal.d3{ transition-delay:.36s; }
+@media (prefers-reduced-motion:reduce){ .reveal{ opacity:1; transform:none; transition:none; } }
+
+/* ── 오시는 길 — 지도 좌(inner 왼 라인 정렬) · 정보 우 ── */
+.loc{ display:grid; grid-template-columns:1fr 320px; gap:40px; align-items:stretch; }
+@media (max-width:760px){ .loc{ grid-template-columns:1fr; gap:18px; } }
+.loc-info{ display:flex; flex-direction:column; }
+.loc-name{ font-size:19px; font-weight:800; letter-spacing:-.4px; margin-bottom:10px; }
+.loc-addr{ font-size:15px; color:var(--g700); line-height:1.7; margin-bottom:22px; }
+.loc-label{ font-size:13px; font-weight:700; color:var(--g600); margin-bottom:4px; }
+.loc-label.tel{ margin-top:auto; }   /* 전화 블록을 바닥으로 → 지도 아랫라인과 정렬 */
+.loc-how{ font-size:15px; color:var(--g700); line-height:1.7; }
+.loc-tel{ font-size:30px; font-weight:800; letter-spacing:-.6px; color:var(--green); }
+.loc-map{ position:relative; background:var(--g100); border-radius:var(--r-lg); min-height:400px; overflow:hidden; display:flex; align-items:center; justify-content:center; border:1px solid var(--g200); box-shadow:var(--sh2); }   /* 흰 배경에서 지도가 주인공이 되게 또렷한 프레임 */
+.loc-map .map-link{ font-size:15px; font-weight:700; color:var(--green-dark); }
+/* 어두운 막 없이 — 초록 볼드 문구만 (지도 위 가독용 흰 글로우) */
+.map-guard{ position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center;
+  color:var(--green); font-size:15px; font-weight:800; cursor:pointer;
+  text-shadow:0 0 5px #fff, 0 0 14px #fff, 0 0 22px #fff;
+  opacity:0; transition:opacity .2s; }
+.loc-map:hover .map-guard{ opacity:1; }
+/* 브랜드 마커 — 작은 물방울 핀 (뾰족한 끝이 좌표를 가리키게 bottom 정렬) */
+.nv-pin{ transform:translate(-50%, -100%); pointer-events:none; }   /* SVG 핀: 뾰족한 끝(아래 12,32=하단중앙)이 좌표(센터 위치)에 오게 */
+.nv-pin svg{ display:block; filter:drop-shadow(0 2px 3px rgba(0,0,0,.3)); }   /* 길쭉한 물방울(머리 둥글·아래 뾰족) + 큰 흰 동그라미. CSS 회전사각형은 늘리면 찌그러져 SVG 패스로 (유성 2026-06-29) */
+@media (max-width:760px){ .loc-map{ min-height:280px; } .loc-label.tel{ margin-top:24px; } } /* 모바일은 auto가 안 먹으니 고정 간격으로 띄움 */
+
+/* ── 차별점 노트 ── */
+.note-line{ margin:26px 0 0; font-size:14px; color:var(--g600); line-height:1.7; }
+
+/* ── 활동 캐러셀(메인) — 우→좌 자동 흐름, 3장씩 ── */
+.car{ --car-gap:clamp(5px,1.4vw,11px); display:flex; gap:var(--car-gap); overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -ms-overflow-style:none; }   /* 간격 반응형 축소(유성 2026-06-29: 좁혀 사진 키움) — 모바일 ~5 ~ 데스크톱 11 */
+.car::-webkit-scrollbar{ display:none; }
+.car .act{ flex:0 0 calc((100% - 2*var(--car-gap))/3); scroll-snap-align:start; }   /* PC 3장 — 간격 변수 연동(2칸) */
+@media (max-width:600px){ .car .act{ flex:0 0 calc((100% - var(--car-gap))/2); } }   /* 폰은 2장 — 3장은 사진이 너무 작았음(유성 실기기 2026-08-03). 간격 1칸만 뺌 */
+
+/* ── 캐러셀 진행 점 ── */
+.dots{ display:flex; gap:7px; justify-content:center; margin-top:20px; min-height:7px; }
+.dots i{ width:7px; height:7px; border-radius:99px; background:var(--g200); transition:background .2s; }
+.dots i.on{ background:var(--green); }
+
+/* ── 전체 보기 버튼 (토스식 소프트 그린 필) ── */
+.more-wrap{ margin:36px 0 0; text-align:center; }   /* 점(dots)↔전체보기 간격 확대(유성 2026-06-29) */
+/* 회색 틴트 섹션 위에선 연초록 면이 배경과 1.01:1로 사라짐 → 흰 채움+옅은 그림자(§4.9 "밝은 캔버스 위 옵션 버튼" 조항). 2026-08-03 */
+.btn.more{ background:#fff; color:var(--green-dark); border-radius:99px; padding:14px 28px; font-size:15px; box-shadow:var(--sh1); transition:transform .12s, background .15s, box-shadow .15s; }
+.btn.more::after{ content:'→'; margin-left:8px; transition:transform .15s; display:inline-block; }
+.btn.more:hover{ background:#fff; box-shadow:var(--sh2); }   /* 옛 #ddeee5(토큰 밖 하드코딩) 폐기 — §3.1 운영규칙2 */
+.btn.more:hover::after{ transform:translateX(3px); }
+
+/* 이야기 핵심가치 '활동 이야기 보기' — 평소 텍스트, 호버 시 흰 알약+부드러운 그림자가 떠오름 (유성 2026-06-29) */
+.story-more{ display:inline-flex; align-items:center; gap:6px; font-size:15px; font-weight:600; color:var(--green-dark); background:transparent; padding:13px 26px; border-radius:99px; box-shadow:0 0 0 0 rgba(47,111,77,0); transition:background .25s ease, box-shadow .3s ease, transform .25s ease; }
+.story-more .arr{ display:inline-block; transition:transform .25s ease; }
+.story-more:hover{ background:#fff; box-shadow:var(--sh2); transform:translateY(-2px); }
+.story-more:hover .arr{ transform:translateX(4px); }
+.story-more:active{ transform:translateY(0) scale(.98); }
+
+/* ── 활동 그리드 ── */
+.acts{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }   /* 인스타식 3열 고정 — 줌/모바일에서도 3열 유지, 텍스트만 반응형 축소 */
+@media (max-width:520px){ .acts{ gap:10px; } }
+.act{ border-radius:var(--r-md); overflow:hidden; border:1px solid var(--g200); background:#fff; transition:transform .15s; }
+.act:hover{ transform:translateY(-3px); }
+.act .thumb{ aspect-ratio:4/5; background:var(--g100); }
+.act .thumb img{ width:100%; height:100%; object-fit:cover; }
+.act .body{ padding:clamp(10px,2.6vw,18px) clamp(11px,2.8vw,18px) clamp(12px,2.8vw,18px); }
+.act .date{ font-size:clamp(10px,2.4vw,12px); color:var(--g400); margin-bottom:clamp(3px,1vw,6px); }
+.act h3{ font-size:clamp(12.5px,3.1vw,16px); font-weight:700; margin:0; letter-spacing:-.3px; line-height:1.45; white-space:pre-line; }
+/* 활동 페이지(.acts) = 인스타 피드형 — 여백0·풀블리드·이미지 위 제목 오버레이(유성 2026-06-29, 인스타 @think_fact0ry 참고) */
+.acts{ gap:2px; }
+.acts .act{ position:relative; aspect-ratio:4/5; border:none; border-radius:0; background:var(--g100); overflow:hidden; container-type:inline-size; }   /* 4:5 + cqw(카드폭 기준) 폰트용 컨테이너 */
+.acts .act:hover{ transform:none; }   /* 피드형은 카드 들림 없음 */
+.acts .act .thumb{ position:absolute; inset:0; aspect-ratio:auto; }
+.acts .act .body{ position:absolute; inset:0; padding:clamp(7px,5cqw,16px) clamp(8px,5.5cqw,18px); display:flex; flex-direction:column; justify-content:flex-end;
+  background:linear-gradient(to bottom, rgba(0,0,0,.00) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 48%, rgba(0,0,0,.11) 100%); }   /* 유성 지정 2026-09-07 "조금의 어두움은 있어야겠다" — 09-06에 0으로 뺐던 것을 하단만 .11로 되돌림(상단 어둠은 0 유지). ⚠️.acts .act.doan .body가 더 구체적이라 도안 카드는 자기 값(.60) 유지 */
+.acts .act .date{ display:none; }   /* 피드형은 제목만(인스타처럼) */
+.acts .act h3{ color:var(--ink-on-dark); font-size:clamp(10.7px,8cqw,24.9px); font-weight:550; line-height:1.3; letter-spacing:-.3px; margin:0;
+  text-shadow:0 1px 3px rgba(0,0,0,.45); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }   /* 폰트=카드폭 비례(cqw)라 PC서 이미지와 함께 커짐. §4 ink-on-dark(순백 X). 2줄=유성 2026-09-06. 9cqw→8cqw 축소(유성 2026-09-07 "살짝 크다", PC 기준) — clamp의 px 하한·상한도 같은 8/9로 내림(12→10.7 / 28→24.9) */
+.acts .act.doan h3{ -webkit-line-clamp:3; }   /* 도안 카드만 3줄 — 제목이 AI 2줄본이 아니라 블로그 원제 2줄(t1+t2)이고 t2가 길어 폰에선 감김(폭 12.2 실측) */
+/* 도안 카드만 그라데이션 존치 — 도안 썸네일은 '흰 바탕 선화'라 페이드를 빼면 흰 제목이 흰 종이에 묻혀 안 읽힌다(2026-09-06 실측).
+   유성의 "아예 없애"는 활동사진 3x3 피드 대상이고, 여기는 사진이 아니라 도안이라 조건이 다르다. 활동 카드는 페이드 0 유지. */
+.acts .act.doan .body{ background:linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 23%, rgba(0,0,0,0) 50%, rgba(0,0,0,.60) 100%); }   /* 유성 지정 2026-09-06(상단 어둠 0·하단 .66→.60). 지정 원문의 첫 스톱은 alpha -1인데 크롬 실측상 0으로 클램프돼 계산값이 alpha 0과 완전히 같다 → 브라우저 간 안전하게 0으로 명시(렌더 동일) */
+/* 도안 썸네일 위상단 정렬 + 확대 — 우하단 '생각공작소' 로고를 프레임 밖으로 밀어낸다(유성 2026-09-06 "거슬려서").
+   ⚠️ 배율·적용 여부를 비율로 추측하지 않는다. activities.html이 이미지 우하단을 실제로 훑어 로고를 찾고,
+   있으면 그 로고 상단이 프레임 밖으로 나가는 만큼만 --crop-zoom 을 계산해 넣는다(없으면 .crop-top 자체가 안 붙어 원본 그대로).
+   검출 근거(실측): 도안은 순수 흑백이라 선화 채도 0 / 로고 영역은 채도>30 픽셀이 34.7%(초록 rgb(128,186,159) 등) — 오탐 0으로 갈린다.
+   왜 '있을 때만'인가: tools/도안후처리/벡터정서.py 는 로고 자리에 도안 선이 있으면 로고를 아예 생략한다(tdark 검사).
+   실제로 지금 2건을 4:5 썸네일 규격으로 재현하면 잉크가 세로로 꽉 차 로고가 생략된다 → 로고 없는 썸네일을 크롭하면 도안만 손해다.
+   최소 1.08배는 유성이 지정한 '조금 확대'를 유지하는 하한. A4형 2건은 이 하한이 걸려 1.08(보이는 구간 y0~555.6, 로고까지 여유 77px). */
+.acts .act.crop-top .thumb img{ object-position:50% var(--crop-y,0%); transform:scale(var(--crop-zoom,1)); transform-origin:50% 0; }   /* 도안=로고 픽셀 실측 확대 / 활동 사진=워터마크 기하 계산(activities.html actCrop). 값은 카드마다 JS가 인라인 변수로 넣는다 */
+/* 반응형 웨이트(큰 카드 600) 폐지 — 유성 2026-09-07 "폰트 웨이트 500으로"→"550으로"로 폰·PC 한 값(550)이 됨. ⚠️550은 가변 폰트에서만 실제로 먹는 값 — 같은 날 전환된 Pretendard Variable이 전제다(정적 폰트로 폴백되면 500이나 600으로 반올림). 홈 캐러셀 .car는 700/600 그대로 */
+@media (max-width:520px){ .acts{ margin-left:-20px; margin-right:-20px; } }   /* 모바일 풀블리드(.inner 좌우 패딩 상쇄) */
+/* 페이지 번호 — '아이들의 오늘' 12개/페이지(4×3) */
+.pager{ display:flex; justify-content:center; align-items:center; gap:5px; flex-wrap:wrap; margin-top:30px; }
+.pager button{ min-width:38px; height:38px; padding:0 10px; border:none; background:none; font-family:inherit; font-size:15px; font-weight:600; color:var(--g600); cursor:pointer; border-radius:var(--r-sm); transition:color .12s, background .12s; }
+.pager button:hover{ color:var(--g900); background:var(--g100); }
+.pager button.on{ color:var(--green-dark); font-weight:800; }   /* 현재 페이지 = 초록 볼드(유성) */
+
+/* ── 본문 페이지(이야기 등) ── */
+.prose{ max-width:680px; }
+.prose h2{ font-size:24px; font-weight:800; letter-spacing:-.6px; margin:44px 0 14px; }
+.prose p{ font-size:16.5px; color:var(--g700); line-height:1.95; margin:0 0 16px; }
+.prose ul{ margin:0 0 16px; padding-left:20px; }
+.prose ul li{ font-size:16.5px; color:var(--g700); line-height:1.9; margin:0 0 6px; }
+.prose .lead{ font-size:19px; color:var(--g900); font-weight:600; line-height:1.85; }
+
+/* ── 푸터 ── */
+footer{ border-top:1px solid var(--g100); padding:44px 0 56px; }   /* margin-top 제거 — 회색(절차)/흰여백/선/푸터 문제: 선(border-top)이 직접 경계가 되게(PC 포함) */
+/* (제거 2026-08-03) `footer .cols`·`footer h4`·`footer .biz` — 옛 4열 푸터 잔해, HTML 사용 0건 */
+footer .info{ display:flex; flex-direction:column; gap:8px; margin-bottom:18px; }   /* 크기·색은 아래 재정의(order 블록)가 정본 — 중복 선언 제거 2026-08-03 */
+footer .info .row{ display:flex; flex-wrap:wrap; gap:6px 28px; }
+footer .info .k{ color:var(--g400); font-weight:600; margin-right:7px; }
+footer .legal{ font-size:13px; color:var(--g600); display:flex; gap:18px; flex-wrap:wrap; }
+footer .legal a:hover{ color:var(--g900); }
+
+/* ═══ 디자인 라운드 2 (2026-06-15) ═══ */
+
+/* 섹션 eyebrow 라벨 (hd-hmns 인사이트) */
+.eyebrow{ font-size:13px; font-weight:700; color:var(--green-dark); letter-spacing:.3px; margin:0 0 12px; }
+.sec.center .eyebrow{ text-align:center; }
+.prose .eyebrow{ color:var(--green-dark); font-size:13px; font-weight:700; margin-bottom:4px; }  /* .prose p 특이성에 안 먹히게 */
+
+/* 카드 그림자 고급화 (그린 틴트 2겹) */
+.card{ box-shadow:var(--sh1); }
+.card:hover{ box-shadow:var(--sh2); }
+.sec.tint .card{ box-shadow:var(--sh1); }
+.sec.tint .card:hover{ box-shadow:var(--sh2); }
+
+/* 오감 차별점 — 2x2 이모지 박스 */
+.grid2{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px; max-width:680px; margin:0 auto; }
+.grid2 .fbox{ background:#fff; border:1px solid var(--g200); border-radius:var(--r-md); padding:26px 20px; text-align:center;
+  box-shadow:var(--sh1); transition:border-color .15s, transform .15s, box-shadow .15s; }
+.grid2 .fbox:hover{ border-color:var(--green); transform:translateY(-3px); box-shadow:var(--sh2); }
+.grid2 .fbox .emo{ width:46px; height:46px; margin:0 auto 14px; border-radius:var(--r-md); background:var(--green-bg); color:var(--green); display:flex; align-items:center; justify-content:center; }   /* 이모지→라인 SVG 아이콘(§4) */
+.grid2 .fbox .emo svg{ width:24px; height:24px; }
+.grid2 .fbox h3{ font-size:16px; font-weight:700; margin:0 0 6px; letter-spacing:-.3px; }
+.grid2 .fbox p{ font-size:13.5px; color:var(--g600); line-height:1.6; margin:0; }
+@media (max-width:520px){ .grid2 .fbox{ padding:22px 14px; } .grid2 .fbox .emo{ width:42px; height:42px; } }
+
+/* (제거 2026-08-03) 비전 섹션 `.vision`·인재채용 카드 `.recruit`/`.rcard` — 2026-06-15 삭제된 섹션의 잔해, HTML 사용 0건. 되살릴 땐 git 이력에서. */
+
+/* 모바일 햄버거 + 드로어 */
+.nav .hb{ display:none; margin-left:auto; width:40px; height:40px; border:none; background:none; cursor:pointer; flex-direction:column; justify-content:center; gap:5px; padding:0; }
+.nav .hb span{ display:block; width:22px; height:2px; background:var(--g700); border-radius:2px; margin:0 auto; }
+.drawer{ position:fixed; inset:0; z-index:30; visibility:hidden; }
+.drawer .dim{ position:absolute; inset:0; background:rgba(0,0,0,.4); opacity:0; transition:opacity .28s; }
+.drawer .panel{ position:absolute; top:0; right:0; height:100%; width:84%; max-width:340px; background:#fff;
+  transform:translateX(100%); transition:transform .32s cubic-bezier(.2,.8,.3,1); display:flex; flex-direction:column;
+  padding:14px 28px calc(28px + env(safe-area-inset-bottom)); box-shadow:-10px 0 40px rgba(25,31,40,.16); }
+.drawer.open{ visibility:visible; }
+.drawer.open .dim{ opacity:1; }
+.drawer.open .panel{ transform:none; }
+.drawer .dclose{ align-self:flex-end; width:44px; height:44px; border:none; background:none; font-size:30px; color:var(--g400); cursor:pointer; line-height:1; margin:0 -8px 4px 0; }
+/* 큰 타이포 메뉴 — 빈 흰색을 큰 글자·여백으로 채움 */
+.drawer a{ font-size:24px; font-weight:700; letter-spacing:-.6px; color:var(--g900); padding:17px 2px; border-bottom:1px solid var(--g100); transition:color .15s; }
+.drawer a:first-of-type{ border-top:1px solid var(--g100); }
+.drawer a:active{ color:var(--green); }
+/* 상담 신청 = 하단 고정 그린 버튼 + 그 아래 연락처(메뉴를 아래까지 채움) */
+.drawer a.dcta{ margin-top:auto; background:var(--green); color:#fff; text-align:center; border-radius:var(--r-md); padding:17px; font-size:17px; font-weight:700; letter-spacing:-.3px; border:none; }
+.drawer a.dcta:active{ background:var(--green-dark); }   /* 채움 600·누름 700 — 유성 2026-10-10 「추천대로」 — 홈페이지 채움 = 기본 규칙(600 채움, 700 누름, 흰 글자 4.22 알고 고름), docs/1 §3.1-3 */
+/* 전화번호 = CSS content(::after) 폐기 → 실제 텍스트 노드(.dtel). 복사·낭독기·번역 가능해짐 + g400(2.01) → g700(7.11). 2026-08-03 */
+.drawer .dtel{ white-space:pre-line; text-align:center; margin:16px 0 0; font-size:13px; color:var(--g700); line-height:1.7; }
+@media (max-width:600px){ .nav a.cta{ display:none; } .nav .hb{ display:flex; } }
+@media (min-width:601px){ .drawer{ display:none; } }   /* 데스크톱·태블릿에선 드로어 비표시 (리사이즈 안전망) */
+
+/* 활동 캐러셀 카드: 제목 2줄 클램프 + 고정 높이 (모바일 3줄 방지) */
+.car .act h3{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:clamp(34px,9vw,48px); }
+/* 홈 캐러셀도 인스타 오버레이형 — 라운드·간격 그대로, 흰 카드(아래) 대신 사진 위 제목(유성 2026-06-29) */
+.car .act{ position:relative; aspect-ratio:4/5; overflow:hidden; border:none; background:var(--g100); container-type:inline-size; }   /* 라운드는 .act 기본(var(--r-md)) 유지 */
+.car .act:hover{ transform:translateY(-3px); }
+.car .act .thumb{ position:absolute; inset:0; aspect-ratio:auto; }
+.car .act .body{ position:absolute; inset:0; padding:clamp(9px,5cqw,16px) clamp(10px,5.5cqw,18px); display:flex; flex-direction:column; justify-content:flex-end;
+  background:linear-gradient(to bottom, rgba(0,0,0,.00) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 48%, rgba(0,0,0,.66) 100%); }   /* 유성 지정 2026-09-07 — 상단 어둠만 0으로, 하단 .66은 유지. 그래서 캐러셀은 사진 워터마크가 계속 가려진다(유성 "캐러셀은 워터마크 없애지 않아도됨") = index.html엔 actCrop 미적용 */
+.car .act h3{ color:var(--ink-on-dark); font-size:clamp(12px,8cqw,20px); font-weight:700; line-height:1.3; letter-spacing:-.3px; margin:0; min-height:0;
+  text-shadow:0 1px 3px rgba(0,0,0,.45); -webkit-line-clamp:2; }   /* 카드폭 비례(cqw)·§4 ink-on-dark. 홈 캐러셀=활동글만이라 제목이 항상 AI 2줄본(2026-09-06) */
+@container (min-width:210px){ .car .act h3{ font-weight:600; } }
+
+/* 푸터 — 약관 링크(상단 plain) · 정보(크게/진하게) · 카피라이트 */
+/* 링크(개인정보·교사지원)는 사업정보 아래로 내려 잔잔하게(작게·연하게) */
+footer .inner{ display:flex; flex-direction:column; }
+footer .flinks{ order:2; display:flex; gap:14px; margin:16px 0 0; font-size:11.5px; }
+footer .flinks a{ color:var(--g600); transition:color .15s; }   /* g400=흰배경 대비 미달 → g600(가독, §4.1-7) */
+footer .flinks a:hover{ color:var(--g700); }
+footer .info{ order:1; font-size:13.5px; color:var(--g700); margin-bottom:0; }
+footer .info .row{ gap:8px 28px; }   /* 줄바꿈 시 줄간격(8)을 행간격(8)과 동일하게 → 균일 */
+footer .info .k{ color:var(--g600); font-weight:600; }   /* 라벨(상호명 등) g400→g600: 안 보이던 것 가독 확보(값=g700보다 한 단계 옅게 = 위계) */
+footer .copy{ margin-top:14px; font-size:12px; color:var(--g600); }   /* © 생각공작소 — g500(3.04)은 12px 본문 기준 미달 → g600(4.62) */
+footer .legal a{ color:var(--g600); }   /* privacy '홈으로' — plain */
+footer .legal a:hover{ color:var(--g900); }
+
+/* 자주 묻는 질문 (상담 페이지) */
+.faq{ max-width:680px; }
+.faq .qa{ border-bottom:1px solid var(--g100); }
+.faq .q{ width:100%; text-align:left; list-style:none; cursor:pointer; background:none; border:0; font-family:inherit; position:relative; padding:18px 36px 18px 2px; font-size:16px; font-weight:600; color:var(--g900); -webkit-tap-highlight-color:transparent; }
+/* +/− 마커: 가로막대 항상 + 세로막대는 열리면 사라져 − (부드럽게) */
+.faq .ic{ position:absolute; right:2px; top:50%; width:15px; height:15px; transform:translateY(-50%); pointer-events:none; }
+.faq .ic::before,.faq .ic::after{ content:''; position:absolute; left:0; right:0; top:50%; height:2px; margin-top:-1px; border-radius:2px; background:var(--g400); transition:transform .28s ease; }
+.faq .ic::after{ transform:rotate(90deg); }                      /* 세로 → + */
+.faq .qa.open .ic::after{ transform:rotate(90deg) scaleX(0); }   /* 열리면 세로 사라져 − 만 남음 */
+/* 답: grid 0fr↔1fr — 부드럽게, 닫힘·열림 동시 합성(§4.1-8 의도된 펼침 예외) */
+.faq .a{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1); }
+.faq .qa.open .a{ grid-template-rows:1fr; }
+.faq .a-in{ overflow:hidden; min-height:0; }
+.faq .a-in p{ margin:0; padding:0 2px 20px; font-size:15px; color:var(--g700); line-height:1.8; }
+
+/* 모바일 hero: 아래 왼쪽 (뒷배경/영상 여지) */
+@media (max-width:760px){ .fold .hero{ align-items:flex-end; } .fold .hero .inner{ padding-bottom:8px; } }
+
+/* ── 히어로 배경 영상 (라운드 4) — 2겹 크로스페이드 무한루프 + scrim + 흰 글씨 ── */
+.fold .hero{ position:relative; overflow:hidden; }
+.hero-bg{ position:absolute; inset:0; z-index:0; }
+.hero-bg .hbv{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .8s linear; }
+.hero-bg #hbvA{ opacity:1; }
+.hero-scrim{ position:absolute; inset:0; pointer-events:none;
+  background:
+    linear-gradient(to right, rgba(0,0,0,.5), rgba(0,0,0,.18) 55%, rgba(0,0,0,0) 80%),
+    linear-gradient(to top, rgba(0,0,0,.4), rgba(0,0,0,0) 55%); }
+.fold .hero .inner{ position:relative; z-index:1; }
+.fold .hero h1{ color:var(--ink-on-dark); text-shadow:0 1px 16px rgba(0,0,0,.3); }
+/* 생각공작소 = 어두운 영상 위 밝은 초록. 이력: #5cc08a(최악 2.18) → green400(2.53, 탁하다는 지적) → --green-on-dark(3.00 통과, 유성 조절판 확정 2026-08-03).
+   ⚠️ 3.00은 턱걸이 + 측정은 영상 '대기 화면' 기준이라 재생 중 더 밝은 프레임에선 밑돌 수 있다(§3.5 "배경이 고정 아니면 색만으로 못 푼다").
+   더 확실히 하려면 색이 아니라 글자 뒤 scrim을 얹는 쪽이 답 — 유성이 깔개 0%를 선택했으므로 지금은 색만. */
+.fold .hero h1 b{ color:var(--green-on-dark); }
+.fold .hero p{ color:rgba(249,251,250,.9); text-shadow:0 1px 12px rgba(0,0,0,.32); }
+.fold .hero .btn.soft{ background:rgba(255,255,255,.92); color:var(--g900); }
+@media (prefers-reduced-motion:reduce){ .hero-bg .hbv{ transition:none; } }
+
+/* 플로팅 버튼: 히어로(영상) 위에선 반투명 글래스, 스크롤 후엔 기본 흰 버튼 */
+.fab.on-hero .f{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.45); color:rgba(255,255,255,.92); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:0 2px 12px rgba(0,0,0,.18); }
+.fab.on-hero .f:hover{ background:rgba(255,255,255,.28); color:#fff; border-color:#fff; }
+
+/* (제거 2026-08-03) `.prose ul.prog` 오감 프로그램 리스트 — HTML 사용 0건 */
+
+/* ── 우하단 플로팅 SNS 버튼 ── */
+.fab{ position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:10px; z-index:20; }
+/* 브랜드 원색 대신 사이트 팔레트(흰 바탕·그레이 아이콘·호버 그린)로 톤 통일 */
+.fab .f{ width:48px; height:48px; border-radius:99px; display:flex; align-items:center; justify-content:center; background:#fff; color:var(--g500); border:1px solid var(--g200); box-shadow:0 2px 10px rgba(0,0,0,.07); transition:transform .12s, color .25s, border-color .25s, background-color .25s, box-shadow .25s, translate .3s cubic-bezier(.22,.7,.25,1); }
+.fab .f:hover{ transform:translateY(-2px); color:var(--green); border-color:var(--green); }
+.fab .f:active{ transform:scale(.94); }
+.fab .f svg{ width:22px; height:22px; }
+/* 맨 위로 — 300px 내려가면 나타남(페이지마다 #toTop .show). 모든 페이지 같은 규칙(유성 2026-10-10):
+   자리는 늘 맨 아래(모서리)에 있고, 숨어 있는 동안엔 SNS 셋이 그 자리까지 내려와 있다가 나타나면 같이 미끄러져 올라간다.
+   (옛: 홈은 빈 자리를 비워 둬 네이버 아래가 뜨고, 서브는 자리를 없애 화살표가 생길 때 버튼이 툭 밀렸다)
+   한 칸 = 자기 높이 + 간격(10px) — translate 속성이라 hover·누름 transform과 겹쳐도 안 튄다. :has 못 쓰는 브라우저는 옛 홈 모양(빈 자리)으로 남는다 */
+.fab .top{ display:flex; opacity:0; pointer-events:none; transform:translateY(6px); transition:opacity .25s, transform .25s, color .25s, border-color .25s, background-color .25s; }
+.fab .top.show{ opacity:1; pointer-events:auto; transform:none; }
+.fab:has(.top):not(:has(.top.show)) .f:not(.top):not(.ask){ translate:0 calc(100% + 10px); }
+@media (prefers-reduced-motion:reduce){ .fab .f{ transition:none; } }
+@media (max-width:760px){ .fab{ right:14px; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); } .fab .f{ width:44px; height:44px; } }   /* 크롬 135+ 안드로이드는 아래 제스처 막대 자리(chin)가 스크롤 때 주소창처럼 접혔다 펴지며 화면 높이를 바꾼다 → bottom만 쓰면 버튼이 같이 출렁(유성 10-10 「고정이어야지」). 막대 높이 env(safe-area-inset-bottom)가 접힘을 따라 같이 변해 더하면 화면 기준 제자리(developer.chrome.com/docs/css-ui/edge-to-edge 빠른 경로 calc(env()+px)) */
+
+/* ── 서비스 안내 — 풀페이지(JS, 홈과 동일 600ms 이징) + 탭 ── */
+/* 한 화면씩 고정. 스크롤 제어는 JS가 전담(CSS 스냅 미사용 — 홈과 같은 결, 자유 흔들림 없음) */
+.sp{ position:relative; min-height:calc(100vh - 60px); min-height:calc(100svh - 60px); min-height:calc(100dvh - 60px); padding:40px 0; }   /* dvh=실제 현재 뷰포트(svh는 일부 모바일/태블릿 브라우저서 ~40px 작게 잡혀 다음 섹션이 약하게 비침) → 한 화면 꽉 채움 */
+.sp1{ display:flex; align-items:center; padding:28px 0 56px; }  /* 세로 중앙에서 살짝 위로(아래 여백↑) — 화살표 무게 보정, 92는 과해 56으로 */
+.sp-mid{ display:flex; align-items:center; padding:clamp(40px,6vh,56px) 0; }  /* 대칭(반응형 clamp). 상단기준=스티키 *중앙*(하단 아님, 유성 2026-06-29): 스티키/2(~26)≈화살표(~28)라 [스티키중앙,화살표] 중앙≈박스 중앙=대칭 → 콘텐츠 ~12px↑. §5 반응형 */
+.sp.tint{ background:var(--g50); }                     /* 바우처 절차 페이지 배경 */
+.sp .inner{ width:100%; max-width:var(--maxw-read); }   /* 760→900: 좌우 흰여백 과다 해소, 푸터·이야기와 폭 정합(2단 체계 본문 tier) */
+@media (max-width:600px){ .sp{ padding:36px 0 36px; min-height:0; }   /* 600: 폰만 흐름 레이아웃. 태블릿(~700)은 PC 섹션(dvh 채움) */
+  .sp1, .sp-mid{ align-items:flex-start; }
+  .sp1{ padding-top:18px; }                      /* 첫 페이지(바우처 안내 박스)만 nav 아래 바짝 — 위 여백 과다 방지 */
+  .sp-next{ display:none !important; }          /* 페이지 화살표 불필요 */
+  .sp.sp-money{ background:var(--g50); }         /* 돈(이용료) 페이지만 회색 */
+  .sp.tint{ background:#fff; padding-top:56px; }  /* 절차는 흰색(돈 회색과 분리). 칩이 없어 헤딩이 바로 와 좁아 보이므로 위 패딩만 키워 균형(아래는 .sp 36) */
+  footer{ margin-top:0; }                         /* 흰 여백(40px) 제거 — 절차(흰)와 푸터는 border-top 선 하나로 구분 */
+}
+
+/* 절차 아래 신청 버튼 — 폰(≤600) 전용: PC·태블릿은 nav 상담신청이 상존하고, 폰만 CTA가 드로어에 숨어 여기가 유일 노출(유성 2026-07-05 L2) */
+.steps-cta{ display:none; }
+@media (max-width:600px){ .steps-cta{ display:block; text-align:center; background:var(--green); color:#fff;
+  border-radius:var(--r-md); padding:15px; font-size:16px; font-weight:700; letter-spacing:-.3px; margin:18px 0 4px; transition:transform .08s; }
+  .steps-cta:active{ transform:scale(.97); background:var(--green-dark); } }
+
+/* 페이지 공통 헤더(2·4페이지) */
+.sp-head{ font-size:26px; font-weight:800; letter-spacing:-.6px; margin:0 0 18px; }
+@media (max-width:600px){ .sp-head{ font-size:22px; } }
+/* 모바일 전용 페이지 구분선 — 색으로 안 나뉘는 경계(intro↔차별점/강점)에. 양끝 페이드(=얇아 보임)·짧고 가운데 정렬 */
+.mdiv{ display:none; border:none; }
+@media (max-width:600px), (pointer:coarse){ .mdiv{ display:block; height:2px; width:60%; max-width:220px; margin:0 auto;
+  background:linear-gradient(to right, transparent 0%, var(--g200) 30%, var(--g200) 70%, transparent 100%); } }
+/* contact 임베드 폼(흰)↔FAQ(흰) 경계선 — .mdiv와 조건 통일: 모바일/터치 전용, PC=여백(§4.7. 유성 2026-07-05 L8) */
+.faq-div{ display:none; border:none; }
+@media (max-width:600px), (pointer:coarse){ .faq-div{ display:block; height:2px; width:60%; max-width:220px; margin:30px auto;
+  background:linear-gradient(to right, transparent 0%, var(--g200) 30%, var(--g200) 70%, transparent 100%); } }
+
+/* 아래로 내려가는 힌트 — > 모양을 90° 돌려(아래 방향) 가로로 길게, 하단 중앙 */
+.sp-next{ position:absolute; left:50%; bottom:14px; transform:translateX(-50%); background:none; border:none;
+  cursor:pointer; padding:8px 18px; color:var(--g400); line-height:0; animation:nextBob 1.9s ease-in-out infinite; }
+.sp-next svg{ width:48px; height:14px; display:block; }
+.sp-next:hover{ color:var(--green); }
+@keyframes nextBob{ 0%,100%{ transform:translate(-50%,0); } 50%{ transform:translate(-50%,5px); } }
+@media (prefers-reduced-motion:reduce){ .sp-next{ animation:none; } }
+
+/* 서비스 안내 + 탭 = 한 박스로 묶어 아래 오감 소개와 분리 */
+.svc-hero-box{ text-align:center; background:var(--g50); border-radius:var(--r-lg); padding:26px 22px; margin-bottom:34px; }
+.svc-hero-box h1{ font-size:26px; font-weight:800; letter-spacing:-.8px; margin:0 0 6px; }
+.svc-hero-box p{ font-size:14.5px; color:var(--g700); margin:0; line-height:1.6; }   /* g50 면 위: g600은 4.42로 미달 → g700(6.86) */
+@media (max-width:600px){ .svc-hero-box{ padding:22px 16px; margin-bottom:26px; } .svc-hero-box h1{ font-size:23px; } }
+
+/* 탭(세그먼트) */
+.svc-tabs{ display:flex; width:fit-content; justify-content:center; gap:4px; flex-wrap:nowrap; margin:18px auto 0; background:var(--g100); border-radius:99px; padding:5px; }
+.svc-tab{ font-family:inherit; font-size:15px; font-weight:700; letter-spacing:-.3px;
+  color:var(--g700); background:transparent; border:none; border-radius:99px;   /* 트랙(g100) 위 비활성 탭 — g500 2.76 미달 → g700(6.45) */
+  padding:9px 16px; cursor:pointer; transition:color .15s, background .15s, box-shadow .15s; }
+.svc-tab:hover:not(.on){ color:var(--g900); }
+.svc-tab.on{ color:var(--green-dark); background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+
+/* 스크롤 시 재등장 슬림 서비스탭 (히어로 탭이 화면 밖일 때만 — 영구 2번째 내비 아님) */
+.svc-sticky{ position:fixed; top:60px; left:0; right:0; z-index:9; padding:8px 0; background:rgba(255,255,255,.9); backdrop-filter:blur(12px); box-shadow:0 1px 0 var(--g100); transform:translateY(-100%); opacity:0; transition:transform .25s ease, opacity .25s ease; pointer-events:none; }
+.svc-sticky.show{ transform:translateY(0); opacity:1; pointer-events:auto; }
+.svc-sticky .inner{ display:flex; width:fit-content; gap:4px; justify-content:center; margin:0 auto; padding:5px; background:var(--g100); border-radius:99px; }
+/* 활동 페이지 세그 바(활동사진/도안) — 상단 상시(유성 픽 2026-08-23 프리뷰 ②). 바우처 .svc-sticky와 같은 트랙·.sst 버튼, 나타남/숨김 없이 nav 아래 sticky */
+.act-segbar{ position:sticky; top:60px; z-index:9; padding:8px 0; background:rgba(255,255,255,.9); backdrop-filter:blur(12px); box-shadow:0 1px 0 var(--g100); }
+.act-segbar .inner{ display:flex; width:fit-content; gap:4px; justify-content:center; margin:0 auto; padding:5px; background:var(--g100); border-radius:99px; }
+@media (max-width:600px){ .act-segbar .inner{ width:auto; gap:3px; padding:4px; margin:0 14px; } }
+.acts-empty{ grid-column:1/-1; color:var(--g600); font-size:15px; line-height:1.7; padding:28px 0 8px; }   /* 도안 0건(첫 도안 글 전) */
+.acts-empty a{ color:var(--green); font-weight:600; }
+/* 활동 페이지 머리 ↔ 피드 (유성 2026-11-29): 부제 아래 36 → 인스타 탭 줄(docs/1 §4.20-3, 값 = /continue .igt) → 검정 밑줄이 첫 줄 사진에 닿음(아래 여백 0) */
+.hero.compact.act-hero{ padding-bottom:0; }
+.act-hero p{ margin-bottom:0; }
+.sec.tight-top.act-top{ padding-top:36px; }
+.igt{ display:grid; grid-template-columns:repeat(3,1fr); --u:calc(min(100vw, 430px) / 1080); margin:0; }   /* 칸 = 아래 3열 격자와 같은 폭, 크기 = 앱 폭 430 기준 비율(PC에서 안 커짐) */
+.igt span{ position:relative; display:flex; justify-content:center; height:calc(var(--u) * 98); cursor:default; -webkit-user-select:none; user-select:none; }
+.igt svg{ width:calc(var(--u) * 60); height:calc(var(--u) * 60); color:var(--g600); transition:transform .12s; }
+.igt span.press svg{ transform:scale(.93); }
+.igt .on svg{ color:var(--g900); }
+.igt .on::after{ content:''; position:absolute; left:25%; right:25%; bottom:0; height:calc(var(--u) * 6); background:var(--g900); }
+@media (max-width:520px){ .igt{ margin-left:-20px; margin-right:-20px; } }   /* 폰 = 사진처럼 화면 끝까지(.acts 풀블리드와 같은 폭 — 세 칸이 사진 세 열과 맞음) */
+.sst{ font-family:inherit; font-size:14px; font-weight:700; letter-spacing:-.3px; color:var(--g700); background:transparent; border:none; border-radius:99px; padding:8px 15px; cursor:pointer; transition:color .15s, background .15s, box-shadow .15s; }   /* 트랙(g100) 위 — g700 */
+.sst:hover:not(.on){ color:var(--g900); }
+.sst.on{ color:var(--green-dark); background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+@media (max-width:600px){ .svc-sticky .inner{ width:auto; gap:3px; padding:4px; margin:0 14px; } .sst{ flex:1 1 0; min-width:0; font-size:12.5px; letter-spacing:-.4px; padding:8px 4px; white-space:nowrap; text-align:center; } }
+@media (max-width:600px){ .svc-tabs{ width:auto; flex-wrap:nowrap; gap:3px; margin:18px 14px 0; } .svc-tab{ flex:1 1 0; min-width:0; font-size:12.5px; letter-spacing:-.4px; padding:9px 4px; white-space:nowrap; text-align:center; } }
+/* PC(마우스) 바우처 첫 섹션을 한 화면에 — 탭만 가운데, 제목과 부제는 화면에서 뺀다 (유성 2026-09-13)
+   왜: 첫 섹션 829px이 창 안쪽 849px 미만에서 휠 1회에 안 넘어가고 90%만 내려갔다(풀페이지 go()의 긴 섹션 규칙).
+   탭 = 가운데 고정: 스크롤 뒤 붙는 .svc-sticky 탭도 화면 가운데라 같은 축이어야 한다(탭 오른쪽 한 줄 안은 269px 어긋나 기각).
+   h1은 화면에서만 숨긴다(.sr-only와 같은 방식) — 이 페이지의 유일한 h1이라 문서 구조와 검색엔 남긴다.
+   폰(≤600)과 터치 태블릿은 기존 박스 그대로. 실측과 기각안 = 부모 레포 백로그 §🏠 스크롤 멈춤 항목. */
+@media (min-width:761px) and (pointer:fine){
+  .svc-hero-box{ padding:16px 22px; margin-bottom:20px; }
+  .svc-hero-box h1{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  .svc-hero-box p{ display:none; }
+  .svc-tabs{ margin:0 auto; }
+}
+/* 낮은 창에서만 첫 섹션 아래 여백 56→36 (유성: 전체에 주면 페이지가 눌려 보인다 → 한 휠에 안 담기는 곳만)
+   기준 740 = 위 규칙 적용 후 첫 섹션 717px(가장 긴 탭 내용 535px 기준) + 20, 섹션 높이의 소수점 때문에 737px 창에서도 멈춰 여유 3px. 탭 내용 높이가 바뀌면 다시 잴 것. */
+@media (min-width:761px) and (pointer:fine) and (max-height:740px){ .sp1{ padding-bottom:36px; } }
+
+/* 패널 — 탭 전환 시 박스가 위아래로 안 움직이게 4개를 같은 그리드 셀에 겹쳐 쌓아 컨테이너 높이를 가장 큰 패널로 고정 */
+.svc-stack{ display:grid; }
+.svc-stack > .svc-panel{ grid-area:1/1; display:block; visibility:hidden; opacity:0; transition:opacity .22s ease; pointer-events:none; }
+.svc-stack > .svc-panel.on{ visibility:visible; opacity:1; pointer-events:auto; }
+.svc-chip{ display:inline-block; font-size:12px; font-weight:700; color:var(--green800); background:var(--green-bg); padding:5px 12px; border-radius:99px; margin-bottom:18px; }   /* 초록 틴트 위 = green800(9.62) */   /* 칩→제목 간격(14→18, 덜 빽빽하게) */
+.svc-panel h2{ font-size:28px; font-weight:800; letter-spacing:-.7px; margin:0 0 14px; }
+.svc-panel .lead{ font-size:18px; color:var(--g900); font-weight:600; line-height:1.8; margin:0 0 12px; }
+.svc-panel .desc{ font-size:16px; color:var(--g700); line-height:1.9; margin:0 0 28px; }
+@media (max-width:600px){ .svc-panel h2{ font-size:24px; } .svc-panel .lead{ font-size:16.5px; } .svc-panel .desc{ font-size:15.5px; } }
+
+/* 이미지 자리(추후 실제 사진 교체) — img2.png 참고: 텍스트 아래 3장 가로열 */
+.ph-gallery{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:0 0 32px; }
+.ph-img{ aspect-ratio:1/1; width:100%; object-fit:cover; background:var(--g100); border-radius:var(--r-md); display:block; }
+.ph-ph{ aspect-ratio:1/1; width:100%; background:var(--g100); border-radius:var(--r-md); } /* 이미지 넣기 전 회색 placeholder */
+/* 모바일: 3장을 화면 좌우 끝까지·사이 간격 없이 꽉 채움(여백 제거, 1:1 유지) */
+@media (max-width:600px){ .ph-gallery{ gap:0; margin:0 -20px 26px; width:calc(100% + 40px); } .ph-img,.ph-ph{ border-radius:0; } }
+
+/* 한눈에 보기 */
+.facts{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:0 0 28px; }
+@media (max-width:640px){ .facts{ grid-template-columns:repeat(2,1fr); gap:10px; margin-top:0; margin-bottom:0; } .price{ margin-bottom:22px; } }   /* 모바일도 부등호 유지: 묶음 사이 22px > 박스끼리 10px (옛 10 vs 10 = 안 나뉨) */
+.fact{ background:#fff; border:1px solid var(--g200); border-radius:var(--r-md); padding:18px 14px; text-align:center; }
+.fact .k{ display:block; font-size:12px; font-weight:700; color:var(--g600); margin-bottom:6px; }   /* F11: 라벨 톤=푸터 g600 정렬(옛 g500, 2026-07-05) */
+.fact .v{ display:block; font-size:18px; font-weight:800; color:var(--green-dark); letter-spacing:-.4px; }   /* 18px < 18.66 = 큰글씨 예외 밖 → 4.5 기준 → green700 */
+.fact .v small{ font-size:13px; font-weight:700; color:var(--g600); }
+
+/* 가격 */
+/* 아래 .facts와의 간격 = 박스끼리 간격(12px)보다 확실히 크게 — "묶음 사이 > 묶음 안"(§4.7). 옛 4px는 부등호가 뒤집혀 4박스가 가격 카드 아랫단처럼 붙어 보였음(유성 지목) */
+.price{ background:#fff; border:1px solid var(--g200); border-radius:var(--r-lg); padding:22px; margin:0 0 30px; }
+.price .ptop{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.price .ptop .t{ font-size:21px; font-weight:800; color:var(--g900); letter-spacing:-.5px; }
+.price .ptop .t small{ display:block; font-size:12.5px; font-weight:600; color:var(--g600); margin-top:3px; letter-spacing:0; }
+.price .ptop .a{ font-size:26px; font-weight:800; color:var(--green); letter-spacing:-.6px; }
+.price .ptop .a small{ font-size:14px; font-weight:700; color:var(--g600); }
+.price .pnote{ font-size:13.5px; color:var(--g600); line-height:1.7; margin:14px 0 16px; }
+.ptable{ width:100%; border-collapse:collapse; font-size:14px; }
+.ptable th, .ptable td{ padding:9px 8px; text-align:center; border-bottom:1px solid var(--g100); }
+.ptable th{ color:var(--g600); font-weight:700; font-size:12.5px; }
+.ptable td{ color:var(--g700); }
+.ptable td.own{ font-weight:800; color:var(--g900); }
+.ptable tr:last-child td{ border-bottom:none; }
+
+/* (제거 2026-08-03) 옛 차별점 카드 `.svc-sec-t`·`.diff`/`.d`/`.e` — 현재는 `.diff2`(사진+번호 리스트)를 쓰고 이 벌은 HTML 사용 0건 */
+
+/* 차별점(오감) — 좌 활동사진(4:5 크로스페이드) + 우 번호 리스트 */
+.diff2{ display:grid; grid-template-columns:.92fr 1.08fr; gap:34px; align-items:stretch; }
+.diff-cf{ position:relative; width:100%; aspect-ratio:4/5; border-radius:var(--r-lg); overflow:hidden; background:var(--g100); align-self:center; }
+.diff-cf img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 1s ease; }
+.diff-cf img.on{ opacity:1; }
+.diff-cf .scrim{ position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.5), rgba(0,0,0,0) 46%); pointer-events:none; }
+.diff-cf .cta{ position:absolute; right:14px; bottom:12px; z-index:2; color:var(--ink-on-dark); font-size:14px; font-weight:400; text-decoration:none; display:inline-flex; align-items:center; gap:5px; text-shadow:0 1px 6px rgba(0,0,0,.45); }
+.diff-cf .cta svg{ width:14px; height:14px; }
+.bn-list{ display:flex; flex-direction:column; }
+/* 각 항목을 flex:1로 등분하고 내용을 세로 중앙에 → 구분선이 두 항목의 정확히 가운데로, 마진 키워도 안 튀어나감 */
+.bn{ flex:1 1 0; display:grid; grid-template-columns:auto 1fr; column-gap:20px; padding:14px 0; border-top:1px solid var(--g200); align-items:start; align-content:center; }
+.bn:first-child{ border-top:none; padding-top:0; }
+.bn .num{ font-size:30px; font-weight:800; color:var(--green); line-height:1; letter-spacing:-1.5px; min-width:42px; }
+.bn .tx h3{ font-size:18px; font-weight:800; letter-spacing:-.4px; margin:2px 0 10px; }
+.bn .tx p{ font-size:14.5px; color:var(--g700); line-height:1.68; margin:0; }
+@media (max-width:600px){
+  .diff2{ grid-template-columns:1fr; gap:24px; align-items:start; }
+  .diff-cf{ max-width:380px; margin:0 auto; align-self:auto; }
+  .bn{ flex:none; padding:16px 0 14px; }   /* 등분 대신 자연 흐름 + 위16/아래14로 시각 중앙 보정 */
+  .bn .num{ font-size:26px; min-width:38px; }
+  .note-right{ margin-top:24px; }   /* '같이 봐요'↔'남는 시간도…' 간격(좁다 → 더 띄움) */
+}
+
+/* 차별점 노트 — 박스 바로 아래 오른쪽에 붙임 */
+.note-right{ text-align:right; margin:12px 0 0; }
+
+/* ── 태블릿(터치, 폰보다 넓음) = PC 레이아웃이되 풀페이지 강제 해제 ──
+   강제 전체화면(dvh)이 ①스크롤 시 주소창 따라 높이가 변해 덜컹이고 ②짧은 내용을 한 화면에 늘려 상하 여백이 과함 → 자연 흐름으로 압축(상하↓·좌우 여백↑, 2섹션 읽힘).
+   데스크톱(마우스)은 JS 풀페이지 유지, 폰(≤600)은 모바일 블록 담당. (유성 2026-06-29) */
+@media (pointer:coarse) and (min-width:601px){
+  .sp{ min-height:0; padding:30px 0; }              /* 강제 전체화면 해제 + 상하 여백 축소 */
+  .sp1, .sp-mid{ align-items:flex-start; }          /* 가운데 정렬(과여백) → 위 정렬 */
+  .sp1{ padding:32px 0 44px; }
+  .sp-mid{ padding:48px 0 48px; }                   /* 위아래 여백 더(유성 2026-06-29: 더 주자) */
+  .sp.tint{ padding-top:64px; }                     /* 절차는 칩이 없어 헤딩이 위 회색경계에 붙음 → 위 패딩 더(모바일 tint와 같은 결) */
+  .sp-next{ display:none; }                         /* 풀페이지용 화살표 불필요 */
+  .sp .inner{ padding:0 34px; }                     /* 좌우 여백 20→34 (가장자리 붙음 완화) */
+  .diff-cf{ align-self:stretch; aspect-ratio:auto; } /* 사진을 글 열 높이에 맞춰 늘림 → 01~04가 사진 안에(PC처럼). 좁은 태블릿서 사진이 짧아 01이 위로 튀어나오던 것 해결 */
+}
+
+/* 공통강점(오감 외 서비스) — 번호 리스트 2열, 이모지 폐기(§4) */
+.feats{ display:grid; grid-template-columns:1fr 1fr; gap:30px 36px; }
+.feat .fn{ font-size:28px; font-weight:800; color:var(--green); line-height:1; letter-spacing:-1.2px; margin-bottom:12px; }
+.feat h3{ font-size:18px; font-weight:800; letter-spacing:-.4px; margin:0 0 8px; }
+.feat p{ font-size:14.5px; color:var(--g700); line-height:1.7; margin:0; }
+@media (max-width:640px){ .feats{ grid-template-columns:1fr; gap:24px; } }
+
+/* 바우처 이용 절차 — 가로형 박스 + 사이 화살표(순서) */
+.steps{ display:flex; align-items:stretch; gap:8px; margin:0 0 12px; }
+.steps .step{ flex:1; }
+.step-arrow{ flex:0 0 auto; display:flex; align-items:center; color:var(--g400); }
+.step-arrow svg{ width:11px; height:18px; }
+@media (max-width:600px){
+  /* 전체를 흰 박스 하나로 감싸고, 안은 세로 타임라인(번호 점 + 연결선) — 개별 박스 X */
+  .steps{ flex-direction:column; align-items:stretch; gap:0; margin:14px 0 8px;
+    background:#fff; border:1px solid var(--g200); border-radius:var(--r-md); padding:30px 20px; }
+  .step-arrow{ display:none; }
+  .steps .step{ flex:none; display:grid; grid-template-columns:28px 1fr; column-gap:14px;
+    background:none; border:none; border-radius:0; padding:0 0 26px; position:relative; }
+  .steps .step:last-child{ padding-bottom:0; }
+  .step .n{ grid-column:1; grid-row:1 / span 2; margin-bottom:0; }
+  .step b, .step p{ grid-column:2; }
+  .step b{ margin:2px 0 6px; min-height:28px; display:flex; align-items:center; }
+  .steps .step:not(:last-child)::before{ content:''; position:absolute; left:13px; top:32px; bottom:0; width:2px; background:var(--g200); }
+}
+.step{ background:#fff; border:1px solid var(--g200); border-radius:var(--r-md); padding:20px 18px; }
+/* 신청 기간 페이지로(입구 ① — 2026-10-24 8차 유성 「권장대로」, 10-31 라이브): 1번 칸 「신청과 접수」 밑. 누르면 .93(§5.3-2).
+   굵기 700 = 유성 11-01 지정(docs/1 §3.2 사다리는 링크 500, 700은 제목 — 이 링크만 예외, 원칙은 안 바꿈) */
+.step .plink{ display:inline-block; margin-top:10px; font-size:14px; font-weight:700; color:var(--green-dark); text-decoration:none; transition:transform .12s; }
+.step .plink:active{ transform:scale(.93); }
+@media (hover:hover){ .step .plink:hover{ text-decoration:underline; text-underline-offset:2px; } }
+@media (max-width:600px){ .step .plink{ grid-column:2; justify-self:start; margin-top:8px; } }
+.step .n{ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:99px;
+  background:var(--green); color:#fff; font-size:14px; font-weight:800; margin-bottom:12px; }
+.step b{ display:block; font-size:16px; font-weight:800; letter-spacing:-.4px; margin-bottom:10px; }
+.step p{ font-size:13.5px; color:var(--g700); line-height:1.65; margin:0; }
+/* 절차 안내(좌) + 대표전화(우)를 한 줄 양끝 정렬 — 양쪽 박스 라인에 붙음 */
+.steps-foot{ display:flex; justify-content:flex-end; align-items:flex-start; gap:24px; }   /* 안내문구 제거 → 번호·시간만 우측 */
+/* (제거 2026-08-03) `.steps-note` — 안내문구 제거 라운드에서 HTML은 빠졌는데 규칙만 남아 있었음 */
+.steps-tel{ font-size:23px; font-weight:800; color:var(--green); text-align:right; letter-spacing:-.5px; margin:0; line-height:1.25; }
+.steps-tel span{ display:block; font-size:13px; font-weight:600; color:var(--g600); letter-spacing:0; margin-top:3px; }
+@media (max-width:600px){
+  .steps-foot{ flex-direction:column; align-items:flex-end; gap:10px; }
+  .steps-tel{ text-align:right; }
+}
+/* (제거 2026-08-03) `.svc-extra` 가격 보조 안내 — HTML 사용 0건 */
+
+/* 준비 중 안내(아청심·정신토탈) — 2026-08-03 실사용 개시(옛 통짜 회색 띠 대체, 유성 ⓑ 확정) */
+.svc-soon{ background:var(--g50); border-radius:var(--r-md); padding:28px 22px; text-align:center; color:var(--g700); font-size:15px; line-height:1.8; margin:0 0 32px; }   /* g50 면 위 → g700 */
+@media (max-width:600px){ .svc-soon{ padding:24px 18px; margin-bottom:26px; } }
+
+/* ── 이야기(철학) 페이지 — 영상 히어로 + 미션/비전 오버레이 + 핵심가치 아코디언 ── */
+/* P1 히어로: 영상 위 텍스트 좌하단 */
+.st-hero{ position:relative; overflow:hidden; min-height:calc(100vh - 60px); min-height:calc(100svh - 60px); display:flex; align-items:flex-end; }
+.st-hero .inner{ position:relative; z-index:1; width:100%; max-width:none; margin:0; padding-bottom:60px; padding-left:clamp(20px, 4vw, 64px); }
+.st-hero h1{ color:var(--ink-on-dark); font-size:44px; font-weight:800; letter-spacing:-1.3px; line-height:1.22; margin:6px 0 16px; text-shadow:0 1px 16px rgba(0,0,0,.35); }   /* 홈 히어로(44px)와 같은 역할 = 같은 크기로 정렬(옛 46px, §3.2 한 벌의 스케일) */
+.st-hero .st-lead{ color:var(--ink-on-dark); font-size:19px; line-height:1.7; max-width:600px; margin:0; text-shadow:0 1px 12px rgba(0,0,0,.45); }   /* 오프화이트를 다시 92%로 낮춰 이중으로 흐렸던 것 → 불투명. §3.5 */
+@media (max-width:760px){ .st-hero h1{ font-size:30px; } .st-hero .st-lead{ font-size:16px; } .st-hero .inner{ padding-bottom:40px; } }
+
+/* P2 미션·비전: 중앙 원 + 좌(미션)·우(비전) 라운드 카드 (사진 없음) */
+.st-mv{ position:relative; }
+.st-mv .inner-wide{ position:relative; z-index:1; }
+.st-mv .mv-row{ display:flex; align-items:center; justify-content:center; }
+.mv-card{ flex:1 1 0; max-width:390px; background:#fff; border-radius:var(--r-lg); padding:36px 28px; text-align:center; box-shadow:var(--sh2); }   /* 회색→흰색+그린틴트 그림자로 띄움(평평함 해소) */
+/* 중앙: 테두리만 있는 빈 원 (꽉 찬 원·글로우·애니메이션 없음) */
+.mv-circle{ flex:0 0 auto; width:220px; height:220px; margin:0 -26px; z-index:2;
+  border-radius:50%; border:2px solid var(--green); background:#fff; color:var(--green);
+  display:flex; align-items:center; justify-content:center;
+  font-size:27px; font-weight:800; letter-spacing:-.5px; box-shadow:var(--sh1); }   /* 카드 위로 살짝 떠 보이게(겹침 깊이) */
+.mv-label{ font-size:13px; font-weight:700; color:var(--green-dark); margin:0 0 8px; }
+.st-mv .mv-h{ font-size:25px; font-weight:800; letter-spacing:-.6px; line-height:1.3; margin:0 0 10px; white-space:nowrap; }   /* .sec h2(28px)보다 특정성 높여 미션·비전 제목만 축소 */
+.mv-sub{ font-size:15px; color:var(--g700); line-height:1.65; margin:0; }
+@media (max-width:760px){
+  .st-mv .mv-row{ flex-direction:column; gap:0; }
+  .st-mv .mv-h{ font-size:21px; }
+  .mv-circle{ order:-1; width:150px; height:150px; font-size:20px; margin:0 0 -18px; }
+  .mv-card{ max-width:none; width:100%; }
+  .mv-card:first-of-type{ margin-bottom:12px; }
+}
+
+/* P3 핵심가치 아코디언 (세로 사진 패널) */
+.inner-wide{ max-width:1180px; width:100%; margin:0 auto; padding:0 20px; }
+/* 푸터 = 뼈대 폭(1040, 기본 .inner 그대로) — 옛 900 override 폐기(유성 2026-07-05 L1: nav와 좌우 라인 정렬) */
+.val-head{ text-align:center; font-size:28px; font-weight:800; letter-spacing:-.7px; margin:6px 0 0; }
+.val-acc{ display:flex; gap:8px; height:56vh; margin-top:26px; }
+.vp{ position:relative; flex:1 1 0; min-width:0; border-radius:var(--r-md); overflow:hidden; cursor:pointer; background:#9aa3ae; transition:flex-grow .85s cubic-bezier(.4,0,.2,1); }
+.vp:hover, .vp.on{ flex-grow:3.2; }              /* 기본 동일 폭, 마우스 올리면 펼침(작아진 카드도 제목 2줄 안 잘리게 완만히) */
+.vp .ph{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.7); font-size:13px; font-weight:600; }
+.vp .vph{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } /* 핵심가치 사진(가로/세로 어느 쪽으로 잘려도 중앙 채움) */
+.vp .grad{ position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.66), rgba(0,0,0,.05) 52%); }
+.vp .cap{ position:absolute; left:20px; right:20px; bottom:10px; z-index:2; color:var(--ink-on-dark); }
+.vp .num{ font-size:12px; font-weight:700; opacity:.85; letter-spacing:.05em; }
+/* 제목은 2줄 고정 높이: 좁아질 때 글자만 작아지고(줄수·박스높이 불변) → 위 번호가 안 밀린다 */
+.vp .vt{ font-size:20px; font-weight:700; letter-spacing:-.4px; line-height:1.32; margin-top:6px; height:53px; overflow:hidden; transition:font-size .85s cubic-bezier(.4,0,.2,1); }
+/* 기본은 닫혀(높이 0) 번호·제목이 카드 맨 아래. 호버 시 높이 0→46으로 열리며 번호·제목을 부드럽게 위로 밀어올림 */
+.vp .vd{ font-size:14px; font-weight:300; line-height:1.65; margin-top:0; height:0; opacity:0; overflow:hidden; transition:height .55s cubic-bezier(.4,0,.2,1), margin-top .55s cubic-bezier(.4,0,.2,1), opacity .4s ease .12s; }
+.vp:hover .vd, .vp.on .vd{ height:46px; margin-top:10px; opacity:.95; }
+/* 요동 방지(PC hover): 좁아지는 카드는 제목을 다시 줄바꿈하지 말고, 폭에 맞춰 글자만 같이 작게.
+   제목 줄 수가 안 변해 요동이 사라지고, 작아져도 제목은 그대로 다 보인다(2줄 유지).
+   width 전환과 같은 시간·이징이라 글자축소가 폭과 함께 매끄럽게 따라간다. */
+@media (hover:hover){
+  .val-acc:has(.vp:hover) .vp:not(:hover) .vt{ font-size:12px; }  /* :hover→:has — 카드 사이 흰 갭에 마우스 둘 때 모든 제목이 줄던 버그 수정(실제 카드 호버일 때만 축소) */
+}
+@media (max-width:760px){
+  /* 아누타식 풀블리드(라운딩0·좌우여백0·딱붙음). 기본 전부 닫힘,
+     탭하면 그 카드 자체의 높이가 커짐(height 애니메이션 — 사진 영역이 확장) */
+  .val-acc{ flex-direction:column; height:auto; gap:0; margin:26px -20px 0; }
+  .vp{ flex:none; height:220px; border-radius:0; transition:height .5s cubic-bezier(.4,0,.2,1); }
+  .vp.on{ height:440px; }
+  /* cap은 absolute 유지(left/right로 폭 확정 → 우측 잘림 없음). 번호·제목 살짝 아래로 */
+  .vp .cap{ left:24px; right:24px; bottom:16px; }
+  .vp .num{ font-size:13px; }
+  /* 모바일은 카드 높이가 늘어나며 설명이 펼쳐짐 → 데스크톱의 고정높이 방식 리셋 */
+  .vp .vt{ font-size:24px; line-height:1.32; margin-top:8px; height:auto; overflow:visible; }
+  .vp .vd{ font-size:15px; height:auto; max-height:0; transition:opacity .45s ease, max-height .45s ease; }
+  .vp.on .vd{ opacity:.95; max-height:240px; height:auto; transition:opacity .4s ease .12s, max-height .45s ease; }
+  /* 열린 카드 하단 그라데이션 짙게(글씨 가독) */
+  .vp.on .grad{ background:linear-gradient(to top, rgba(0,0,0,.74), rgba(0,0,0,.08) 58%); }
+}
+
+/* ── 06 신청폼 임베드 (contact) ── */
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.apply-frame{ display:block; width:100%; height:calc(100vh - 60px); height:calc(100svh - 60px); border:0; background:#f7f5f1; }
+body.apply-page{ background:#fff; }   /* 흰색 — FAQ가 흰색 되며 옛 베이지(흰 띠 방지용) 불필요, 푸터도 흰색 (유성 2026-06-29) */
+
+/* (제거 2026-08-03) 구 이야기 페이지 잔여 `.story-lead`·`.story-vision`·`.vsub`·`.ph-wide` — HTML 사용 0건(이미 "미사용"으로 표시돼 있던 블록) */
+
+/* ── 활동 글 본문 페이지 (블로그 미러, SEO용) ── */
+.post{ padding:40px 0 72px; }
+.post .inner{ max-width:740px; }
+.post .back{ display:inline-block; font-size:15px; font-weight:600; color:var(--green-dark); margin-bottom:18px; }
+.post .date{ font-size:14px; color:var(--g600); font-weight:600; margin-bottom:8px; }
+.post h1{ font-size:30px; font-weight:700; letter-spacing:-.8px; line-height:1.35; color:var(--g900); margin:0 0 3em; word-break:keep-all; }
+.post-body{ font-size:16px; font-weight:300; line-height:1.5; color:var(--g900); }
+.post-body p{ margin:0; word-break:keep-all; }                /* 줄 사이 타이트 — 간격은 빈 줄(.brk)이 담당 */
+.post-body p.brk{ height:3em; }                               /* 유성이 의도적으로 띄운 빈 줄(.sp는 섹션 클래스라 brk 사용) */
+.post-body strong{ font-weight:700; }
+.post-body u{ text-decoration:underline; }
+.post-body p.tags{ display:none; }   /* 블로그 해시태그 뭉치 — 통일 안 돼 독자에게 숨김(DOM엔 남아 색인 유지) */
+/* 간격 규칙: 글↔사진 = 3em, 사진↔사진(연속 이미지 블록) = 딱 붙게(5px). 인접 형제로 분기 */
+.post-body figure{ margin:0; }
+.post-body p + figure, .post-body blockquote + figure, .post-body hr + figure,
+.post-body figure + p, .post-body figure + blockquote, .post-body figure + hr{ margin-top:3em; }
+.post-body figure + figure{ margin-top:5px; }                 /* 사진 다음 사진 = 딱 붙게(strip gap과 동일) */
+.post-body figure img{ width:100%; border-radius:var(--r-sm); background:var(--g100); }
+/* 이미지 그룹(네이버 콜라주) = 높이 맞춘 가로 한 줄(justified). 각 img flex∝종횡비(인라인). 반응형=flex가 자동 축소 */
+.post-body figure.strip{ display:flex; gap:5px; align-items:flex-start; }
+.post-body figure.strip img{ width:100%; height:auto; min-width:0; border-radius:var(--r-sm); }
+.post-body blockquote{ margin:16px 0; padding:4px 0 4px 18px; border-left:3px solid var(--green); color:var(--g700); }
+.post-body blockquote p{ margin:0; }
+.post-body hr{ border:none; border-top:1px solid var(--g200); margin:26px 0; }
+/* 첨부파일(도안 PDF) 다운로드 행 — 블로그 첨부 컴포넌트의 거울(render-post.mjs file 블록, 2026-08-23).
+   페이지의 1차 액션이라 §4.14 fill-primary(green600 채움+흰 글자, 누름 green700 — 유성 2026-10-10 「추천대로」 — 홈페이지 채움 = 기본 규칙(600 채움, 700 누름, 흰 글자 4.22 알고 고름), docs/1 §3.1-3). 위아래 간격은 figure와 동일 3em */
+.post-body a.file{ display:flex; align-items:center; gap:12px; margin:3em 0; padding:14px 16px; background:var(--green); color:#fff; border-radius:var(--r-md); text-decoration:none; transition:transform .08s, background .15s; }
+.post-body a.file:active{ transform:scale(.97); background:var(--green-dark); }   /* 누름 = .btn과 동일(§5.3 fill) */
+.post-body a.file .fi{ flex:0 0 auto; width:26px; height:26px; }
+.post-body a.file .fi svg{ width:100%; height:100%; }
+.post-body a.file .fn{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.post-body a.file .fn b{ font-size:15px; font-weight:700; line-height:1.35; word-break:break-all; }
+.post-body a.file .fn small{ font-size:12px; font-weight:500; opacity:.82; }
+.post-body a.file .fd{ flex:0 0 auto; font-size:13px; font-weight:700; padding:7px 12px; border-radius:99px; background:rgba(255,255,255,.16); }
+.post-body p + a.file, .post-body figure + a.file{ margin-top:3em; }
+.post-body a.file + p, .post-body a.file + figure{ margin-top:3em; }
+.post-foot{ margin-top:60px; padding-top:24px; border-top:1px solid var(--g200); display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:center; gap:14px; }   /* 한 행: 다른활동(좌)·네이버원문(우). HTML순서 네이버→다른활동이라 row-reverse */
+.post-foot a{ font-size:15px; font-weight:600; color:var(--green-dark); }
+.post-foot .back{ margin-bottom:0; }   /* 하단 back은 상단 back의 margin-bottom:18px 상속 제거 — 원문보기 a와 모바일 정렬 맞춤 */
+/* 이전 글, 다음 글(tools/link-posts.mjs가 넣음) + 전체 글 목록(activities/all) — 구글이 모든 글을 찾아가는 길 */
+.post-nav{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:60px; }
+.post-nav a{ display:block; min-width:0; padding:16px; border-radius:14px; background:var(--g50); color:var(--g800); }
+.post-nav .newer{ grid-column:2; text-align:right; }
+.post-nav small{ display:block; font-size:13px; font-weight:600; color:var(--g600); margin-bottom:4px; }
+.post-nav b{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:15px; font-weight:600; line-height:1.45; word-break:keep-all; }
+.post-nav + .post-foot{ margin-top:24px; }
+.acts-all{ text-align:center; margin:24px 0 0; }
+.acts-all a{ display:inline-block; padding:10px 14px; font-size:15px; font-weight:600; color:var(--g700); }
+.all-posts{ padding:40px 0 80px; }
+.all-posts .inner{ max-width:740px; }
+.all-posts .back{ font-size:15px; font-weight:600; color:var(--green-dark); }
+.all-posts h1{ font-size:30px; font-weight:700; letter-spacing:-.8px; color:var(--g900); margin:18px 0 0; }
+.all-posts h2{ font-size:18px; font-weight:700; color:var(--g900); margin:36px 0 8px; }
+.all-posts ul{ list-style:none; margin:0; padding:0; }
+.all-posts li a{ display:flex; gap:14px; padding:12px 0; color:var(--g800); font-size:16px; line-height:1.5; word-break:keep-all; }
+.all-posts time{ flex:none; width:46px; color:var(--g600); font-variant-numeric:tabular-nums; }
+@media (hover:hover){ .post-nav a:hover{ background:var(--g100); } .all-posts li a:hover, .acts-all a:hover{ color:var(--green-dark); } }
+@media (max-width:520px){ .post-foot{ gap:10px; } .post-foot a, .post-foot .back{ font-size:13px; } }
+@media (max-width:760px){
+  .post{ padding:28px 0 56px; }
+  .post h1{ font-size:24px; }
+}
+
+/* ════ 상담 페이지(폼 임베드) — iframe 브릿지 연동 ════ */
+@media (max-width:760px){
+  /* 상담폼 페이지(apply-page)만: 맨 위=폼만 딱(nav fixed로 흐름서 빼 위여백0). nav·리모콘 모두 '자주 묻는 질문'이 보일 때 등장.
+     body.apply-page는 HTML에 박혀 있어 진입 시 nav 깜빡임 없음(브릿지 성립을 기다리지 않음). 맨위버튼(toTop)은 자기 .show로 별도(스크롤). */
+  body.apply-page .nav{ position:fixed; top:0; left:0; right:0; transform:translateY(-100%); transition:transform .25s ease; }
+  body.apply-page.faq-visible .nav{ transform:none; }
+  body.apply-page .fab .kakao, body.apply-page .fab .insta, body.apply-page .fab .naver{ display:none; }
+  body.apply-page.faq-visible .fab .kakao, body.apply-page.faq-visible .fab .insta, body.apply-page.faq-visible .fab .naver{ display:flex; }
+  /* nav가 fixed(흐름 밖)라 iframe은 60px 빼지 말고 화면을 꽉 채워야 함 — 안 그러면 하단 틈으로 FAQ가 보여
+     faq-visible이 켜져 nav·리모콘이 떴다 사라짐(깜빡임). min-height로 브릿지 높이 확정 전 수축도 방지. */
+  body.apply-page .apply-frame{ height:100vh; height:100svh; min-height:100svh; }
+}
+/* 상담폼 ↔ 자주 묻는 질문: 폼 끝과 너무 붙어 보여 흰 여백으로 페이지 구분 */
+.faqsec{ margin-top:40px; background:#fff; }   /* 회색(tint) 폐기 → 흰색 (유성 2026-06-29 '칙칙') */
+body.form-dark .faqsec{ background:#16171a; }
+
+/* 폼 검증 안내 토스트 (임베드 폼이 요청) — 화면 하단 고정, 태블릿 앱 패턴 */
+.form-toast{ position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(10px); max-width:calc(100% - 32px); background:var(--toast-bg); color:var(--toast-fg); font-size:14.5px; font-weight:600; line-height:1.5; text-align:center; padding:12px 19px; border-radius:var(--toast-r); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:1000; width:max-content; }
+.form-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+/* .form-toast.err = 오류도 같은 진회색(§5.5, 2026-11-08 유성) — 클래스는 JS가 붙이지만 모양은 같다. 옛 빨강 --red는 흰 글자 대비 3.56 */
+body.form-dark .form-toast{ background:#2c2c33; color:#F5F5F5; }
+
+/* 종료 확인 안내(더블백) — 토스 ex18 패턴: 다크 알약 + 초록 원 체크 + 문구. 우리 초록(#3a8a5f). */
+.exithint{ position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(10px); display:flex; align-items:center; gap:11px; max-width:calc(100% - 32px); background:var(--toast-bg); color:var(--toast-fg); font-size:14.5px; font-weight:600; padding:12px 19px 12px 15px; border-radius:var(--toast-r); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:1001; white-space:nowrap; line-height:1.5; }
+.exithint.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+.exithint .ck{ width:var(--toast-ck); height:var(--toast-ck); border-radius:50%; background:#3a8a5f; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.exithint .ck svg{ width:11px; height:11px; }
+body.form-dark .exithint{ background:#2c2c33; color:#F5F5F5; }
+
+/* 폼이 다크모드일 때 페이지 크롬(nav·FAQ·푸터·리모콘)도 다크 동기화 — 이 페이지 한정(원칙 §8 예외) */
+body.form-dark{ background:#101012; }
+body.form-dark .nav{ background:rgba(16,16,18,.92); box-shadow:0 1px 0 #26262b; }
+body.form-dark .nav a.menu{ color:#B3B7C2; }
+body.form-dark .nav a.menu:hover{ color:#F5F5F5; }
+body.form-dark .nav a.cta{ background:var(--green400); color:#0f1a14; }   /* 옛 #5cc08a(토큰 밖) → green400. 어두운 글자 대비 9.22, 다크 배경 위 면 9.83 (유성 2026-08-03 "다크모드도 수정") */
+body.form-dark .nav .hb span{ background:#B3B7C2; }
+body.form-dark .apply-frame{ background:#101012; }
+body.form-dark .sec.tint{ background:#16171a; }
+body.form-dark .sec h2{ color:#F5F5F5; }
+body.form-dark .sec .sub{ color:#8c909c; }
+body.form-dark .faq .q{ color:#F5F5F5; }
+body.form-dark .faq .ic::before,body.form-dark .faq .ic::after{ background:#686c78; }
+body.form-dark .faq .a-in p{ color:#B3B7C2; }
+body.form-dark .faq .qa{ border-bottom-color:#26262b; }
+body.form-dark footer{ border-top-color:#26262b; }
+body.form-dark footer .info{ color:#B3B7C2; }
+body.form-dark footer .info .k{ color:#686c78; }
+body.form-dark footer .flinks a{ color:#686c78; }
+body.form-dark footer .copy{ color:#686c78; }
+/* 리모콘 = 홈 히어로처럼 글래스 반투명(다크에서 흰 버튼이 뜨는 문제 해소) */
+body.form-dark .fab .f{ background:rgba(255,255,255,.10); border-color:rgba(255,255,255,.22); color:rgba(255,255,255,.85); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+body.form-dark .fab .f:hover{ background:rgba(255,255,255,.2); color:#fff; border-color:rgba(255,255,255,.5); }
+body.form-dark .drawer .panel{ background:#1a1b1f; }
+body.form-dark .drawer a{ color:#F5F5F5; border-bottom-color:#26262b; }
+body.form-dark .drawer a.dcta{ background:var(--green400); color:#0f1a14; }   /* 동일. ※히어로는 --green-on-dark로 갈라졌다(2026-08-03) — 여기는 *버튼 채움*(어두운 글자를 얹음)이고 히어로는 *글자*라 요구가 반대: 채움은 green400로 충분(9.22), 글자는 배경이 흔들려 더 밝아야 했다 */
+body.form-dark .drawer .dclose{ color:#8c909c; }

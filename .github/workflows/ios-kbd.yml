@@ -1,0 +1,35 @@
+name: ios-kbd
+on: {push: {branches: [ios-kbd]}}
+permissions: {contents: read}
+jobs:
+  kbd:
+    runs-on: ${{ matrix.os }}
+    strategy: {fail-fast: false, matrix: {include: [{n: new13, os: macos-15, rt: new, dev: iPhone-13}]}}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          mkdir -p out; xcrun simctl list runtimes | tee out/runtimes.txt; ls -d /Applications/Xcode_*.app >> out/runtimes.txt
+          which xcodegen || brew install -q xcodegen
+          xcodegen -q
+          RT=$(W=${{ matrix.rt }} python3 -c "
+          import json,os,subprocess
+          r=[x for x in json.loads(subprocess.check_output(['xcrun','simctl','list','runtimes','-j']))['runtimes'] if x['isAvailable'] and '.iOS-' in x['identifier']]
+          r.sort(key=lambda x:[int(n) for n in x['version'].split('.')]); print((r[0] if os.environ['W']=='old' else r[-1])['identifier'])"); echo "RUNTIME $RT" | tee -a out/runtimes.txt
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          SIM=$(xcrun simctl create p com.apple.CoreSimulator.SimDeviceType.${{ matrix.dev }} "$RT"); echo "$SIM"
+          xcrun simctl boot $SIM; xcrun simctl bootstatus $SIM -b | tail -1
+          xcrun simctl spawn $SIM defaults write -g AppleLanguages -array ko-KR; xcrun simctl spawn $SIM defaults write -g AppleLocale ko_KR
+          xcrun simctl spawn $SIM defaults write -g AppleKeyboards -array "ko_KR@sw=Korean;hw=Automatic" "en_US@sw=QWERTY;hw=Automatic"
+          xcrun simctl spawn $SIM defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true
+          xcrun simctl shutdown $SIM; xcrun simctl boot $SIM; xcrun simctl bootstatus $SIM -b | tail -1; sleep 10
+          for i in 1 2 3; do xcrun simctl launch $SIM com.apple.mobilesafari && break; sleep 15; done; sleep 25; xcrun simctl terminate $SIM com.apple.mobilesafari || true   # 새 시뮬레이터의 첫 사파리는 늦게 떠서 시험이 통째로 빈다(12-30)
+          python3 server.py & sleep 1
+          xcodebuild test -project P.xcodeproj -scheme P -destination id=$SIM -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
+          cp /tmp/x.log /tmp/page.log out/ || true
+          xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path out/shots || true
+          grep -E "^RES|error:|Executed" /tmp/x.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "kbd-${{ matrix.n }}", path: out, retention-days: 3}

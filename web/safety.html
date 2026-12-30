@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; connect-src 'self' data: blob: https://cdn.jsdelivr.net; frame-src 'self' blob: https://t1.kakaocdn.net https://t1.daumcdn.net https://postcode.map.kakao.com https://postcode.map.daum.net http://postcode.map.kakao.com http://postcode.map.daum.net; form-action 'none'">
+<script>window.__TF_BADGE=1;
+// 보호자 화면 안에서 구글 서버를 대신한다(화면마다 <head> 맨 앞에 끼움 — 화면들.js inject). 진짜 접수, 문자, 단계 기록 0.
+//   답이 준비된 동작만 답하고, 모르는 동작은 밖으로 안 보내고 막은 뒤 __TF.blocked 에 적는다. 값은 전부 지어낸 것.
+//   주소 끝 sv=slow(6초 늦게) | hang(답 없음) | fail(끊김) — 틀(iframe) 안에서는 바깥 주소를 본다.
+//   sv=shang | sfail = 여는 것은 멀쩡하고 제출, 답 보내기만 답 없음 | 끊김(SENDS)
+//   문자 6자리: 000000 = 틀림, 그 밖 = 맞음. / 모니터링, 피드백, 추천서 찾기: 이름에 「없음」이 들면 못 찾음
+(function () {
+  'use strict';
+  var top0 = window; try { if (window.top.location.href) top0 = window.top; } catch (e) {}
+  var SV = (/[?&]sv=(slow|hang|fail|shang|sfail)/.exec(top0.location.search) || [])[1] || '';
+  var T = window.__TF = { calls: [], blocked: [] }, DAY = '2026-12-30T10:00:00+09:00';
+  function mem(v) { try { if (v) sessionStorage.setItem('tf_fake', JSON.stringify(v)); return JSON.parse(sessionStorage.getItem('tf_fake') || '{}'); } catch (e) { return {}; } }
+  function put(k, v) { var m = mem(); m[k] = v; mem(m); return v; }
+  var KID = { name: '김하나', svc: 'o', gu: 'm', e: '2609', a: '2703', b: '2708', ans: '' };
+  var RC = { ok: true, name: '김하나', amount: 39000, dateStr: '2026. 12. 15', biz: '생각공작소', bizno: '000-00-00000', ceo: '시험', tel: '032-000-0000', seal: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' };
+  var REC = { id: 'R1', child: { name: '김하나', sex: 'F', dob: '20150412', grade: '초등학교 5학년' }, addr: { road: '인천 미추홀구 예시로77', detail: '305호', sido: '인천', sigungu: '미추홀구', bname: '주안동' }, guardian: { name: '김시험', phone: '01000000000', emailLocal: 'test', emailDomain: 'naver.com' }, family: { ftype: 'both', flags: {}, father: { age: '40', job: '회사원' }, mother: { age: '40', job: '회사원' } }, siblings: [], pers: 4, text: { emo: '시험 글', beh: '시험 글', cog: '', fam: '시험 글', peer: '시험 글', wish: '' }, consentAt: DAY };
+  var missing = function (n) { return /없음/.test(String(n || '')); };
+  function sel(st, g) { var s = mem().sel || { st: 'new', g: '' }; if (st) s = put('sel', { st: st, g: g || '' }); return { ok: true, svc: '오감', who: '김*나', st: s.st, g: s.g, again: true }; }
+  function room(add) { var m = mem().room || [{ seq: 1, at: DAY, who: 'v', text: '수업 요일을 바꿀 수 있나요?' }, { seq: 2, at: DAY, who: 'a', text: '네, 가능해요. 원하시는 요일을 알려 주세요.' }]; if (add) { m.push({ seq: m.length + 1, at: new Date().toISOString(), who: 'v', text: add }); put('room', m); } return m; }
+  var A = {
+    recent: function () { return { items: [{ t: '방금 전', g: '미추홀구', d: '주안동', n: '김*나' }] }; },
+    sel_get: function () { return sel(); }, sel_yes: function (b) { return sel('yes', b.g); }, sel_no: function () { return sel('no'); }, sel_wait: function () { return sel('wait'); }, sel_nov: function () { return sel('nov'); },
+    ap_step: function () { return { ok: true }; }, ap_kick: function () { return { ok: true }; }, ap_otp: function () { return { on: true }; },
+    ap_resend: function () { return { otp: 'need', sent: true, left: 300, gone: 0 }; }, ap_save: function () { return { success: true }; },
+    ap_submit: function (b) { var c = String((b.p[0] || {}).otpCode || ''); return !c ? { success: false, otp: 'need', sent: true, left: 300, gone: 0 } : c === '000000' ? { success: false, otp: 'wrong' } : { success: true, count: 1, otpTok: 'x' }; },
+    ap_find: function () { return { found: true, myStatus: '대기', serviceTab: '오감', myData: { name: '김하나', times: '월-15', roadAddress: '인천 미추홀구 예시로77', detailAddress: '별빛빌라 305호', phone: '010-0000-0000', notes: '', email: '' } }; },
+    ut_open: function () { return { ok: true, kids: mem().kids || [KID] }; },
+    ut_answer: function (b) { var k = mem().kids || [KID], m = /^(\d\d)\.(\d+)$/.exec(b.ym); k[b.i].ans = m ? m[1] + ('0' + m[2]).slice(-2) : b.ym; put('kids', k); return { ok: true, kid: k[b.i] }; },
+    mv_warm: function () { return { ok: true }; }, mv_tap: function () { return { ok: true }; }, mv_submit: function () { return { success: true, saved: 1 }; }, mv_receipt: function () { return RC; },
+    mv_check: function (b) { var k = b.p[0] || {}, n = k.name || ((k.kids || [])[0] || {}).name || k; return missing(n) ? { ok: false, error: '이름과 생년월일을 다시 확인해 주세요.', notFound: true } : { ok: true, child: { name: '김하나', center: '미추', service: '오감', form: 'visit' } }; },
+    ef_warm: function () { return { ok: true }; }, ef_tap: function () { return { ok: true }; }, ef_submit: function () { return { ok: true }; }, ef_receipt: function () { return RC; },
+    ef_check: function (b) { return missing((((b.p[0] || {}).kids || [])[0] || {}).name) ? { error: '이름과 생년월일을 다시 확인해 주세요.', notFound: true } : { ok: true }; },
+    submit: function () { return { success: true, message: '신청 완료!\n다음 발급분부터 적용돼요.' }; },
+    rc_submit: function (b) { return { success: true, id: 'R2', status: b.p.editingId ? '수정' : '접수' }; },
+    rc_find: function (b) { return missing(b.p.name) ? { success: false, message: '이름과 전화번호가 맞는 접수를 못 찾았어요.' } : { success: true, record: REC }; },
+    v_mode: function () { return { ok: true, mode: 'chat' }; }, v_phone: function () { return { ok: true, phone: '010-0000-0000' }; },
+    v_send: function (b) { if (!b.key) { var z = mem(); z.room = []; mem(z); } var m = room(b.text), r = { ok: true, key: 'testroomkey1', seq: m.length, at: m[m.length - 1].at, mode: 'chat' }; put('job', r); return r; },
+    v_job: function () { var j = mem().job; return j ? { ok: true, state: 'done', result: j } : { ok: true, state: 'none' }; },
+    v_load: function () { var m = room(); return { ok: true, msgs: m, read: m.length, hasPhone: true, more: false, mode: 'chat' }; },
+    v_poll: function (b) { var m = room().filter(function (x) { return x.seq > (b.after || 0); }); return m.length ? { ok: true, msgs: m, read: m.length, mode: 'chat' } : { ok: true, same: true, read: room().length, mode: 'chat' }; }
+  };
+  var SENDS = { ap_submit: 1, sel_yes: 1, sel_no: 1, ut_answer: 1, mv_submit: 1, ef_submit: 1, submit: 1, rc_submit: 1, v_send: 1 };
+  function block(what) { T.blocked.push(String(what).slice(0, 160)); }
+  function isGas(u) { return /(^|\.)(script\.google\.com|googleusercontent\.com)$/.test(u.hostname); }
+  var rf = window.fetch;
+  window.fetch = function (input, init) {
+    var u; try { u = new URL(typeof input === 'string' ? input : input.url || String(input), location.href); } catch (e) { return Promise.reject(e); }
+    if (!isGas(u)) { if (u.origin === location.origin || u.hostname === 'cdn.jsdelivr.net' || u.protocol === 'data:' || u.protocol === 'blob:') return rf.apply(window, arguments); block(u.href); return Promise.reject(new TypeError('시험 화면: 막음')); }
+    var b = {}, body = init && init.body; try { if (body) b = JSON.parse(body); else u.searchParams.forEach(function (v, k) { b[k] = v; }); } catch (e) {}
+    T.calls.push(b.action || '?'); var f = A[b.action];
+    if (!f) { block('모르는 동작 ' + b.action); return Promise.reject(new TypeError('시험 화면: 모르는 동작')); }
+    return new Promise(function (ok, no) {
+      var sig = init && init.signal; if (sig) sig.addEventListener('abort', function () { no(new DOMException('Aborted', 'AbortError')); });
+      var sv = SV.charAt(0) === 's' && SV !== 'slow' ? (SENDS[b.action] ? SV.slice(1) : '') : SV; if (SENDS[b.action]) T.sent = (T.sent || 0) + 1;
+      if (sv === 'hang') return;
+      setTimeout(function () { if (sv === 'fail') return no(new TypeError('Load failed')); ok(new Response(JSON.stringify(f(b)), { status: 200, headers: { 'Content-Type': 'application/json' } })); }, SV === 'slow' ? 6000 : 500);
+    });
+  };
+  if (navigator.sendBeacon) navigator.sendBeacon = function (u) { block('beacon ' + u); return true; };
+  var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { var x = new URL(u, location.href); if (x.origin !== location.origin) { block('xhr ' + u); u = 'about:blank'; } return xo.call(this, m, u); };
+  document.addEventListener('submit', function (e) { if (!e.defaultPrevented && e.target.action && new URL(e.target.action, location.href).origin !== location.origin) { e.preventDefault(); block('form ' + e.target.action); } });
+  document.addEventListener('securitypolicyviolation', function (e) { block('csp ' + e.effectiveDirective + ' ' + e.blockedURI); });
+  // 맨 위 표시 = 사파리 판(UA의 Version — iPhone OS 숫자는 고정돼 있어 못 믿음)과 창, 보이는 높이. 키보드가 떴을 때 둘이 어떻게 바뀌는지가 캡처 한 장에 남는다
+  if (window.__TF_BADGE && window === top0) document.addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'); d.id = 'tfBadge'; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:calc(env(safe-area-inset-top,0px) + 2px);transform:translateX(-50%);pointer-events:none;white-space:nowrap;background:rgba(25,31,40,.72);color:#fff;font:600 10px/16px -apple-system,sans-serif;padding:0 8px;border-radius:99px';
+    document.body.appendChild(d); var ver = (/Version\/([\d.]+)/.exec(navigator.userAgent) || [])[1] || '-', vv = window.visualViewport;
+    var probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
+    function p() { d.textContent = '시험 화면 · 판 ' + ver + ' · 창 ' + innerHeight + ' 보임 ' + (vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) : '-') + ' svh ' + Math.round(probe.getBoundingClientRect().height); }
+    p(); setInterval(p, 300);
+  });
+})();
+
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>안전교육 — 생각공작소</title>
+<meta name="robots" content="noindex">
+<!-- 다크 모드여도 밝은 화면 그대로(유성 10-12 「다크모드일때와 기본일때 똑같이」) — 이 화면엔 다크 CSS가 없고, 어두워지는 건 삼성 인터넷이 페이지를 강제로 칠하는 것.
+     only light = 브라우저 강제 칠하기를 끄는 표준 신호(크롬 헤드리스 강제 다크에서 막히는 것 확인). 삼성 인터넷은 판과 설정에 따라 안 따를 수 있다는 보고가 있어 실기기 확인 몫 -->
+<meta name="color-scheme" content="only light">
+<!--
+  think-factory.kr/safety — 이용자 안전교육 카드 덱(2026-10-11, 유성 「2 카드 덱」 확정 → 실제 화면). 옛 14 GAS ?mode=safety iframe 래퍼를 갈아 끼움.
+  입구 = 07 안전교육 알림톡 버튼 「안전교육 보기」 → /safety?for=child|adult&k=#{키}(주소는 템플릿 심사본에 박힘 → 바꾸면 재심사) / 대체문자 = 열쇠 없이 ?for=만.
+  서버 = 14 웹앱 doPost(safe_open / safe_done / safe_warm, Code.js 맨 끝 절). 이름은 서버가 돌려주지 않고 화면에도 없다
+  (열쇠 GO 때 약속 — 링크가 전달돼도 아이 이름, 상담 이용 사실이 안 드러나게). 열쇠 없으면 끝에서 이름 + 생년월일.
+  디자인 정본 = 이 파일(10-11 2차 유성 폰 확인부터 — _archive/안전교육_웹_채택프리뷰_2026-10-12/안전교육_웹_E디자인_화면.html은 1차까지의 기록). 원칙 = docs/1 §5.7(다음 숨김, 반짝, 5초 유도), §5.8(두 장 넘김), §3.7(제목 → 첫 줄 > 줄 사이), §4.6(끝 화면 한 줄), §4.11(뒤로), §4.13-6(아래 띠).
+  ?demo=1 = 서버 없이 화면만(헤드리스 확인용, &mom=1 = 엄마 카드) / ?at=N = 그 장 바로. ⚠️ 사용자 문구에 가운뎃점(U+00B7) 금지.
+  10-12 소장님 실사용(유성 주안) → 유성 픽(비교판 = git 10e1cb30 prototype/안전교육_웹_소장님피드백_프리뷰.html):
+    A1 표지 부제 18, 칸 글 16 + 카드 안 14px 이하 글자 16(이 화면만 §3.2 예외) / B1 답하면 O/X가 사라지고 카드 테두리(맞음 초록, 틀림 흔들림 + 주의 주황),
+    「잘 모르겠어요」 없앰, O/X는 맨 아래 「다음」 자리에(답하면 그 자리에 「다음」) / C4 이 폰이 보던 곳을 기억 + 다 본 집은 「이미 봤어요」 + html 당김 막기 /
+    E3 짧고 넓은 화면이면 그림 왼쪽 글 오른쪽 + E1 표지 포스터 누르면 크게.
+-->
+<script>
+// 카톡 인앱 브라우저 = 상하단 바가 카드와 버튼을 가린다 → 기본 브라우저로(/monitoring, /recommend와 같은 결, 유성 2026-07-08)
+(function(){ if (/KAKAOTALK/i.test(navigator.userAgent) && !/demo=1/.test(location.search)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); })();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="js/photo-viewer.js?v=20261129" defer></script>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    /* MOCK:START — §3.8 폰 목업 값. 직접 편집 금지: docs/1 §3.8 고치고 node 디자인프리뷰/토큰동기.js --mock */
+
+  --mock-w:430px; --mock-r:40px; --mock-gap:19px;
+  --mock-bezel:var(--g200,#e5e8eb); --mock-sh:0 8px 20px rgba(25,31,40,.15);
+  /* MOCK:END */
+    --g50:#f9fafb; --g100:#f2f4f6; --g200:#e5e8eb; --g300:#d1d6db; --g400:#b0b8c1; --g500:#8b95a1; --g600:#6b7684; --g700:#4e5968; --g800:#333d4b; --g900:#191f28;
+    --green50:#f8fbf9; --green100:#f0f8f3; --green200:#d5efde; --green300:#aee5c3; --green400:#7fca9e; --green500:#57a77a; --green600:#3a8a5f; --green700:#166841; --green800:#01492a;
+    --green:var(--green600); --green-dark:var(--green700);
+    --warn:#f5a623; --warn-weak-bg:#fef4e2; --warn-weak-fg:#8a5a00; --dark:#525966;
+    --p-disabled:#b7e0c8; --ink-on-dark:#F9FBFA;
+    --r-sm:10px; --r-md:14px; --r-lg:20px;
+    --fs-h1:clamp(24px,3.4vw,30px); --fs-h2:clamp(20px,2.6vw,26px); --fs-title:17px; --fs-body:15px;
+    --beige:#f7f5f1; --cream:#fbf7ef;
+    /* 그림자 — kr site.css 그린틴트 2겹(§3.4). 버튼은 한 단 진하게(램프 상한 안) */
+    --sh1:0 1px 2px rgba(47,111,77,.05), 0 4px 14px rgba(47,111,77,.06);
+    --sh2:0 2px 8px rgba(47,111,77,.08), 0 12px 30px rgba(47,111,77,.12);
+    --sh-btn:0 1px 2px rgba(47,111,77,.10), 0 6px 16px rgba(47,111,77,.12);
+    --red:#f04452;   /* 에러 상태(§3.1) — 끝 이름 칸 */
+    --ox-o:#3b8ee0; --ox-x:#ec6464;   /* O/X 기호(docs/1 §5.7-7, 유성 10-13) — 오류 빨강 아님, 이 기호에만 */
+    /* 스크롤 그라디언트 §4.13-6(§3.1 정본 값) — 아래쪽만(위쪽 띠는 14, 16처럼 뺌: 글자 위에 얹히면 막으로 읽힘) */
+    --sf-bot:linear-gradient(to bottom,rgba(22,104,65,0) 0%,rgba(22,104,65,.055) 100%),
+             linear-gradient(to bottom,rgba(22,104,65,0) 58%,rgba(22,104,65,.115) 100%);
+    --toast-bg:var(--g800); --toast-fg:#F9FBFA; --toast-r:24px; --toast-ck:18px; /* 이 화면만 반지름 24 = 16px 글자 한 줄 높이 48의 절반(10-12 「글씨 한 칸 더」). §5.5 토스트 — docs/1 §3.1 정본 사본(이 파일은 토큰동기 마커 밖, 정본 바꿀 땐 같이) */
+  }
+  :root{ color-scheme:only light; }   /* 위 meta와 한 쌍(meta를 못 읽는 경로 대비) */
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; background:var(--beige); }
+  html{ overscroll-behavior-y:none; }   /* 아래로 당겨 새로고침 막기 — 크롬 계열은 body가 아니라 html을 본다(유성 10-12 C4와 한 쌍). 막혀도 주소창 새로고침은 아래 「보던 곳 기억」이 받는다 */
+  body{ font-family:'Pretendard Variable','Pretendard',-apple-system,sans-serif; color:var(--g900); line-height:1.6;
+    -webkit-text-size-adjust:100%; word-break:keep-all; -webkit-font-smoothing:antialiased; overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:default; }
+  input{ -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; cursor:text; }
+  img{ -webkit-user-drag:none; user-select:none; pointer-events:none; }
+  .wrap{ max-width:460px; margin:0 auto; min-height:100%; display:flex; flex-direction:column; padding:20px 18px 22px; position:relative; }
+  .scr{ display:none; flex-direction:column; flex:1; }
+  .scr.on{ display:flex; }
+  .spacer{ flex:1; min-height:18px; }
+
+  /* ── 버튼(14 Index 실코드 + ripple §5.3) ── */
+  .btn{ flex-shrink:0; width:100%; padding:16px; border:none; border-radius:15px; font-family:inherit; line-height:1.5;
+    font-size:18px; font-weight:700; color:#fff; background:var(--green); cursor:pointer;
+    transition:background .2s, transform .1s; letter-spacing:-.3px; position:relative; overflow:hidden; }
+  .btn:active{ background:var(--green-dark); transform:scale(.97); }
+  .btn .bl{ position:relative; z-index:1; }
+  .btn .rip{ position:absolute; z-index:0; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%; background:rgba(0,0,0,.20); pointer-events:none; transform:scale(0); }
+  .btn .rip.go{ transform:scale(var(--rs,16)); opacity:0; transition:transform .46s ease-out, opacity .46s ease-out; }
+  .btn:disabled{ background:var(--p-disabled); color:#fff; }
+  .btn:disabled:active{ background:var(--p-disabled); transform:none; }
+  .btn.gate{ background:var(--p-disabled); }   /* 아직 못 눌러요(§4.1-5 게이팅 색) — disabled 대신 클래스: 눌렀을 때 흔들림이 확실히 온다 */
+  .btn.gate:active{ background:var(--p-disabled); transform:none; }
+  .shake{ animation:shakeX .28s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes shakeX{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}
+  .foot{ flex-shrink:0; padding-top:16px; position:relative; }
+
+  /* ── 위 띠: ← + 묶음별 진행 막대(묶음 사이 간격이 더 넓다) + 장 수 ── */
+  .top{ display:flex; align-items:center; gap:10px; height:38px; margin:-6px 0 6px; flex-shrink:0; position:relative; z-index:6; }
+  .nav-arrow{ flex:0 0 auto; width:34px; height:34px; border:none; background:transparent; cursor:pointer; padding:0;
+    display:flex; align-items:center; justify-content:center; color:var(--g700); border-radius:8px; margin-left:-6px; transition:transform .12s; }
+  .nav-arrow:active{ transform:scale(.9); }
+  .nav-arrow svg{ width:22px; height:22px; }
+  .segs{ flex:1; display:flex; gap:8px; }
+  .segs .sg{ display:flex; gap:3px; }
+  .segs i{ flex:1; height:4px; border-radius:2px; background:var(--g200); transition:background .25s; }
+  .segs i.on{ background:var(--green); }
+  .cnt{ flex:0 0 auto; font-size:15px; font-weight:600; color:var(--g600); min-width:34px; text-align:right; font-variant-numeric:tabular-nums; }
+
+  /* 묶음 뱃지 — 흰 카드 안이라 weak 면이 보인다(§4.15). 베이지 위에는 두지 않는다(유성 10-10) */
+  /* 글씨 = §3.2보다 두 칸 큼(이 화면만 예외 — 유성 10-12 A1 소장님 「글씨 작음」 → 2차 「아직 작다」: 칸 글 19, 제목 26, 퀴즈 문장 24, 작은 글 17 이상) */
+  .gchip{ display:inline-block; font-size:17px; font-weight:600; padding:5px 12px; border-radius:99px; letter-spacing:-.2px; }
+  .gchip.kid, .gchip.before{ background:var(--green100); color:var(--green-dark); }
+  .gchip.parent{ background:var(--warn-weak-bg); color:var(--warn-weak-fg); }
+  .gchip.teacher, .gchip.act{ background:var(--g100); color:var(--dark); }
+  .gchip.adult{ background:var(--g100); color:var(--g700); }
+
+  /* ── 그림 칸 — 최종 GPT 그림은 4:3 한 장. 지금은 대역이라 가운데 놓고 1.5배까지만 키운다 ── */
+  .pic{ display:flex; align-items:center; justify-content:center; background:var(--cream); overflow:hidden; }
+  /* 그림 바닥 = 보이는 높이의 40%(그림이 원래 폭 1.5배로 그보다 낮으면 그 높이). 화면이 남으면 지금처럼 그림 칸이 더 가진다.
+     글까지 합쳐 화면보다 길면 내려서 본다(소장님 2차 「그림 비중이 작다」 + 「글씨 아직 작다」 — 폴드 565px 높이엔 둘 다 한 화면에 못 들어간다) */
+  .face.front{ container-type:inline-size; }
+  :root{ --pic-floor:40svh; }
+  .pic img{ display:block; max-width:100%; max-height:100%; object-fit:contain; }
+
+  /* ── 글 ── */
+  .ttl{ font-size:26px; font-weight:700; letter-spacing:-.5px; line-height:1.32; }
+  .lines{ font-size:19px; color:var(--g700); line-height:1.6; letter-spacing:-.2px; }
+  .lines p{ margin:0; } .lines p + p{ margin-top:6px; }
+  .topic{ font-size:17px; font-weight:600; color:var(--g600); margin:12px 0 4px; }
+  .stmt{ font-size:24px; font-weight:700; letter-spacing:-.4px; line-height:1.4; }
+  .hint{ font-size:17px; font-weight:600; color:var(--green); margin:8px 0 0; }
+
+  /* ── O/X — 흰 채움 + 그린틴트 2겹 그림자(유성 10-10, §4.9 「밝은 캔버스 위 옵션 = 흰 채움 + 그림자」) ── */
+  .ox{ display:grid; grid-template-columns:1fr 1fr; gap:12px; flex-shrink:0; }
+  .ox button{ height:84px; border:none; border-radius:var(--r-lg); background:#fff; color:var(--g800); box-shadow:var(--sh-btn); cursor:pointer; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; position:relative; transition:transform .1s, background .2s, color .2s, box-shadow .2s, opacity .2s; }
+  .ox button:active{ transform:scale(.96); box-shadow:var(--sh1); }
+  .ox button svg{ width:40px; height:40px; fill:none; stroke:currentColor; stroke-width:4.2; stroke-linecap:round; }   /* 4.2 = 색 대비가 3.2~3.4라 한 단 굵게(§5.7-7) */
+  .ox button[data-v="o"]{ color:var(--ox-o); } .ox button[data-v="x"]{ color:var(--ox-x); }
+  .ox.answered button{ pointer-events:none; }
+  /* 퀴즈 장 아래 칸 = O/X와 「다음」이 같은 칸에 겹친다(유성 10-12 B1 「잘 모르겠어요와 다음 버튼이 없어졌으니 카드를 더 키우고 O/X를 내려」).
+     답하기 전 = O/X만 맨 아래, 답하면 O/X가 사라지고 같은 칸 바닥에 「다음」 → 칸 높이 = O/X 84px 그대로라 카드가 1px도 안 움직인다.
+     옛 판(답한 뒤 O/X가 정답 초록, 고른 쪽 진회색으로 남음)은 소장님이 그 단추를 또 눌렀다 — 칠해진 단추가 「다음」보다 크고 진했다 */
+  .bslot{ display:grid; flex-shrink:0; }
+  .bslot > .ox, .bslot > .foot{ grid-area:1 / 1; }
+  .bslot > .foot{ align-self:end; padding-top:0; z-index:2; pointer-events:none; }
+  .bslot > .foot .btn{ pointer-events:auto; }
+  .ox.gone{ opacity:0; visibility:hidden; transition:opacity .2s, visibility 0s .2s; }
+  /* 답하면 카드가 말한다 — 맞음 = 초록 테두리 / 틀림 = 카드가 흔들리고 주의 주황 테두리(유성 10-12 「red 아닌 브랜드 주의 색으로」, 빨강 = 오류색) */
+  .dk .face{ transition:box-shadow .25s; }
+  .dk.ok .face{ box-shadow:0 0 0 3px var(--green500), var(--sh2); }
+  .dk.ng .face{ box-shadow:0 0 0 3px var(--warn), var(--sh2); }
+  .cshake{ animation:cShake .46s cubic-bezier(.36,.07,.19,.97); }   /* 카드 전체라 단추 표준(3px)보다 크게 — §4.9 「못 눌러요」 흔들림과 다른 뜻(오답), docs/1 §5.7 */
+  @keyframes cShake{ 15%{transform:translateX(-8px)} 30%{transform:translateX(7px)} 45%{transform:translateX(-5px)} 60%{transform:translateX(4px)} 75%{transform:translateX(-2px)} 90%{transform:translateX(1px)} }
+
+  /* 답(카드 뒷면) */
+  .res{ display:flex; align-items:center; gap:8px; font-size:26px; font-weight:700; letter-spacing:-.3px; margin:0 0 12px; color:var(--g900); }
+  .res.ok{ color:var(--green-dark); }
+  .res .rc{ width:30px; height:30px; border-radius:50%; background:var(--green); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .res .rc svg{ width:17px; height:17px; stroke:#fff; stroke-width:3; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .ansl p{ margin:0; font-size:19px; color:var(--g700); line-height:1.6; } .ansl p + p{ margin-top:6px; }
+  .ansl .lead{ font-weight:600; color:var(--g900); margin:0 0 18px; } .ansl .tl{ margin:-7px 0; }   /* 2판: 뒷면 첫 줄 = 그 문제의 답, 아래 = 번호 단계(§5.10-2 단계 목록) */
+
+  /* ── 줄 목록 — 굵은 한 마디 + 한 줄(그림은 위 한 장, §3.5) ── */
+  .rw + .rw{ margin-top:16px; }
+  .rw b{ display:block; font-size:19px; font-weight:600; color:var(--g900); letter-spacing:-.3px; line-height:1.4; }
+  .rw span{ display:block; font-size:17px; color:var(--g600); line-height:1.5; margin-top:2px; }
+  .kv{ display:flex; gap:12px; align-items:baseline; font-size:17px; margin:20px 0 0; }
+  .kv .k{ flex:0 0 auto; color:var(--g600); font-weight:400; } .kv .v{ color:var(--g800); font-weight:600; }
+
+  /* ── 순서 줄(다치면) ── */
+  .tl{ list-style:none; margin:0; padding:0; }
+  .tl li{ display:flex; align-items:center; gap:14px; position:relative; padding:7px 0; }
+  .tl{ margin:-7px 0; }   /* 첫 줄 위, 끝 줄 아래 7px은 바깥 리듬(제목 → 내용 22)에 안 얹히게 */
+  .tl li:not(:last-child)::before{ content:''; position:absolute; left:14px; top:calc(50% + 17px); height:calc(100% - 34px); width:2px; border-radius:1px; background:var(--green200); }
+  .tl .num{ flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--green); color:#fff; font-size:16px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .tl .tx{ font-size:18px; font-weight:400; color:var(--g700); line-height:1.5; letter-spacing:-.2px; }   /* 설명 = 400(§3.2, 유성 10-11 「위계가 너무 진함」) — 번호 원이 이미 강조 */
+
+  /* ── 위기 전화 줄(14 Safety.html .tel-row 실코드) + 성인 칸 ── */
+  .ab + .ab{ margin-top:22px; }
+  .ab h3{ font-size:18px; font-weight:600; letter-spacing:-.3px; margin:0 0 4px; }
+  .ab p{ margin:0; font-size:17px; color:var(--g700); line-height:1.6; }
+  .tel-row{ display:flex; align-items:center; gap:10px; margin:10px 0 0; padding:11px 13px; border-radius:12px; background:var(--g50); text-decoration:none; color:inherit; transition:transform .12s; }
+  .tel-row:active{ transform:scale(.98); }
+  .tel-row + .tel-row{ margin-top:7px; }
+  .tel-row .tn{ font-size:18px; font-weight:700; color:var(--green-dark); letter-spacing:-.2px; min-width:94px; }
+  .tel-row .tl2{ font-size:17px; color:var(--g700); line-height:1.45; }
+
+  /* ── 카드 덱 — 카드가 남은 높이를 다 채운다 + 뒤에 카드 두 장이 비친다 + 뒤집어서 답 ── */
+  .stage{ flex:1; display:flex; flex-direction:column; position:relative; min-height:0; }
+  .card{ display:flex; flex-direction:column; flex:1; }
+  .dkwrap{ position:relative; flex:1; display:flex; flex-direction:column; }
+  .dk{ position:relative; z-index:2; flex:1; display:flex; flex-direction:column; perspective:1400px; touch-action:pan-y; margin-bottom:18px; transition:transform .26s cubic-bezier(.22,.85,.25,1), opacity .26s; }
+  .dk.drag{ transition:none; }
+  /* 다음 = 지금 카드가 왼쪽으로 날아가고, 그 밑에 깔려 있던 다음 카드가 뒤 자리에서 올라온다 / 뒤로 = 앞 카드가 왼쪽에서 들어와 덮는다.
+     떠나는 카드는 같은 칸에 겹쳐(.leaving = absolute) 둘이 동시에 보인다 — 통째로 다시 그리면 깜빡인다. 아래 버튼 줄은 바뀌는 것만 서서히 */
+  .card.leaving{ position:absolute; inset:0; pointer-events:none; }
+  .card.leaving .peek, .card.leaving .ox, .card.leaving .foot{ visibility:hidden; }
+  .card.out-next{ z-index:3; } .card.out-next .dk, .dk.fly-out{ animation:dkOut .34s cubic-bezier(.45,0,.85,.55) forwards; }
+  @keyframes dkOut{ to{ transform:translateX(-118%) rotate(-8deg); opacity:0; } }
+  .card.in-next .dk{ animation:dkRise .4s cubic-bezier(.22,.85,.25,1) .04s both; }
+  @keyframes dkRise{ from{ transform:translateY(14px) scale(.955); } to{ transform:none; } }
+  .card.out-prev{ z-index:1; } .card.out-prev .dk{ animation:dkSink .34s ease forwards; }
+  @keyframes dkSink{ to{ transform:translateY(14px) scale(.955); opacity:0; } }
+  .card.in-prev{ position:relative; z-index:3; } .card.in-prev .dk, .dk.in-l{ animation:dkIn .38s cubic-bezier(.22,.85,.25,1) both; }
+  @keyframes dkIn{ from{ transform:translateX(-118%) rotate(-8deg); } to{ transform:none; } }
+  .card.ox-in .ox, .card.foot-in .foot{ animation:ctlIn .26s ease .12s both; }
+  @keyframes ctlIn{ from{ opacity:0; } }
+  /* 앞, 뒤 두 면을 같은 칸에 겹친다 → 카드 높이 = 둘 중 긴 쪽. 뒷면 설명이 길어도(작은 폰, 글자 키움, 가로) 잘리지 않는다 */
+  .dk-in{ position:relative; flex:1; display:grid; transform-style:preserve-3d; transition:transform .55s cubic-bezier(.3,.7,.25,1); }
+  .dk.flip .dk-in{ transform:rotateY(180deg); }
+  .face{ background:#fff; border-radius:22px; box-shadow:var(--sh2); overflow:hidden; display:flex; flex-direction:column; -webkit-backface-visibility:hidden; backface-visibility:hidden; }
+  .face{ grid-area:1 / 1; }
+  .face.back{ transform:rotateY(180deg); }
+  .dk-pic{ flex:1 1 0; }   /* 남은 높이를 그림 칸이 다 가진다(상한 없음). 바닥 = picBox()의 min-height(위 --pic-floor) */
+  .dk-body{ padding:16px 20px 20px; flex-shrink:0; }
+  .dk-body .ttl{ margin:12px 0 22px; }   /* 제목 → 내용 22 > 줄 사이 16(유성 10-11 「제목과 첫 줄이 너무 붙어 있다」) */
+  .face.back .dk-body{ flex:1; display:flex; flex-direction:column; padding:26px 24px; }
+  .face.back .bmain{ margin:auto 0; }
+  .flipnote{ padding-top:18px; font-size:17px; font-weight:600; color:var(--g500); text-align:center; }
+  .peek{ position:absolute; z-index:1; left:14px; right:14px; bottom:9px; height:70px; background:#fff; border-radius:20px; opacity:.7; box-shadow:var(--sh1); }
+  .peek.p2{ left:30px; right:30px; bottom:0; opacity:.42; z-index:0; }
+
+  /* ── 표지 — 그림 = 포스터 앞면(유성 10-11) ── */
+  /* 포스터 = 늘 통째로(유성 10-11 2차 「너무 커, 아래가 끊기지 않게」 — 1차의 폭 채우고 아래 흐리게 자르기는 폐기).
+     크기 = 카드 폭의 72%(비율이라 화면 따라 같이 큼, 고정 px 상한 없음 — 1차 「max 걸지 말고」 유지).
+     화면이 짧으면 칸이 줄되 바닥 = 보이는 높이 40%와 카드 폭 45% 폭 포스터 중 큰 쪽 — 그 밑이면 내려서 본다(10-12 소장님 2차 「그림 비중이 작다」, 옛 「글, 버튼이 먼저」 폐기). 화면이 길어 남는 높이는 글 칸이 가진다(아래 .cv-body).
+     칸 = size 컨테이너(제 내용으로 카드를 키우지 않음 — 앞뒤 면 grid 겹침이 카드를 내용만큼 키우기 때문). 칸 높이 천장 = 포스터가 카드 폭 72%일 때 높이(카드 cqw 기준) */
+  .face.cv{ container:card / inline-size; }
+  .cv-art{ flex:1 1 0; min-height:calc(max(var(--pic-floor), 45cqw * 1009 / 720) + 32px); max-height:calc(72cqw * 1009 / 720 + 32px); container:art / size; display:flex; align-items:center; justify-content:center; overflow:hidden; background:var(--cream); }
+  .cv-art img{ display:block; width:min(calc(100cqw - 32px), calc((100cqh - 32px) * 720 / 1009)); height:auto; border-radius:6px; box-shadow:0 1px 3px rgba(25,31,40,.10), 0 6px 18px rgba(25,31,40,.10); }
+  .cv-body{ padding:20px 20px 0; }
+  .face.cv > .cv-meta{ margin:auto 20px 0; padding:20px 0; }   /* 위 auto = 포스터 칸이 천장에 닿고 남은 높이만 글과 칸 사이로 */
+  @supports not (width:1cqw){ .cv-art{ max-height:none; padding:16px; } .cv-art img{ width:auto; height:26svh; max-width:100%; } }   /* 아주 옛 브라우저만 */
+  .cv-art{ position:relative; cursor:zoom-in; }
+  .cv-art img{ transition:transform .12s; } .cv-art:active img{ transform:scale(.98); }   /* 누르면 살짝 눌림(§5.3) */
+  .zoomhint{ position:absolute; right:12px; bottom:12px; display:flex; align-items:center; gap:5px; padding:6px 12px 6px 10px; border-radius:99px;
+    background:rgba(25,31,40,.74); color:#fff; font-size:15px; font-weight:600; pointer-events:none; }
+  .zoomhint svg{ width:15px; height:15px; fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; }
+  .cv-hi{ font-size:17px; font-weight:600; color:var(--green-dark); margin:0 0 6px; letter-spacing:-.2px; }
+  .cv-t{ font-size:30px; font-weight:700; letter-spacing:-.6px; line-height:1.32; margin:0; }
+  .cv-sub{ font-size:20px; font-weight:400; color:var(--g700); line-height:1.55; letter-spacing:-.2px; margin:10px 0 0; }   /* 굵기 사다리 400 = 부제. 크기 = 20(유성 10-12 A1 18 → 소장님 2차 「아직 작다」, §3.2 본문 15의 이 화면 예외) */
+  .cv-meta{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .cv-meta div{ border-radius:var(--r-md); padding:12px 14px; background:var(--green50); }
+  .cv-meta b{ display:block; font-size:21px; font-weight:700; letter-spacing:-.3px; color:var(--g900); line-height:1.35; }
+  .cv-meta span{ font-size:17px; color:var(--g600); font-weight:600; }
+
+  /* ── 끝(열쇠 없을 때만) + 다 봤어요 ── */
+  .intro-card{ background:#fff; border-radius:var(--r-lg); padding:23px 22px 26px; box-shadow:var(--sh1); }   /* 위 23 + 제목 글자 윗여백 3 = 칠해진 글자까지 26 = 밑줄 아래 26(10-12 픽셀 실측) */
+  .intro-card h1{ font-size:var(--fs-h1); font-weight:700; letter-spacing:-.5px; margin:0 0 20px; line-height:1.3; }   /* 제목 → 첫 라벨 글자 28 ≥ 칸 사이 27(제목이 칸들보다 한 단 멀리) */
+  /* 아이 칸(이름, 생년월일)과 보호자 칸은 카드를 나눈다(유성 10-12 「위계가 헷갈린다, 바운더리를」) — §4.7 다른 묶음 = 선 말고 여백, 밑줄 칸이라 구분선은 안 얹음 */
+  .intro-card + .intro-card{ margin-top:16px; }   /* 라벨이 올라간 상태 = 카드 위 → 라벨 글자 26, 밑줄 → 카드 바닥 26(실측). 쉴 때는 라벨 자리(20)를 비워 두는 설계라 위가 그만큼 더 빈다(§4.1-14 높이 고정) */
+  /* 플로팅 라벨(docs/1 §4.1-14 — 22 .field.fl 실코드, 유성 10-12 지시): 칸 안엔 「아이 이름」 「생년월일」 「보호자 이름」만.
+     누르면 그 글자가 위 작은 라벨로 올라가고 칸 안은 「이름」 「0000. 00. 00」. 비운 채 나가면 다시 내려온다. 칸 높이 고정(라벨 자리를 늘 비워 둠)
+     크기 = 이 화면 글씨 예외(§3.2): 라벨 15(원칙 12.5), 입력 20 → 라벨 줄 20 + 밑줄 상자 38 = 58.
+     간격 위계(10-12 유성 「밑줄 → 다음 라벨이 라벨 → 값보다 좁으면 안 된다」, 칠해진 픽셀 실측): 라벨 → 자기 값 9~11 < 값 → 밑줄 12~13 < 밑줄 → 다음 라벨 27 */
+  .tfield{ position:relative; height:58px; }
+  .tfield + .tfield{ margin-top:24px; }
+  .tfield > label{ position:absolute; left:0; top:0; font-size:15px; line-height:20px; font-weight:600; color:var(--g600); opacity:0; transform:translateY(10px); transition:opacity .18s, transform .18s, color .15s; pointer-events:none; }
+  .tfield.up > label{ opacity:1; transform:none; }
+  .tfield.focus > label{ color:var(--green); }
+  .tin-wrap{ position:absolute; left:0; right:0; top:20px; height:38px; display:flex; align-items:center; border-bottom:2px solid var(--g200); transition:border-color .15s; }
+  .tfield.focus .tin-wrap{ border-color:var(--green); }
+  .tin-wrap input{ width:100%; height:100%; border:none; background:none; outline:none; font:inherit; line-height:1.5; font-size:20px; font-weight:600;
+    color:var(--g900); padding:0 34px 6px 0; caret-color:var(--green); letter-spacing:-.2px; }
+  .tin-wrap .clr{ position:absolute; right:0; top:50%; margin-top:-7.5px; width:15px; height:15px; border-radius:50%; background:var(--g300);
+    border:none; display:none; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .tfield.has-val .clr{ display:flex; }
+  .tin-wrap .clr svg{ width:7px; height:7px; color:#fff; display:block; }
+  .tin-wrap input::placeholder{ color:var(--g500); font-weight:500; }
+  .tfield.err .tin-wrap{ border-color:var(--red); }   /* 제출 게이트(§4.9 10-08): 빈 칸만 흔들림 + 빨간 밑줄, 다시 적으면 풂 */
+  /* 그림이 아직 없는 장(아동 6, 7, 8 — GPT 그림이 오면 pic으로) = 글을 카드 가운데에 */
+  .face.front.nopic .dk-body{ margin:auto 0; padding-top:26px; padding-bottom:26px; }
+
+  /* 기다림(§5.2 최종 제출 = 전면 로더, /recommend/mail .loading 복제) + 토스트(§5.5) — 둘 다 #wrap 안(PC 목업 §3.8에 갇힘) */
+  .loading{ position:fixed; left:0; right:0; top:var(--sy,0px); bottom:calc(0px - var(--sy,0px)); z-index:1200; background:rgba(255,255,255,.78); display:none; flex-direction:column; gap:14px; align-items:center; justify-content:center; }
+  .loading.show{ display:flex; }
+  .spinner{ width:42px; height:42px; border:3px solid var(--g100); border-top-color:var(--green); border-radius:50%; animation:spin .7s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .loading p{ font-size:16px; font-weight:600; color:var(--g600); margin:0; }
+  .toast{ position:fixed; left:50%; bottom:90px; transform:translateX(-50%) translateY(20px); background:var(--toast-bg); color:var(--toast-fg);
+          font-size:16px; font-weight:600; padding:12px 19px; border-radius:var(--toast-r); max-width:90%; text-align:center; white-space:pre-line; opacity:0;
+          transition:opacity .2s,transform .2s; pointer-events:none; z-index:1300; line-height:1.5; display:flex; align-items:center; gap:11px; width:max-content; }
+  .toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast .ck{ flex:0 0 auto; width:var(--toast-ck); height:var(--toast-ck); border-radius:50%; background:var(--green); display:flex; align-items:center; justify-content:center; }
+  .toast .ck svg{ width:11px; height:11px; fill:none; stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+  .toast.okk{ padding-left:15px; }
+  /* 아래에 더 있다(§4.13-6) — 작은 폰에서 글이 긴 장 */
+  #wrap::after{ content:''; position:fixed; left:0; right:0; bottom:calc(0px - var(--sy,0px)); height:32px; z-index:40; pointer-events:none; opacity:0; transition:opacity .18s; background:var(--sf-bot); }
+  #wrap.more::after{ opacity:1; }
+  .done{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:0 12px; }
+  .done-top,.done-bot{ flex:1; }
+  .done .ic{ width:64px; height:64px; border-radius:50%; background:var(--green); margin:0 0 22px; display:flex; align-items:center; justify-content:center; animation:donePop .42s cubic-bezier(.34,1.45,.5,1) both; }
+  .done .ic svg{ width:30px; height:30px; stroke:#fff; stroke-width:2.6; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .done .ic svg polyline{ stroke-dasharray:1; stroke-dashoffset:1; }
+  #sDone.on .done .ic svg polyline{ animation:doneCheck .4s cubic-bezier(.5,0,.3,1) .30s forwards; }
+  @keyframes donePop{ 0%{transform:scale(.2); opacity:0;} 55%{opacity:1;} 100%{transform:scale(1); opacity:1;} }
+  @keyframes doneCheck{ to{stroke-dashoffset:0;} }
+  .done h1{ font-size:26px; font-weight:700; letter-spacing:-.4px; margin:0 0 6px; }
+  .done p{ margin:0; font-size:19px; font-weight:600; color:var(--green-dark); }
+  .done p.fin{ margin-top:24px; font-size:17px; font-weight:400; color:var(--g600); }
+  .done .idk{ margin:18px auto 0; }   /* 열쇠 없이 온 집의 형제 = 「다른 아이도 남기기」 */
+
+  /* ── 「다음」 유도(docs/1 §5.7) — 답한 뒤 가만히 있을 때만, 5초마다 빛줄기 + 화살표(다섯 안 비교 = prototype)
+     흔들림은 쓰지 않는다: §4.9에서 흔들림 = 「지금은 못 눌러요」라, 눌러도 되는 버튼에 쓰면 뜻이 뒤집힌다 ── */
+  .btn .arr{ display:inline-block; width:0; opacity:0; overflow:hidden; vertical-align:-3px; transition:width .25s, opacity .25s, margin .25s; }
+  .btn .arr svg{ display:block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .btn.has-arr .arr{ width:18px; opacity:1; margin-left:6px; }
+  .btn.nd2::after{ content:''; position:absolute; inset:0; z-index:2; pointer-events:none;   /* 빛줄기 */
+    background:linear-gradient(105deg, transparent 25%, rgba(255,255,255,.5) 50%, transparent 75%); transform:translateX(-110%); animation:ndSheen 1.1s ease-in-out 2; }
+  @keyframes ndSheen{ 0%{ transform:translateX(-110%); } 70%,100%{ transform:translateX(110%); } }
+  .btn.nd3 .arr{ animation:ndArrow .5s ease-in-out .25s 3; }              /* 화살표 */
+  @keyframes ndArrow{ 0%,100%{ transform:translateX(0); } 50%{ transform:translateX(5px); } }
+  /* 답한 순간 깨우기 — 흐린 초록 위로 진한 초록이 왼쪽부터 차오른다(카드가 뒤집힐 때 같이) */
+  /* 답하기 전 = 자리만 지킨다(visibility) — 퀴즈 장은 O/X와 같은 칸이라(.bslot) 카드는 답한 뒤에도 1px도 안 움직인다(유성 10-11 「위치 고정」) */
+  .btn.pre{ visibility:hidden; }
+  /* 답하면 반짝 = 살짝 커지며 나타나고 빛이 한 번 지나간다 */
+  .btn.pop{ animation:ndPop .42s cubic-bezier(.34,1.45,.5,1) both; }
+  @keyframes ndPop{ 0%{ opacity:0; transform:scale(.88); } 55%{ opacity:1; } 100%{ opacity:1; transform:scale(1); } }
+  .btn.pop::after{ content:''; position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:linear-gradient(105deg, transparent 25%, rgba(255,255,255,.55) 50%, transparent 75%); transform:translateX(-110%); animation:ndSheen .8s ease-in-out .16s 1 both; }
+  /* 밑줄 글자 버튼(§5.3-2) — 끝 화면 「다른 아이도 남기기」, 「처음부터 다시 보기」. (퀴즈의 「잘 모르겠어요」는 10-12 유성 「불필요」로 없앰) */
+  .idk{ display:block; flex-shrink:0; margin:8px auto -6px; padding:6px 10px; border:none; background:none; font:inherit; font-size:16px; font-weight:500; color:var(--g600);
+    text-decoration:underline; text-underline-offset:3px; cursor:pointer; transition:transform .12s, opacity .2s; }
+  .idk:active{ transform:scale(.93); }
+
+  .btn.ndS{ box-shadow:0 0 0 3px var(--green200); }   /* 「동작 줄이기」 켠 폰 = 움직임 대신 테두리 한 번 */
+
+  @media (prefers-reduced-motion:reduce){ .card.in-next .dk, .card.in-prev .dk, .dk.in-l, .card.ox-in .ox, .card.foot-in .foot, .btn.pop, .btn.pop::after, .cshake{ animation:none; } .dk-in{ transition:none; } }
+  /* 폰의 표지 = 안 움직이는 한 화면(유성 12-31 아이폰 「시작하기가 아래의 메뉴 창에 의해 가려져 … 스크롤이 안되는 딱 고정화면」). 포스터가 남는 높이만 갖는다(10-12의 40% 바닥은 표지에서만 뺌, 카드 장은 그대로).
+     아주 짧은 화면이나 글자를 크게 키운 폰에서 다 안 들어가면 틀 안에서 내려 본다(버튼이 잘린 채 막히지 않게) */
+  @media (max-width:479px), (hover:none), (pointer:coarse){
+    html:has(#sCover.on), body:has(#sCover.on){ overflow:hidden; }
+    body:has(#sCover.on) .wrap{ position:fixed; left:0; right:0; top:0; height:100%; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:none; scrollbar-width:none; }
+    #sCover .cv-art{ min-height:24svh; }
+  }
+  /* PC 폰 목업(§3.8) — 허브 iframe(390)에선 안 걸린다 */
+  @media (min-width:480px) and (hover:hover) and (pointer:fine){
+    body{ background:var(--mock-bezel) !important; padding-top:var(--mock-gap); }
+    .wrap{ max-width:min(var(--mock-w),calc(100% - 2*var(--mock-gap))); height:100%; min-height:0; background:var(--beige); border-radius:var(--mock-r) var(--mock-r) 0 0; corner-shape:superellipse(2.3);
+      box-shadow:var(--mock-sh); transform:translateZ(0); overflow-y:auto; overflow-x:hidden; scrollbar-width:none; }
+  }
+  [hidden]{ display:none !important; }
+  html,body{ scrollbar-width:none; } html::-webkit-scrollbar,body::-webkit-scrollbar,.wrap::-webkit-scrollbar{ width:0; height:0; }
+</style>
+<script>
+// 시뮬레이터용: 주소 끝 go=장면 이면 그 칸이 보이는 데까지 스스로 가고, 누를 칸에 이름표(TARGET)를 붙인 뒤 크기와 자리를 1초에 네 번 서버에 적는다
+(function () {
+  var g = /[?&]go=([\w-]+)/.exec(location.search); if (!g || window !== window.top) return; g = g[1];
+  var w = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, q = function (s) { return doc().querySelector(s); }, fr = null;
+  function doc() { return fr ? fr.contentDocument : document; } function win() { return fr ? fr.contentWindow : window; }
+  async function until(f) { for (var i = 0; i < 80; i++) { try { var v = f(); if (v) return v; } catch (e) {} await w(150); } throw new Error('못 기다림 ' + f); }
+  async function inner() { fr = await until(function () { return [].find.call(document.querySelectorAll('iframe'), function (f) { return /apply-form/.test(f.src) && f.contentDocument && f.contentDocument.querySelector('#phone'); }); }); await w(900); }
+  function set(e, v) { if (typeof e === 'string') e = q(e); e.value = v; e.dispatchEvent(new (win().Event)('input', { bubbles: true })); e.dispatchEvent(new (win().Event)('change', { bubbles: true })); }
+  function run(s) { return win().eval(s); }
+  function fill() { run("pickMode('재가'); if(!REG) pick('ogam');"); var v = q('input[name="voucher"][value="네"]'); if (v) v.click(); var b = q('#childList .child-block'); set(b.querySelector('.child-name'), '김하나'); set(b.querySelector('.child-dob'), '2022-03-15'); b.querySelector('input[name^="gender-"]').click(); set('#roadAddress', '인천 미추홀구 예시로77'); set('#detailAddress', '별빛빌라 305호'); var reg = run('typeof REG!=="undefined" && !!REG'); var a = q('input[name="avail"]'); if (a && !reg) a.click(); set('#phone', '010-0000-0000'); var r = q('input[name="referral"][value="지도 검색"]'); if (r && !reg) r.click(); }
+  async function otp() { await inner(); fill(); run('submitForm()'); await w(1000); [].find.call(doc().querySelectorAll('#consentSheet button'), function (x) { return /동의하고/.test(x.innerText); }).click(); await until(function () { return q('.op-in'); }); await w(1200); }
+  async function recIn(p) { q('#lookupBtn').click(); set('#lk_phone', '010-0000-0000'); set('#lk_name', '김하나'); q('#lkBtn').click(); await w(1500); if (p) { run("curKid().rrnBack='4000000'"); if (p > 1) run("go('p2')"); if (p > 2) run("go('p3')"); } await w(700); }
+  async function monIn() { await w(800); var i = document.querySelectorAll('#kidList input'); set(i[0], '김하나'); set(i[1], '2020. 01. 01'); await w(300); q('#gateBtn').click(); await w(1500); }
+  async function feedIn() { await w(800); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); await w(300); q('#nextBtn').click(); await w(1500); q('.chip').click(); q('#overallOpts .opt').click(); await w(500); }
+  // [준비, 누를 칸, 볼 버튼, 키보드가 뜬 뒤 할 일]
+  var G = {
+    ct_name: [async function () { await inner(); run("pickMode('재가'); pick('ogam')"); await w(800); }, '.child-name', ''],
+    ct_notes: [async function () { await inner(); fill(); await w(800); }, '#notes', ''],
+    ct_otp: [otp, '.op-in', '.op-entry button'],
+    ct_lk: [async function () { await inner(); run('showLookup()'); await w(700); }, '#lkPhone', '#lkBtn', function () { set('#lkName', '김하나'); set('#lkPhone', '010-0000-0000'); }],
+    ct_agree: [async function () { await inner(); fill(); run('submitForm()'); await w(1500); }, '#consentAgree', '.op-in'],   // 동의를 손가락으로 누르면 키보드가 저절로 떠야 한다
+    ct_lkotp: [async function () { await inner(); run('showLookup()'); await w(700); }, '#lkPhone', '.op-in', function () { run("_lookupOtp_({otp:'need',left:300,gone:0},'01000000000','김하나')"); }],   // 수정 찾기에서 떠 있던 키보드가 인증번호 칸으로 옮겨 가나
+    rg_otp: [otp, '.op-in', '.op-entry button'],
+    rc_name: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(700); }, '#kname0', '#goBtn'],
+    rc_phone: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(500); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); await w(700); }, '#phone', '#goBtn'],
+    rc_full: [async function () { await w(800); q('#serviceBtn').click(); await w(500); q('.sel-item').click(); await w(500); set('#kname0', '김하나'); set('#kbirth0', '2020. 01. 01'); set('#phone', '010-0000-0000'); await w(700); }, '#kname0', '#goBtn'],   // 다 찬 뒤 이름을 다시 누름 = 버튼이 키보드 위
+    re_lk: [async function () { await w(800); q('#lookupBtn').click(); await w(800); }, '#lk_phone', '#lkBtn', function () { set('#lk_name', '김하나'); set('#lk_phone', '010-0000-0000'); }],
+    re_p1: [async function () { await w(800); await recIn(1); }, '#c_name', '.scr.on .btn.cta'],
+    re_p2: [async function () { await w(800); await recIn(2); }, '#g_phone', '.scr.on .btn.cta'],
+    re_p3: [async function () { await w(800); await recIn(3); }, '#t_wish', '.scr.on .btn.cta'],
+    ml_mail: [async function () { await w(1200); set('#phone', '010-0000-0000'); set('#dob', '2015. 04. 12'); }, '#email', '#sendBtn', function () { set('#email', 'test'); }],
+    mo_gate: [async function () { await w(1000); }, '#kidList input', '#gateBtn'],
+    mo_full: [async function () { await w(1000); var i = document.querySelectorAll('#kidList input'); set(i[0], '김하나'); set(i[1], '2020. 01. 01'); await w(400); }, '#kidList input', '#gateBtn'],
+    mo_text: [async function () { await monIn(); run('curPage=SECTIONS.length-1; renderPage()'); await w(800); }, 'textarea[data-id]', '#bottomBtn'],
+    fe_gate: [async function () { await w(1000); }, '#kname0', '#nextBtn'],
+    fe_text: [feedIn, '#ta4', '#submit'],
+    sf_end: [async function () { await w(1200); q('#startBtn').click(); await w(900); for (var i = 0; i < 40 && !q('#sEnd').classList.contains('on'); i++) { var o = q('#ox button'); if (o) o.click(); await w(250); var n = q('#nextBtn'); if (n) n.click(); await w(500); } set('#fName', '홍길동'); set('#fBirth', '2021. 03. 15'); await w(600); }, '#fGuard', '#endBtn'],
+    sf_card: [async function () { await w(1200); q('#startBtn').click(); await w(1500); }, '#ox button', ''],
+    rs_dob: [async function () { await w(1800); }, '#dob', '#viewBtn', function () { set('#dob', '2021. 03. 15'); }],
+    ask: [async function () { await until(function () { return q('#tiTa'); }); await w(1200); }, '#tiTa', '.ti-chatline .ti-send'],
+    c: [async function () { await until(function () { return q('#tiTa'); }); await w(1800); }, '#tiTa', '.ti-chatline .ti-send'],
+    ask2: [async function () { await until(function () { return q('#tiTa'); }); await w(1200); q('#tiTa').focus(); await w(700); var b = [].find.call(document.querySelectorAll('#tfInq button'), function (x) { return /동의하고 시작하기/.test(x.textContent); }); if (b) b.click(); await w(900); document.activeElement.blur(); await w(500); }, '#tiTa', '.ti-chatline .ti-send']
+  };
+  var S = G[g.replace(/_old$/, '')], st = 'go', probe, first = 0;
+  function rect(e) { if (!e) return null; var r = e.getBoundingClientRect(), y = fr ? fr.getBoundingClientRect().top : 0; return [Math.round(r.left), Math.round(r.top + y), Math.round(r.right), Math.round(r.bottom + y)]; }
+  function send() {
+    var vv = window.visualViewport, a = doc().activeElement, b = S[2] && q(S[2]), o = { g: g, st: st, ih: innerHeight, vh: Math.round(vv.height), vt: Math.round(vv.offsetTop), svh: probe ? Math.round(probe.getBoundingClientRect().height) : 0, scr: screen.height, sy: Math.round(win().scrollY), oy: Math.round(scrollY), z: +vv.scale.toFixed(2), act: a && (a.id || a.className || a.tagName), t: rect(q(S[1])), b: rect(b), v: (/Version\/([\d.]+)/.exec(navigator.userAgent) || [])[1] };
+    if (b) { o.dis = !!b.disabled; try { var x = rect(b), h = doc().elementFromPoint((x[0] + x[2]) / 2, (b.getBoundingClientRect().top + b.getBoundingClientRect().bottom) / 2); o.hit = !!h && (h === b || b.contains(h)); } catch (e) {} }
+    try { fetch('/log', { method: 'POST', body: JSON.stringify(o) }); } catch (e) {}
+    if (S[3] && st === 'ready' && a && a === q(S[1])) { first = first || Date.now(); if (Date.now() - first > 1800) { st = 'filled'; S[3](); } }
+  }
+  addEventListener('load', async function () {
+    probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
+    try { await S[0](); var t = await until(function () { return q(S[1]); }); t.setAttribute('aria-label', 'TARGET'); if (!/op-in|tiTa/.test(S[1])) t.scrollIntoView({ block: 'center' }); await w(500); st = 'ready'; } catch (e) { st = '오류 ' + e.message; }
+    setInterval(send, 250);
+  });
+})();
+
+</script>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="scr" id="sCover"></div>
+  <div class="scr" id="sMain">
+    <div class="top"><button class="nav-arrow" id="dBack" aria-label="뒤로"></button><div class="segs" id="segs"></div><span class="cnt" id="cnt"></span></div>
+    <div class="stage" id="stage"></div>
+  </div>
+  <div class="scr" id="sEnd">
+    <div class="top"><button class="nav-arrow" id="endBack" aria-label="뒤로"></button></div>
+    <div class="intro-card">
+      <h1 id="endT">이름을 남겨 주세요</h1>
+      <div class="tfield" id="fNameF"><label for="fName" id="fNameL">아이 이름</label><div class="tin-wrap"><input id="fName" placeholder="아이 이름" data-ph-up="이름" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" enterkeyhint="next"><button class="clr" type="button" tabindex="-1" aria-label="지우기"></button></div></div>
+      <div class="tfield" id="fBirthF"><label for="fBirth">생년월일</label><div class="tin-wrap"><input id="fBirth" type="tel" inputmode="numeric" placeholder="생년월일" data-ph-up="0000. 00. 00" readonly autocomplete="off" data-lpignore="true" enterkeyhint="next"><button class="clr" type="button" tabindex="-1" aria-label="지우기"></button></div></div>
+    </div>
+    <div class="intro-card" id="guardCard">
+      <div class="tfield" id="fGuardF"><label for="fGuard">보호자 이름</label><div class="tin-wrap"><input id="fGuard" placeholder="보호자 이름" data-ph-up="이름" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" enterkeyhint="done"><button class="clr" type="button" tabindex="-1" aria-label="지우기"></button></div></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn gate" type="button" id="endBtn">보내기</button>
+  </div>
+  <div class="scr" id="sDone">
+    <div class="done-top"></div>
+    <div class="done"><div class="ic"><svg viewBox="0 0 24 24"><polyline points="4 12 9 17 20 6" pathLength="1"></polyline></svg></div>
+      <h1 id="doneT">안전교육을 다 봤어요</h1><p hidden></p><p class="fin">이제 창을 닫아도 돼요.</p>
+      <button class="idk" type="button" id="moreKid" hidden>다른 아이도 남기기</button></div>
+    <div class="done-bot"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span class="ck" id="toastCk"></span><span id="toastTx"></span></div>
+  <div class="loading" id="loading"><div class="spinner"></div><p>보내고 있어요</p></div>
+</div>
+
+<script>
+  var QS = new URLSearchParams(location.search);
+  var GAS = 'https://script.google.com/macros/s/AKfycbx6zIcFuPUPRBr4VmW6kT98HzQv0UgtEUBwVLu8V4P9xCphV9ZP9yG_ZKsRfglLA4Kx/exec';   // 14 모니터링설문 웹앱(doPost safe_*)
+  var DEMO = QS.get('demo') === '1';
+  var FOR = QS.get('for') === 'adult' ? 'adult' : 'child';    // 알림톡 버튼 주소 ?for=
+  var KEY = /^[A-Za-z0-9]{12,32}$/.test(QS.get('k') || '') ? QS.get('k') : '';   // 가구 열쇠(07이 16자로 만듦). 없거나 모양이 틀리면 끝에서 이름 + 생년월일
+  var IMG = '/safety/img/';
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ var d=document.createElement('div'); d.textContent=String(s==null?'':s); return d.innerHTML; }
+  function br(s){ return esc(s).replace(/\n/g,'<br>'); }            // 정해 둔 줄바꿈(유성 10-11: 「가위를 건넬 때는」 「요리 수업에서 만든 음식은」 뒤)
+  function lines(arr){ return arr.map(function(x){ return '<p>'+esc(x)+'</p>'; }).join(''); }
+  var BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
+  var O_SVG = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/></svg>';
+  var X_SVG = '<svg viewBox="0 0 48 48"><line x1="12" y1="12" x2="36" y2="36"/><line x1="36" y1="12" x2="12" y2="36"/></svg>';
+  var CHK = '<svg viewBox="0 0 24 24"><polyline points="5 12.5 10 17 19 7"/></svg>';
+  var ARR = '<svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>';
+  var ZOOM = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><line x1="16" y1="16" x2="20.5" y2="20.5"/><line x1="11" y1="8.2" x2="11" y2="13.8"/><line x1="8.2" y1="11" x2="13.8" y2="11"/></svg>';
+  var CLR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+  // ── 내용(리플렛, 포스터 확정본 + 퀴즈 문장) — 한 장 = 한 주제 = 그림 한 장(§3.5) ──
+  //    pic = [파일, 원래 폭, 원래 높이] / 그림이 아직 없는 장 = 글만(ph = GPT로 새로 그릴 장면 메모, 화면엔 안 나감)
+  //    ⚠️ 문구, 퀴즈를 바꾸면 14 Code.js SV_DECK_VER를 올린다(누가 어느 판을 봤는지)
+  var G = { kid:'함께 알아 두기', parent:'보호자가 챙겨 주세요', teacher:'선생님', adult:'상담받는 분',
+            before:'상담 전 약속', act:'이럴 때는' };
+  var CHILD = [
+    { g:'kid', type:'quiz', topic:'불이 났을 때', pic:['b_fire1',195,280], s:'불이 나면 엘리베이터를 타고\n빨리 내려가요.', a:'x',
+      lead:'엘리베이터는 멈출 수 있어서 계단으로 나가야 해요.', e:['“불이야” 크게 외치기','젖은 수건으로 코와 입 막기','몸을 낮추고 계단으로'], num:1 },
+    { g:'kid', type:'steps', t:'지진이 나면', pic:['b_quake1',285,195], steps:['탁자 아래로 들어가 머리 보호하기','흔들림이 멈추면 넓은 곳으로'] },
+    { g:'kid', type:'quiz', topic:'작은 재료와 가위', pic:['f_tools',420,270], s:'가위를 건넬 때는\n날이 사람을 향하지 않게 해요.', a:'o',
+      e:['가위는 선생님과 같이 써요.','작은 조각을 입, 코, 귀에 넣지 않아요.'] },
+    { g:'kid', vo:1, type:'quiz', topic:'요리하는 날', pic:['f_food',340,205], s:'요리 수업에서 만든 음식은\n다음 날 먹어도 괜찮아요.', a:'x',
+      lead:'만든 음식은 그날 먹어요.', e:['요리 전후 손 씻기','조리 도구와 식탁 닦기'], num:1 },
+    { g:'parent', vo:1, type:'plain', t:'수업하는 자리 주변을 살펴요', pic:['f_hazard',635,200], l:['콘센트, 전선, 난방기구를 멀리해요.','뜨거운 음료와 약, 세제도 멀리해요.'] },
+    { g:'parent', type:'list', t:'이럴 땐 미리 알려 주세요', ph:'보호자가 선생님에게 아이 상태를 알려 주는 장면',
+      rows:[['알레르기','- 수업 전에 꼭 알려 주세요.'],['열이나 기침','- 수업 날짜를 옮길 수 있어요.'],['연락처가 바뀌면','- 바로 알려 주세요.']], kv:['알릴 곳','담당 선생님'] },
+    { g:'teacher', type:'steps', t:'수업 중에 다치면', ph:'선생님이 다친 아이를 돌봐 주는 장면', steps:['선생님이 먼저 응급조치를 해요.','보호자와 센터에 바로 알려요.','필요하면 119에 연락해요.'] },
+    { g:'teacher', type:'list', t:'날씨가 나쁜 날', ph:'비 오는 창밖을 아이와 선생님이 같이 보는 장면',
+      rows:[['태풍이나 호우 특보','- 쉬거나 옮길 수 있어요.'],['미세먼지가 나쁜 날','- 창문을 닫고 수업해요.'],['더운 여름','- 요리 수업을 쉴 수 있어요.','vo']] }
+  ];
+  // 성인 = 14 Safety.html CONTENT.adult 그대로, 성인 포스터 순서(앞 = 상담 전 안전 약속, 뒤 = 이럴 때는 이렇게 해요). 퀴즈 없음
+  var ADULT = [
+    { g:'before', type:'plain', t:'상담하는 자리 주변을 살펴요', pic:['a_place',625,270], l:['콘센트, 전선, 난방기구를 멀리해요.','뜨거운 음료도 멀리해요.'] },
+    { g:'before', type:'list', t:'상담 전에 미리 알려 주세요', pic:['a_tell',415,360],
+      rows:[['열이나 기침','상담 날짜를 옮길 수 있어요.'],['태풍이나 호우 특보','쉬거나 옮길 수 있어요.'],['연락처, 비상연락처가 바뀌면','바로 알려 주세요.'],['먹는 약이 바뀌면','상담 전 상담사님에게 알려 주기']], kv:['알릴 곳','담당 상담사님'] },
+    { g:'before', type:'tel', t:'마음이 많이 힘들 때', pic:['a_heart',420,290], l:['혼자 견디지 말고 상담사님이나 센터에 알려요.','센터가 닫힌 시간엔 아래 번호로 전화해요.'] },
+    { g:'act', type:'steps', t:'불이 났을 때', pic:['a_fire',185,340], steps:['“불이야” 크게 외치기','젖은 수건으로 코와 입 막기','몸을 낮추고 계단으로 (엘리베이터 X)'] },
+    { g:'act', type:'steps', t:'상담 중 몸이 안 좋을 때', pic:['a_unwell',225,330], steps:['어지럽거나 숨이 차면 바로 말하기','상담사님이 응급조치, 가족과 센터에 연락','필요하면 119'] },
+    { g:'act', type:'steps', t:'지진이 나면', pic:['a_quake',285,270], steps:['탁자 아래로 들어가 머리 보호하기','흔들림이 멈추면 넓은 곳으로'] }
+  ];
+  var EC, NQ, MOM = false, CS = false;   // CS = 아청심만 있는 집(서버 safe_open의 counsel, 10-13 유성) — 센터 상담이라 방문 수업 장(vo)을 뺀다
+  function buildDeck(){
+    EC = FOR==='adult' ? ADULT.slice() : (CS ? CHILD.filter(function(c){ return !c.vo; }).map(function(c){
+      return c.rows ? Object.assign({}, c, { rows:c.rows.filter(function(r){ return r[2]!=='vo'; }) }) : c; }) : CHILD.slice());
+    if(MOM) EC.push({ g:'adult', type:'mom', t:'상담받는 분도 챙겨 주세요' });   // 아동 가구에 성인 상담 이용자도 있으면(서버 safe_open의 mom) 성인 한 장
+    NQ = EC.filter(function(c){ return c.type==='quiz'; }).length;
+  }
+
+  // 대역: 원래 폭의 1.5배까지만(그 이상은 흐려진다). 칸 바닥 = 화면 높이 40%와 「그 폭에서 그림 높이」 중 작은 쪽(넓은 그림이 크림 빈칸에 뜨지 않게)
+  function picBox(p){ var w=Math.round(p[1]*1.5);
+    return '<div class="dk-pic pic" style="min-height:min(var(--pic-floor),calc(min(100cqw,'+w+'px) * '+p[2]+' / '+p[1]+'))"><img src="'+IMG+p[0]+'.jpg?v=1129c" alt="" style="width:min(100%,'+w+'px)"></div>'; }
+  function firstQuiz(i){ for(var j=0;j<i;j++) if(EC[j].type==='quiz') return false; return true; }
+  var TEL = '<a class="tel-row" href="tel:109"><span class="tn">109</span><span class="tl2">자살예방상담전화(24시간)</span></a>'
+          + '<a class="tel-row" href="tel:15770199"><span class="tn">1577-0199</span><span class="tl2">정신건강위기상담전화</span></a>';
+
+  // ── 한 장 ──
+  function bodyHtml(c, i){
+    var h = '<span class="gchip '+c.g+'">'+G[c.g]+'</span>';
+    if(c.type==='quiz') return h + '<div class="topic">'+esc(c.topic)+'</div><div class="stmt">'+br(c.s)+'</div>'+(firstQuiz(i)?'<div class="hint">맞으면 O, 틀리면 X</div>':'');
+    h += '<h2 class="ttl">'+esc(c.t)+'</h2>';
+    if(c.type==='plain') return h + '<div class="lines">'+lines(c.l)+'</div>';
+    if(c.type==='list') return h + '<div class="rws">'+c.rows.map(function(r){ return '<div class="rw"><b>'+esc(r[0])+'</b><span>'+esc(r[1])+'</span></div>'; }).join('')+'</div>'
+      + (c.kv ? '<div class="kv"><span class="k">'+esc(c.kv[0])+'</span><span class="v">'+esc(c.kv[1])+'</span></div>' : '');
+    if(c.type==='steps') return h + '<ol class="tl">'+c.steps.map(function(s,k){ return '<li><span class="num">'+(k+1)+'</span><span class="tx">'+esc(s)+'</span></li>'; }).join('')+'</ol>';
+    if(c.type==='tel') return h + '<div class="lines">'+lines(c.l)+'</div>' + TEL;
+    // mom: 아동 가구의 성인 상담 이용자에게만 있는 칸(14 CONTENT.adult 중)
+    return h + '<div class="ab"><h3>마음이 많이 힘들 때</h3><p>혼자 견디지 말고 상담사님이나 센터에 알려요.<br>센터가 닫힌 시간엔 아래 번호로 전화해요.</p>'+TEL+'</div>'
+      + '<div class="ab"><h3>상담 중 몸이 안 좋을 때</h3><p>- 참지 말고 바로 말하기<br>- 상담사님이 응급조치, 가족과 센터에 연락</p></div>'
+      + '<div class="ab"><h3>먹는 약이 바뀌면</h3><p>- 상담 전 상담사님에게 알려 주기</p></div>';
+  }
+  function oxHtml(){ return '<div class="ox" id="ox"><button data-v="o" aria-label="O">'+O_SVG+'</button><button data-v="x" aria-label="X">'+X_SVG+'</button></div>'; }
+  function resHtml(c, v){
+    var ok = v===c.a;
+    var body = (c.lead ? '<p class="lead">'+esc(c.lead)+'</p>' : '')
+      + (c.num ? '<ol class="tl">'+c.e.map(function(s,k){ return '<li><span class="num">'+(k+1)+'</span><span class="tx">'+esc(s)+'</span></li>'; }).join('')+'</ol>' : lines(c.e));
+    return '<div class="res'+(ok?' ok':'')+'">'+(ok?'<span class="rc">'+CHK+'</span>정답':'정답은 '+c.a.toUpperCase())+'</div><div class="ansl">'+body+'</div>';
+  }
+  function cardHtml(c, i){
+    var last=(i===EC.length-1), q=c.type==='quiz';
+    var front = (c.pic ? picBox(c.pic) : '') + '<div class="dk-body">'+bodyHtml(c, i)+'</div>';
+    var back = q ? '<div class="face back"><div class="dk-body" id="backBody"></div></div>' : '';
+    return '<div class="dkwrap"><div class="peek p2"></div><div class="peek p1"></div><div class="dk" id="dk"><div class="dk-in"><div class="face front'+(c.pic?'':' nopic')+'">'+front+'</div>'+back+'</div></div></div>'
+      + (q ? '<div class="bslot">'+oxHtml() : '')   // 퀴즈 장 = O/X와 「다음」이 같은 칸(답하면 O/X 자리에 「다음」)
+      + '<div class="foot"><button class="btn'+(q && !picked[i]?' pre':'')+'" type="button" id="nextBtn"><span class="bl">'+(last?'확인':'다음<span class="arr">'+ARR+'</span>')+'</span></button></div>'
+      + (q ? '</div>' : '');
+  }
+
+  // ── 표지 — 그림 = 포스터 앞면(아동 = 오감, 성인 = 성인). 이름은 없다(열쇠 GO 때 약속 — 링크가 전달돼도 누구 집인지 안 드러나게) ──
+  function coverMeta(){
+    // 걸리는 시간 = 글자 수로 잰 어림을 올림(아동 656자 + O/X 3개를 아이에게 읽어 주며 ≈ 2분 반, 성인 431자 ≈ 1분 반)
+    var mins = FOR==='child' && !CS ? 3 : 2;
+    var tile2 = NQ ? '<div><span>O/X 퀴즈</span><b>'+NQ+'문제</b></div>' : '<div><span>카드</span><b>'+EC.length+'장</b></div>';
+    return '<div><span>안전교육 시간</span><b>'+mins+'분</b></div>'+tile2;
+  }
+  function coverHtml(){
+    var title = '안전교육';   // 한 줄(유성 10-11 3차)
+    // 부제 = 이게 무엇인지 + 1년에 한 번. 「필수」는 안 씀 — 의무는 센터 쪽(표준매뉴얼 6709행)이라 보호자에겐 사실과 다르다(유성 10-11)
+    var sub = FOR==='child' ? '우리 아이가 안전할 수 있도록<br>1년에 한 번 보는 안전교육이에요.' : '안전하게 상담받을 수 있도록<br>1년에 한 번 보는 안전교육이에요.';
+    return '<div class="dkwrap"><div class="peek p2"></div><div class="peek p1"></div><div class="dk"><div class="dk-in"><div class="face front cv">'
+      + '<div class="cv-art" id="cvArt"><img src="'+IMG+'poster_'+FOR+'.jpg?v=1129" alt="안전교육 포스터"><span class="zoomhint">'+ZOOM+'크게 보기</span></div>'
+      + '<div class="dk-body cv-body"><p class="cv-hi">생각공작소</p><h1 class="cv-t">'+title+'</h1><p class="cv-sub">'+sub+'</p></div>'
+      + '<div class="cv-meta" id="cvMeta">'+coverMeta()+'</div>'
+      + '</div></div></div></div><div class="foot" style="padding-top:0"><button class="btn" type="button" id="startBtn">시작하기</button></div>';
+  }
+
+  // ── 넘기기 ──
+  var deck = { i:-1 }, picked = {};
+  // ── 보던 곳 기억(유성 10-12 C4) — 새로고침, 창 닫고 다시 열기에도 그 장, 고른 답 그대로. 이 폰(브라우저)에만 남는다.
+  //    열쇠(가구마다, 해마다 새로)로 칸을 나눈다. 진행 = 30일, 다 봄 = 150일(14 안전교육 확인의 150일과 같은 결) 지나면 버린다. 이름, 생년월일은 안 남긴다
+  var MEM_KEY = 'sf_mem_'+(KEY || FOR), MEM_PROG_MS = 30*864e5, MEM_DONE_MS = 150*864e5;
+  function memGet(){ try{ var o=JSON.parse(localStorage.getItem(MEM_KEY)||'null'); if(!o || !o.t) return null; if(Date.now()-o.t > (o.scr==='sDone' ? MEM_DONE_MS : MEM_PROG_MS)) return null; return o; }catch(_){ return null; } }
+  function memPut(o){ try{ o.t=Date.now(); localStorage.setItem(MEM_KEY, JSON.stringify(o)); }catch(_){} }
+  function memDel(){ try{ localStorage.removeItem(MEM_KEY); }catch(_){} }
+  function memSave(){ memPut({ scr:onScr('sEnd') ? 'sEnd' : 'sMain', i:deck.i, picked:picked, cs:CS }); }
+  // ── 「다음」(docs/1 §5.7, 유성 10-11 2차) — 답하기 전엔 자리만 지키고(.pre), 답하면 반짝 나타난다(.pop).
+  //    그 뒤 가만히 있으면 5초마다 빛줄기 + 화살표를 되풀이한다(5, 10, 15, 20초 …, 유성 「한 번만 치면 안 됨」).
+  //    화면을 만지거나 내리면 그때부터 다시 5초. 「동작 줄이기」 폰 = 테두리 한 번(되풀이 없음)
+  var NUDGE_MS = 5000, POP_MS = 820;   // POP_MS = 고른 뒤 테두리, 흔들림(0~0.46초) → 뒤집기(0.56초) 다음 버튼이 나오는 때
+  var nudgeT = null, popT = null, nudgeOn = false, RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function nudgeStop(){ var nb=$('nextBtn'); if(nb) nb.classList.remove('nd2','nd3'); }
+  function nudgeClear(){ clearTimeout(nudgeT); clearTimeout(popT); nudgeT=null; popT=null; nudgeOn=false; nudgeStop(); }
+  function nudgeSchedule(ms){ clearTimeout(nudgeT); nudgeT=setTimeout(nudgePlay, ms); }
+  function nudgeArm(){ nudgeOn=true; nudgeSchedule(NUDGE_MS); }
+  function nudgePlay(){
+    nudgeT=null; var nb=$('nextBtn'); if(!nudgeOn || !nb || nb.classList.contains('pre')) return;
+    if(RM){ nb.classList.add('ndS'); return; }
+    nb.classList.add('has-arr'); nb.classList.remove('nd2','nd3'); void nb.offsetWidth; nb.classList.add('nd2','nd3');
+    nudgeSchedule(NUDGE_MS);
+  }
+  ['pointerdown','wheel','touchmove','keydown','scroll'].forEach(function(ev){
+    window.addEventListener(ev, function(){ if(!nudgeOn) return; nudgeStop(); nudgeSchedule(NUDGE_MS); }, { capture:true, passive:true });
+  });
+  function buildSegs(){
+    var h='', cur=null, groups=[];
+    EC.forEach(function(c){ if(c.g!==cur){ groups.push({n:0}); cur=c.g; } groups[groups.length-1].n++; });
+    groups.forEach(function(gp){ var s=''; for(var k=0;k<gp.n;k++) s+='<i></i>'; h += '<span class="sg" style="flex:'+gp.n+'">'+s+'</span>'; });
+    $('segs').innerHTML = h;
+  }
+  function paintTop(){
+    Array.prototype.forEach.call($('segs').querySelectorAll('i'), function(el,j){ el.classList.toggle('on', j<=deck.i); });
+    $('cnt').textContent = (deck.i+1)+' / '+EC.length;
+  }
+  function canNext(){ var c=EC[deck.i]; return c.type!=='quiz' || !!picked[deck.i]; }
+  function onScr(id){ return $(id).classList.contains('on'); }
+  function show(id){ ['sCover','sMain','sEnd','sDone'].forEach(function(s){ $(s).classList.toggle('on', s===id); }); scrollTop(); }
+  function scrollTop(){ $('wrap').scrollTop=0; window.scrollTo(0,0); }
+  // 넘김 = 떠나는 카드를 같은 칸에 겹쳐(.leaving) 두 장이 동시에 보이게(유성 10-11 「깜빡이고 다음 창이 나오는 게 아쉬움」).
+  //   다음 = 떠나는 카드가 위에서 왼쪽으로 날아가고 새 카드는 밑에서 뒤 자리 → 앞 자리 / 뒤로 = 새 카드가 왼쪽에서 들어와 덮는다.
+  //   아래 줄(O/X, 다음)은 같은 자리 같은 모양이면 그대로 두고, 새로 생기는 것만 서서히(ox-in, foot-in). 떠나는 카드의 id는 뗀다($()는 새 카드만)
+  var SWAP_MS = 460;
+  function render(dir){
+    paintTop();
+    var stage=$('stage'), old=null;
+    Array.prototype.forEach.call(stage.querySelectorAll('.card'), function(el){ if(el.classList.contains('leaving')) el.remove(); else old=el; });   // 아주 빨리 넘기면 앞 넘김의 잔해부터
+    var nw=document.createElement('div'); nw.className='card'; nw.innerHTML=cardHtml(EC[deck.i], deck.i);
+    if(old && dir && !RM){
+      var oldOx=!!old.querySelector('.ox'), oldBtnHidden=!!old.querySelector('.foot .btn.pre');
+      Array.prototype.forEach.call(old.querySelectorAll('[id]'), function(e){ e.removeAttribute('id'); });
+      old.classList.add('leaving', dir>0 ? 'out-next' : 'out-prev');
+      nw.classList.add(dir>0 ? 'in-next' : 'in-prev');
+      if(nw.querySelector('.ox') && !oldOx) nw.classList.add('ox-in');
+      if(!nw.querySelector('.foot .btn.pre') && oldBtnHidden) nw.classList.add('foot-in');
+      stage.insertBefore(nw, old);   // 위아래는 z-index가 정한다(.out-next 3 / .in-prev 3)
+      setTimeout(function(){ old.remove(); nw.classList.remove('in-next','in-prev','ox-in','foot-in'); }, SWAP_MS);
+    } else {
+      stage.innerHTML=''; stage.appendChild(nw);
+      if(dir && !RM){ nw.classList.add(dir>0 ? 'in-next' : 'in-prev'); setTimeout(function(){ nw.classList.remove('in-next','in-prev'); }, SWAP_MS); }
+    }
+    bindCard(); scrollTop(); memSave();
+  }
+  function go(d){
+    nudgeClear();
+    var ni = deck.i + d;
+    if(ni<0 || ni>=EC.length){ var dk0=$('dk'); if(dk0) dk0.style.transform=''; }   // 카드가 안 바뀌는 길 = 끌던 자리 되돌림
+    if(ni<0){ deck.i=-1; memDel(); toCover(); return; }
+    if(ni>=EC.length){ finish(); return; }
+    deck.i = ni; render(d);
+  }
+  function toCover(){   // 첫 장에서 뒤로 = 표지 카드가 왼쪽에서 들어온다
+    show('sCover');
+    var cdk=$('sCover').querySelector('.dk'); if(!cdk) return;
+    cdk.classList.remove('fly-out','in-l'); void cdk.offsetWidth;
+    if(!RM){ cdk.classList.add('in-l'); setTimeout(function(){ cdk.classList.remove('in-l'); }, SWAP_MS); }
+  }
+  function gateShake(){ [$('nextBtn'), $('ox')].forEach(function(el){ if(!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }); }
+  function bindCard(){
+    var c=EC[deck.i], i=deck.i, nb=$('nextBtn');
+    nb.addEventListener('click', function(){ if(!nb.classList.contains('pre')) go(1); });
+    if(c.type==='quiz'){
+      if(picked[i]) mark(c, picked[i], false);
+      Array.prototype.forEach.call($('ox').querySelectorAll('button'), function(b){
+        b.addEventListener('click', function(){ if(picked[i]) return; picked[i]=b.getAttribute('data-v'); mark(c, picked[i], true); });
+      });
+    }
+    enableDrag();
+  }
+  function mark(c, v, anim){
+    var box=$('ox'), nb=$('nextBtn'), dk=$('dk'), ok=(v===c.a);
+    memSave();
+    box.classList.add('answered','gone');   // 답한 단추는 화면에서 사라진다(남겨 두면 또 누른다 — 유성 10-12 소장님 실사용)
+    $('backBody').innerHTML = '<div class="bmain">'+resHtml(c, v)+'</div><div class="flipnote">누르면 그림 다시 보기</div>';
+    dk.classList.add(ok ? 'ok' : 'ng');
+    if(!anim){ dk.classList.add('flip'); nb.classList.remove('pre'); return; }
+    if(!ok && !RM){ var w=dk.parentNode; w.classList.remove('cshake'); void w.offsetWidth; w.classList.add('cshake'); }
+    setTimeout(function(){ if(dk.id==='dk') dk.classList.add('flip'); }, 560);   // 테두리, 흔들림을 앞면에서 먼저 본 뒤 뒤집힌다
+    popT=setTimeout(function(){   // 그다음 「다음」이 O/X 자리 바닥에서 반짝 나온다
+      popT=null; if(nb.id!=='nextBtn') return;   // 그 사이 넘겼으면(끌어서) 떠난 카드라 id가 없다
+      nb.classList.remove('pre');
+      if(!RM){ nb.classList.add('pop'); setTimeout(function(){ nb.classList.remove('pop'); }, 1000); }   // 남겨 두면 :active 눌림 축소를 막는다
+      nudgeArm();
+    }, POP_MS);
+  }
+  // 카드가 손가락을 따라오고, 놓으면 넘어가거나 제자리로. 답 안 한 카드는 끌어도 버틴다. 가장자리 24px는 폰 뒤로가기 몫
+  var lastDrag = 0;
+  function enableDrag(){
+    var dk=$('dk'); if(!dk) return;
+    var sx=0, sy=0, dx=0, on=false, moved=false, pid=null;
+    dk.onpointerdown = function(e){ if(busy || e.clientX<24 || e.clientX>window.innerWidth-24) return; on=true; moved=false; sx=e.clientX; sy=e.clientY; dx=0; pid=e.pointerId; };
+    dk.onpointermove = function(e){
+      if(!on) return; var mx=e.clientX-sx, my=e.clientY-sy;
+      if(!moved){ if(Math.abs(mx)<8) return; if(Math.abs(my)>Math.abs(mx)){ on=false; return; } moved=true; try{ dk.setPointerCapture(pid); }catch(_){} dk.classList.add('drag'); }
+      dx=mx; var eff = (dx<0 && !canNext()) ? dx*0.22 : dx;
+      dk.style.transform = 'translateX('+eff+'px) rotate('+(eff/24)+'deg)';
+    };
+    dk.onpointerup = function(){
+      if(!on) return; on=false; if(!moved) return;
+      lastDrag = Date.now(); dk.classList.remove('drag');
+      if(dx<-90 && canNext()) go(1); else if(dx>90) go(-1);   // 넘어갈 땐 끈 자리에서 그대로 날아간다(transform을 안 지움)
+      else { dk.style.transform=''; if(dx<-30 && !canNext()) gateShake(); }
+    };
+    dk.onpointercancel = function(){ on=false; dk.classList.remove('drag'); dk.style.transform=''; };
+    dk.onclick = function(){ if(Date.now()-lastDrag<300) return; if(EC[deck.i].type==='quiz' && picked[deck.i]) dk.classList.toggle('flip'); };
+  }
+
+  // ── 서버(14 doPost). 응답이 가끔 구글 HTML로 오거나 늦는다(메모리 gas-webapp-reply-can-be-google-html) ──
+  //    safe_done은 같은 요청이 두 번 와도 결과가 같다(14 Code.js 절 머리) → 응답을 못 받으면 다시 보내도 된다
+  function post(body, ms){
+    if(DEMO) return demoPost(body);
+    var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function(){ ac.abort(); }, ms || 25000) : 0;
+    return fetch(GAS, { method:'POST', body:JSON.stringify(body), signal: ac ? ac.signal : undefined }).then(function(r){ return r.text(); }).then(function(tx){
+      clearTimeout(t);
+      var o; try{ o = JSON.parse(tx); }catch(e){ throw new Error('BAD_REPLY'); }
+      if(o.error) throw new Error(o.error);
+      return o.data;
+    }, function(e){ clearTimeout(t); throw e; });
+  }
+  var busy = false, warmed = false;
+  function warm(){ if(warmed) return; warmed = true; post({ action:'safe_warm' }, 40000).catch(function(){}); }   // 끝 이름 칸에서 안 기다리게 대장 캐시만 데움
+  function sendDone(body, label, cb){
+    if(busy) return; busy = true;
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    pinOverlay(); $('loading').classList.add('show');
+    var n = 0;
+    (function attempt(){
+      n++;
+      post(body).then(function(r){ busy=false; $('loading').classList.remove('show'); cb(r || {}); }, function(){
+        if(n < 3){ setTimeout(attempt, n*1500); return; }
+        busy=false; $('loading').classList.remove('show');
+        toast('인터넷이 잠깐 끊겼어요.\n'+label+' 다시 눌러 주세요.', false, 4000);
+      });
+    })();
+  }
+
+  // ── 열기: 열쇠로 이 집 모양만 받는다(이름은 안 옴) ──
+  function applyOpen(r){
+    if(!r || !r.ok){ KEY=''; warm(); return; }   // 모르는 열쇠 = 끝에서 이름 + 생년월일
+    var onCover = onScr('sCover');
+    if(r.kind && r.kind!==FOR && onCover){ FOR = r.kind; applyFor(); }   // 07이 버튼에 붙인 ?for=와 다르면 서버가 맞다(아직 표지일 때만)
+    if(FOR==='child' && r.counsel && !CS && onCover){ CS = true; buildDeck(); buildSegs(); $('cvMeta').innerHTML = coverMeta(); }
+    if(FOR==='child' && r.mom && !MOM && (onCover || (onScr('sMain') && deck.i < EC.length-1))){
+      MOM = true; buildDeck(); buildSegs();
+      if(onCover) $('cvMeta').innerHTML = coverMeta(); else paintTop();
+    }
+  }
+  function applyFor(){
+    buildDeck(); buildSegs();
+    if(FOR==='adult'){ $('endT').textContent='이름을 남겨 주세요'; $('fNameL').textContent='이름'; $('fName').dataset.phUp=''; $('guardCard').style.display='none'; }   // 성인 = 라벨이 곧 「이름」이라 올라간 뒤 칸 안은 비움(같은 글자 두 번 X)
+    else { $('endT').textContent='이름을 남겨 주세요'; $('fNameL').textContent='아이 이름'; $('fName').dataset.phUp='이름'; $('guardCard').style.display=''; }
+    ['fName','fBirth','fGuard'].forEach(function(id){ $(id)._fl && $(id)._fl(); });
+    if(onScr('sCover')) showCover();
+  }
+
+  // ── 마지막 장 「확인」 ──
+  function finish(){
+    if(!KEY){ toEnd(); return; }
+    sendDone({ action:'safe_done', k:KEY }, '「확인」을', function(r){
+      if(r.ok){ toDone(false); return; }
+      if(r.code==='nokey'){ KEY=''; toEnd(); return; }   // 열쇠가 시트에서 사라졌으면(행 정리 등) 이름으로
+      toast(r.message || '지금은 기록하지 못했어요.\n잠시 뒤 다시 눌러 주세요.', false, 3600);
+    });
+  }
+  function toEnd(){ nudgeClear(); warm(); show('sEnd'); endGate(); memSave(); }
+  function toDone(viaName){
+    $('doneT').textContent = viaName ? '잘 보냈어요' : '안전교육을 다 봤어요';
+    $('moreKid').hidden = !(viaName && FOR==='child');   // 열쇠 없이 온 집 = 한 번에 한 아이 → 형제는 이어서
+    show('sDone'); memPut({ scr:'sDone' });
+  }
+
+  function doneAgain(o){
+    var d=new Date(o.t), ps=$('sDone').querySelectorAll('.done p');
+    $('doneT').textContent='안전교육을 다 봤어요';
+    ps[0].hidden=false; ps[0].textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일에 확인했어요'; ps[1].hidden=true;
+    var mk=$('moreKid'); mk.hidden=false; mk.textContent='처음부터 다시 보기'; mk.dataset.again='1';
+    show('sDone');
+  }
+  // ── 끝(열쇠 없을 때만): 이름 + 생년월일 (+ 보호자) ──
+  function fmtBirth(v){ var d=String(v).replace(/\D/g,'').slice(0,8); var o=d.slice(0,4); if(d.length>4)o+='. '+d.slice(4,6); if(d.length>6)o+='. '+d.slice(6,8); return o; }
+  function validBirth(d){
+    if(d.length!==8) return false;
+    var y=+d.slice(0,4), m=+d.slice(4,6), dd=+d.slice(6,8), t=new Date(y, m-1, dd);
+    return y>=1900 && t.getFullYear()===y && t.getMonth()===m-1 && t.getDate()===dd && t<=new Date();
+  }
+  function endVals(){ return { name:$('fName').value.trim(), birth:$('fBirth').value.replace(/\D/g,''), guard:FOR==='adult' ? '' : $('fGuard').value.trim() }; }
+  // 제출 게이트(§4.9 10-08) = 버튼 흔들림 + 빈 칸만 흔들림 + 빨간 밑줄, 첫 사유는 토스트(/recommend/mail과 같은 결)
+  function endCheck(loud){
+    var v=endVals(), bad=[];
+    if(!v.name) bad.push(['fNameF', FOR==='adult' ? '이름을 적어 주세요.' : '아이 이름을 적어 주세요.']);
+    if(!validBirth(v.birth)) bad.push(['fBirthF', v.birth.length<8 ? '생년월일 8자리를 적어 주세요.' : '생년월일을 다시 확인해 주세요.']);
+    if(FOR!=='adult' && !v.guard) bad.push(['fGuardF', '보호자 이름을 적어 주세요.']);
+    if(loud && bad.length){
+      bad.forEach(function(b){ var f=$(b[0]); f.classList.add('err'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); });
+      toast(bad[0][1], false, 2800);
+    }
+    return !bad.length;
+  }
+  function endGate(){ $('endBtn').classList.toggle('gate', !endCheck(false)); }
+  ['fName','fBirth','fGuard'].forEach(function(id){
+    var inp=$(id), tf=inp.parentNode.parentNode, clr=tf.querySelector('.clr');
+    clr.innerHTML = CLR;
+    // 플로팅 라벨(§4.1-14): 커서가 있거나 값이 있으면 라벨이 위로, 칸 안 글자 = data-ph-up / 아니면 칸 안 글자 = 라벨 글자
+    var fl=inp._fl=function(){ var on = document.activeElement===inp || inp.value.length>0; tf.classList.toggle('up', on); inp.setAttribute('placeholder', on ? (inp.dataset.phUp||'') : tf.querySelector('label').textContent); };
+    var upd=function(){ tf.classList.toggle('has-val', inp.value.length>0); fl(); };
+    fl();
+    inp.addEventListener('focus', function(){ inp.removeAttribute('readonly'); tf.classList.add('focus'); fl(); if(id==='fBirth') inp._wasFull = inp.value.replace(/\D/g,'').length>=8; });   // §4.1-6 readonly 시작
+    inp.addEventListener('blur', function(){ tf.classList.remove('focus'); fl(); });
+    inp.addEventListener('input', function(){
+      if(id==='fBirth'){ inp.value=fmtBirth(inp.value); if(inp.value.replace(/\D/g,'').length===8 && !inp._wasFull) inp.blur(); }   // 8자리 = 키패드 닫기(고치러 연 칸은 예외 §4.1-4)
+      tf.classList.remove('err'); upd(); endGate();
+    });
+    inp.addEventListener('keydown', function(e){ if(e.key!=='Enter') return; e.preventDefault();
+      if(id==='fName') $('fBirth').focus(); else if(id==='fBirth' && FOR!=='adult') $('fGuard').focus(); else inp.blur(); });
+    clr.addEventListener('click', function(){ inp.value=''; inp.dispatchEvent(new Event('input')); inp.focus(); });
+  });
+  $('endBtn').addEventListener('click', function(){
+    var b=this;
+    if(b.classList.contains('gate')){ b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); endCheck(true); return; }
+    var v=endVals();
+    sendDone({ action:'safe_done', people:[{ name:v.name, birth:v.birth }], guardian:v.guard }, '「보내기」를', function(r){
+      if(r.ok){ toDone(true); return; }
+      if(r.code==='nomatch'){ $('fNameF').classList.add('err'); $('fBirthF').classList.add('err'); }
+      toast(r.message || '지금은 보내지 못했어요.\n잠시 뒤 다시 눌러 주세요.', false, 3600);
+    });
+  });
+  $('moreKid').addEventListener('click', function(){   // 형제: 아이 칸만 비우고 보호자 이름은 둔다
+    if(this.dataset.again){ delete this.dataset.again; this.textContent='다른 아이도 남기기'; this.hidden=true; $('doneT').textContent='안전교육을 다 봤어요';
+      var ps=$('sDone').querySelectorAll('.done p'); ps[0].textContent=''; ps[0].hidden=true; ps[1].hidden=false; memDel(); picked={}; deck.i=-1; showCover(); return; }   // 다 본 집 「처음부터 다시 보기」
+    ['fName','fBirth'].forEach(function(id){ $(id).value=''; var tf=$(id+'F'); tf.classList.remove('has-val','err'); $(id)._fl(); });
+    show('sEnd'); endGate();
+  });
+
+  // ── 토스트(§5.5) — 보이는 아래 버튼 위 12px. 폰 = 창 기준 / PC 목업(§3.8) = .wrap 기준 + 스크롤만큼 되돌림(14 toastBottom과 같은 프레임 판별) ──
+  var toastT;
+  function boxed(){ return getComputedStyle($('wrap')).transform!=='none'; }
+  function toastBottom(t){
+    var w=$('wrap'), bx=boxed(), y=bx ? w.scrollTop : 0;
+    var top0=bx ? w.getBoundingClientRect().top : 0, frH=bx ? w.clientHeight : window.innerHeight;
+    var th=(t && t.offsetHeight) || 50, lim=Math.max(30, frH-th-8), v=90;
+    var b=document.querySelector('.scr.on .foot .btn, .scr.on > .btn');
+    if(b && b.getClientRects().length){ var top=b.getBoundingClientRect().top - top0; if(top<frH) v=Math.min(Math.max(Math.round(frH-top)+12, 30), lim); }
+    return (v - y)+'px';
+  }
+  function toast(m, ok, ms){
+    var t=$('toast'); $('toastTx').textContent=m; $('toastCk').innerHTML=ok ? CHK : ''; $('toastCk').style.display=ok ? '' : 'none'; t.classList.toggle('okk', !!ok);
+    t.style.bottom=toastBottom(t); t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove('on'); }, ms || 2800);
+  }
+  function pinOverlay(){ $('wrap').style.setProperty('--sy', (boxed() ? $('wrap').scrollTop : 0)+'px'); }
+
+  // ── 아래에 더 있다(§4.13-6) — 넘치는 쪽(폰 = 창 / PC 목업 = .wrap)을 보고 아래 띠만 ──
+  function paintFade(){
+    var w=$('wrap'), bx=boxed(), sc=bx ? w : (document.scrollingElement || document.documentElement);
+    var over=sc.scrollHeight-sc.clientHeight, y=sc.scrollTop;
+    w.classList.toggle('more', over>6 && y<over-6);
+    pinOverlay();
+  }
+  var fadeQ=0; function fadeSoon(){ if(fadeQ) return; fadeQ=requestAnimationFrame(function(){ fadeQ=0; paintFade(); }); }
+  window.addEventListener('scroll', fadeSoon, { passive:true }); $('wrap').addEventListener('scroll', fadeSoon, { passive:true });
+  window.addEventListener('resize', fadeSoon); $('wrap').addEventListener('load', fadeSoon, true);   // 그림이 늦게 와서 키가 바뀔 때
+  if(window.MutationObserver) ['sCover','sMain','sEnd','sDone'].forEach(function(id){   // .wrap엔 안 건다(자기 .more 토글이 자기를 깨움)
+    new MutationObserver(fadeSoon).observe($(id), { childList:true, subtree:true, attributes:true, attributeFilter:['class'] }); });
+
+  // ── 뒤로(§4.11) — 가드 칸은 늘 1칸(23 설문 games/survey.js와 같은 꼴). 화면마다 ← 와 같은 한 단계 + 가드 다시 쌓기.
+  //    표지, 다 봤어요 = 맨 끝 → 더블백(§4.11-4): 첫 뒤로 = 토스트 「한 번 더 뒤로 가면 나가요.」 2초, 가드는 다시 쌓지 않는다
+  //    → 그 2초 안의 두 번째 뒤로는 아래가 비어 브라우저가 받아 나간다. 2초가 지나거나 그 사이 화면을 만지면 가드를 다시 쌓는다 ──
+  // 포스터 크게 보기 = 활동 글 사진 뷰어(js/photo-viewer.js — 검정, 위 1/2, 오른쪽 위 공유와 ×, 아래 미리보기, 옆으로 넘기기. 유성 11-29 「이렇게 되었으면함」)
+  //   앞면, 뒷면 두 장. 공유 = 열쇠 없는 주소(?for=만 — 끝에서 이름 + 생년월일로 남김, 가구 열쇠가 남에게 가지 않게). 뒤로 = 이 화면의 가드(history 'host')
+  var PVS = {};
+  function pvNow(){ return PVS[FOR] || null; }
+  function pvOpen(){ var v=pvNow(); return !!(v && v.isOpen()); }
+  function zoomPoster(){
+    var srcs = [IMG+'poster_'+FOR+'.jpg?v=1129', IMG+'poster_'+FOR+'_back.jpg?v=1129'];
+    if(!PVS[FOR] && window.tfPhotoViewer) PVS[FOR] = window.tfPhotoViewer({ srcs:srcs, share:{ title:'생각공작소 안전교육', url:'https://think-factory.kr/safety/?for='+FOR },
+      history:'host', root:$('wrap'), tag:'safety', tapGuard:350, onRequestClose:function(){ PVS[FOR].close(); } });
+    var v = PVS[FOR];
+    if(!v){ try{ window.open(srcs[0], '_blank', 'noopener'); }catch(_){} return; }   // 뷰어 파일을 못 받았으면 그림만이라도(눌러도 무반응 = 데드클릭)
+    if(!v.isOpen()) v.open(0);
+  }
+  function backStep(){
+    if(pvOpen()) return function(){ pvNow().close(); };   // 포스터 크게 보기 = 뒤로 한 번에 닫힘(§4.11)
+    if(onScr('sMain')) return function(){ go(-1); };
+    if(onScr('sEnd')) return function(){   // 마지막 장으로(다시 그리지 않고 그대로 — 왼쪽에서 들어온다)
+      show('sMain'); memSave(); var c=$('stage').querySelector('.card');
+      if(c && !RM){ c.classList.add('in-prev'); setTimeout(function(){ c.classList.remove('in-prev'); }, SWAP_MS); }
+    };
+    return null;
+  }
+  var exitArmed=false, exitT=null;
+  function pushGuard(){ history.pushState({ sf:1 }, ''); }
+  function disarmExit(){ if(!exitArmed) return; exitArmed=false; clearTimeout(exitT); pushGuard(); }
+  history.replaceState({ sf:0 }, ''); pushGuard();
+  window.addEventListener('popstate', function(){
+    if(busy){ pushGuard(); return; }   // 보내는 중엔 머문다
+    var b=backStep(); if(b){ b(); pushGuard(); return; }
+    exitArmed=true; toast('한 번 더 뒤로 가면 나가요.', true, 2000);
+    clearTimeout(exitT); exitT=setTimeout(disarmExit, 2000);
+  });
+  document.addEventListener('pointerdown', disarmExit, true);
+  $('dBack').innerHTML = BACK; $('endBack').innerHTML = BACK;
+  $('dBack').addEventListener('click', function(){ var b=backStep(); if(b) b(); });
+  $('endBack').addEventListener('click', function(){ var b=backStep(); if(b) b(); });
+
+  // ── 누름(§5.3-1 물결) ──
+  function blWrap(b){ if(!b.querySelector('.bl')){ var bl=document.createElement('span'); bl.className='bl'; while(b.firstChild) bl.appendChild(b.firstChild); b.appendChild(bl); } }
+  document.addEventListener('pointerover', function(e){ var b=e.target.closest && e.target.closest('.btn'); if(b && !b.classList.contains('gate')) blWrap(b); });   // 누르는 순간 글자를 옮기면 맥 사파리가 마우스 누름을 버린다(2026-12-30) → 마우스가 올라올 때 미리
+  document.addEventListener('pointerdown', function(e){
+    var btn=e.target.closest && e.target.closest('.btn'); if(!btn || btn.classList.contains('gate')) return;
+    blWrap(btn);
+    var r=btn.getBoundingClientRect(), x=e.clientX-r.left;
+    var rs=Math.ceil(Math.hypot(Math.max(x,r.width-x), r.height/2)/15)+1;
+    var rip=document.createElement('span'); rip.className='rip'; rip.style.left=x+'px'; rip.style.top=(r.height/2)+'px'; rip.style.setProperty('--rs', rs);
+    btn.appendChild(rip); requestAnimationFrame(function(){ rip.classList.add('go'); }); setTimeout(function(){ rip.remove(); }, 480);
+  });
+
+  // ── 표지 ──
+  function showCover(){
+    $('sCover').innerHTML = coverHtml();
+    var starting=false;
+    $('cvArt').addEventListener('click', zoomPoster);   // 포스터 크게(유성 10-12 E1)
+    $('startBtn').addEventListener('click', function(){
+      if(starting) return; starting=true;
+      var cdk=$('sCover').querySelector('.dk');
+      function start(){ starting=false; show('sMain'); deck.i=0; $('stage').innerHTML=''; render(1); }
+      if(cdk && !RM){ cdk.classList.add('fly-out'); setTimeout(start, 240); } else start();
+    });
+    show('sCover');
+  }
+
+  // ── 데모(?demo=1, 서버 없음) — 열쇠 아무거나 = 그 집(&mom=1 = 엄마 카드, &cs=1 = 아청심만 있는 집), 열쇠 「zzzzzzzzzzzz」 = 모르는 열쇠. 이름 칸은 홍길동 2021. 03. 15만 맞음 ──
+  function demoPost(b){
+    return new Promise(function(res){ setTimeout(function(){
+      if(b.action==='safe_warm') return res({ ok:true });
+      if(b.action==='safe_open') return res(b.k==='zzzzzzzzzzzz' ? { ok:false } : { ok:true, kind:FOR, mom:QS.get('mom')==='1', counsel:QS.get('cs')==='1' });
+      if(b.k) return res(b.k==='zzzzzzzzzzzz' ? { ok:false, code:'nokey' } : { ok:true });
+      var p=(b.people||[])[0]||{};
+      if(p.name!=='홍길동' || String(p.birth).slice(-6)!=='210315') return res({ ok:false, code:'nomatch', message:'등록된 정보를 찾지 못했어요.\n이름과 생년월일을 다시 확인해 주세요.' });
+      res({ ok:true });
+    }, +(QS.get('lag')||700)); });
+  }
+
+  buildDeck(); applyFor(); showCover();
+  if(KEY) post({ action:'safe_open', k:KEY }, 20000).then(applyOpen, function(){ /* 못 받아도 끝에서 safe_done이 다시 본다 */ });
+  else warm();
+  if(QS.get('at')){ show('sMain'); deck.i=Math.min(EC.length-1, Math.max(0, +QS.get('at')-1)); render(0); }   // 확인용: 바로 그 장
+  else (function(){ var o=memGet(); if(!o) return;   // 보던 곳 기억(C4)
+    if(o.scr==='sDone'){ doneAgain(o); return; }
+    if(o.cs && FOR==='child' && !CS){ CS=true; buildDeck(); buildSegs(); }
+    picked=o.picked||{}; show('sMain'); deck.i=Math.min(EC.length-1, Math.max(0, o.i||0)); render(0);
+    if(o.scr==='sEnd') toEnd();
+  })();
+  paintFade();
+</script>
+</body>
+</html>
