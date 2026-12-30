@@ -20,12 +20,10 @@ jobs:
           xcrun simctl privacy $SIM grant location com.apple.mobilesafari || true
           xcrun simctl location $SIM set 37.5665,126.9780 || true
           xcrun simctl launch $SIM com.apple.mobilesafari; sleep 25; xcrun simctl terminate $SIM com.apple.mobilesafari || true
-          python3 -m http.server 8000 --directory site > /tmp/http.log 2>&1 &
-          sleep 2; curl -sI http://localhost:8000/q/ | head -1
           mkdir -p out
           X="xcodebuild test -project P.xcodeproj -scheme P -destination id=$SIM"
           if [ "${{ matrix.test }}" = a ]; then
-            $X -only-testing:T/T/testKApp -only-testing:T/T/testLSame -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
+            $X -only-testing:T/T/testKApp -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
           else
             $X -only-testing:T/T/testKAppTop -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
           fi

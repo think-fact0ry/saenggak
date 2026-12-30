@@ -141,7 +141,7 @@ final class T: XCTestCase {
   func testGQuiet() { quiet("qc") }
   func testGQuietTop() { tabs("상단"); quiet("qt") }
   // 12-31 겉 페이지가 그리는 안내(q/index.html + guide.js) + 흉내 앱 칸. 끝까지: 거부 → 안내 → 여닫기 → 허용 → 저절로 새로 열려 읽힘
-  func app(_ k: String) { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame; print("RES ICON \(f)"); open("http://localhost:8000/q/?scan=1")
+  func app(_ k: String) { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame; print("RES ICON \(f)"); open("https://think-factory.kr/q/check/app.html?scan=1")
     _ = prompt("\(k)_ask", "허용 안 함"); sleep(7); film("\(k)a_one", 2, 900000)
     for r in 0..<4 { at(f.midX, f.midY).tap(); usleep(1800000); film("\(k)b_open\(r)", 2, 700000); at(195, 330).tap(); usleep(1800000); film("\(k)c_close\(r)", 2, 300000) }
     at(f.midX, f.midY).tap(); sleep(2); shot("\(k)d_pop"); at(343.6, 797.6).tap(); sleep(3); shot("\(k)e_menu")
