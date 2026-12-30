@@ -4,7 +4,7 @@ permissions: {contents: read}
 jobs:
   probe:
     runs-on: ${{ matrix.os }}
-    strategy: {fail-fast: false, max-parallel: 4, matrix: {include: [{test: a, n: macos-15, os: macos-15}, {test: a, n: macos-26, os: macos-26}, {test: b, n: macos-26, os: macos-26}]}}
+    strategy: {fail-fast: false, max-parallel: 4, matrix: {include: [{test: a, n: macos-26, os: macos-26}, {test: b, n: macos-15, os: macos-15}]}}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -23,9 +23,9 @@ jobs:
           mkdir -p out
           X="xcodebuild test -project P.xcodeproj -scheme P -destination id=$SIM"
           if [ "${{ matrix.test }}" = a ]; then
-            $X -only-testing:T/T/testKApp -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
+            $X -only-testing:T/T/testMKo -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
           else
-            $X -only-testing:T/T/testKAppTop -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
+            $X -only-testing:T/T/testMKo -resultBundlePath /tmp/r.xcresult > /tmp/x.log 2>&1 || true
           fi
           mkdir -p out; cp /tmp/x.log out/
           xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path out/shots || true

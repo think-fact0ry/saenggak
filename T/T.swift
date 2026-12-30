@@ -154,4 +154,8 @@ final class T: XCTestCase {
   func testKAppTop() { tabs("상단"); app("kt") }
   // 까만 화면: 다른 앱에서 같은 주소를 다시 열기
   func testLSame() { start("https://think-factory.kr/contact/"); let u = RK + "?d=1&same=1"; for r in 0..<6 { s.open(URL(string: u)!); sleep(5); shot("same\(r)"); XCUIDevice.shared.press(.home); sleep(2) } }
+  // 작은 창에 줄이 더 생기나(한국어로 번역, 읽기 도구 보기): 우리말 글을 까는 법 네 가지 x 여는 때 셋
+  func testMKo() { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame
+    for v in 0..<4 { open("https://think-factory.kr/q/check/app.html?scan=1&ko=\(v)"); _ = prompt("ko\(v)", "허용 안 함"); sleep(3)
+      for r in 0..<3 { at(f.midX, f.midY).tap(); sleep(3); shot("ko\(v)_\(r)"); at(195, 330).tap(); sleep(4) } } }
 }
