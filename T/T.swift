@@ -147,7 +147,7 @@ final class T: XCTestCase {
     at(f.midX, f.midY).tap(); sleep(2); shot("\(k)d_pop"); at(343.6, 797.6).tap(); sleep(3); shot("\(k)e_menu")
     for _ in 0..<3 { sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))); sleep(1) }
     shot("\(k)f_bottom"); at(46, 768).tap(); sleep(2); shot("\(k)g_list")
-    let d = s.buttons["허용"].firstMatch; if d.waitForExistence(timeout: 4) { at(d.frame.midX, d.frame.midY).press(forDuration: 0.9); print("RES SET") } else { print("RES NOSET") }; sleep(3); shot("\(k)h_set")
+    let d = s.buttons["허용"].firstMatch; if d.waitForExistence(timeout: 4) { at(d.frame.midX, d.frame.midY).press(forDuration: 0.9); sleep(2); for n in 0..<3 where d.exists { print("RES AGAIN \(n) \(d.frame)"); d.tap(); sleep(2) }; print("RES SET left=\(d.exists)") } else { print("RES NOSET") }; sleep(3); shot("\(k)h_set")
     for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { c.tap(); break } }
     usleep(1200000); shot("\(k)i_closed"); sleep(4); shot("\(k)j_after"); at(195, 420).tap(); sleep(6); shot("\(k)k_tap"); pg("\(k)_end") }
   func testKApp() { app("kb") }
