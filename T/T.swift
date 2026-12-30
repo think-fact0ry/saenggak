@@ -72,7 +72,7 @@ final class T: XCTestCase {
     _ = prompt("f1_kr", "허용 안 함"); sleep(3); shot("f2_one"); _ = go1("f3_gh", "허용 안 함"); film("f4", 5, 900000)
     at(f.midX, f.midY).tap(); sleep(1); film("f6", 4, 500000); at(343.6, 797.6).tap(); sleep(3); shot("f7_menu")
     for _ in 0..<3 { sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))); sleep(1) }
-    shot("f8_bottom"); let p = NSPredicate(format: "label BEGINSWITH '위치' AND NOT label CONTAINS '물어' AND NOT label CONTAINS '안내'"), q = s.descendants(matching: .any).matching(p); let n = q.count; print("RES LOCN \(n)"); if n > 0 { let lf = q.element(boundBy: n - 1).frame; print("RES LOC \(lf)"); at(lf.maxX - 30, lf.midY).tap(); sleep(2); shot("f9_list") }
+    shot("f8_bottom"); at(46, 768).tap(); sleep(2); shot("f9_list")
     let d = s.buttons["허용"].firstMatch; if d.waitForExistence(timeout: 4) { at(d.frame.midX, d.frame.midY).press(forDuration: 0.9); print("RES SET") } else { print("RES NOSET") }; sleep(3); shot("f10_set")
     for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { print("RES CLOSE \(l) \(c.frame)"); c.tap(); break } }
     sleep(2); shot("f11_closed"); _ = prompt("f12_cam", "허용"); shot("f13_x"); at(195, 420).tap(); sleep(2); shot("f14_tap1"); rec("f17_rec") }
@@ -128,6 +128,11 @@ final class T: XCTestCase {
   func quiet(_ k: String) { start("https://think-factory.kr/contact/")
     for r in 0..<2 { open(RK + "?z=\(r)"); press("\(k)\(r)_kr"); sleep(4); let b = s.webViews.buttons["다음"].firstMatch; if b.waitForExistence(timeout: 12) { b.tap(); press("\(k)\(r)_gh") } else { print("RES \(k)\(r) NONEXT") }; sleep(5); film("\(k)\(r)_real", 3, 700000); recs("\(k)\(r)_real") }
     for r in 0..<5 { for q in 0..<2 { open("https://think-factory.kr/contact/"); s.open(URL(string: RK + "?d=1&y=\(r)\(q)")!); usleep(2500000); if q == 1 { for _ in 0..<4 { _ = s.alerts.firstMatch.exists; usleep(300000) } } else { sleep(3) }; sleep(4); shot("\(k)\(r)_q\(q)"); recs("\(k)\(r)_q\(q)") } } }
+  // 12-30 고른 글: 둘째 안내를 작은 창이 뜬 채 한 바퀴(3번 글 「맨 아래까지」 포함) 두 번
+  func words(_ k: String) { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame
+    for r in 0..<2 { open(RK + "?d=1&w=\(r)"); at(f.midX, f.midY).tap(); usleep(1500000); film("\(k)\(r)", 26, 200000); at(195, 330).tap(); sleep(1); shot("\(k)\(r)_closed") } }
+  func testHWords() { words("wc") }
+  func testHWordsTop() { tabs("상단"); words("wt") }
   func testGQuiet() { quiet("qc") }
   func testGQuietTop() { tabs("상단"); quiet("qt") }
 }
