@@ -131,6 +131,11 @@ final class T: XCTestCase {
   // 12-30 고른 글: 둘째 안내를 작은 창이 뜬 채 한 바퀴(3번 글 「맨 아래까지」 포함) 두 번
   func words(_ k: String) { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame
     for r in 0..<2 { open(RK + "?d=1&w=\(r)"); at(f.midX, f.midY).tap(); usleep(1500000); film("\(k)\(r)", 26, 200000); at(195, 330).tap(); sleep(1); shot("\(k)\(r)_closed") } }
+  // 열자마자 누름: 작은 창 높이가 늘 같은가(번역 줄이 생기나)
+  func quick(_ k: String) { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame
+    for (r, w) in [800000, 1500000, 2500000, 4000000, 8000000].enumerated() { open("https://think-factory.kr/contact/"); s.open(URL(string: RK + "?d=1&h=\(r)")!); usleep(UInt32(w)); at(f.midX, f.midY).tap(); usleep(1500000); shot("\(k)\(r)_a"); sleep(2); shot("\(k)\(r)_b"); at(195, 330).tap(); sleep(1) } }
+  func testIQuick() { quick("ic") }
+  func testIQuickTop() { tabs("상단"); quick("it") }
   func testHWords() { words("wc") }
   func testHWordsTop() { tabs("상단"); words("wt") }
   func testGQuiet() { quiet("qc") }
