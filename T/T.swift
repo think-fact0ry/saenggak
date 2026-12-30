@@ -140,4 +140,18 @@ final class T: XCTestCase {
   func testHWordsTop() { tabs("상단"); words("wt") }
   func testGQuiet() { quiet("qc") }
   func testGQuietTop() { tabs("상단"); quiet("qt") }
+  // 12-31 겉 페이지가 그리는 안내(q/index.html + guide.js) + 흉내 앱 칸. 끝까지: 거부 → 안내 → 여닫기 → 허용 → 저절로 새로 열려 읽힘
+  func app(_ k: String) { start("https://think-factory.kr/contact/"); let f = s.descendants(matching: .any)["PageFormatMenuButton"].firstMatch.frame; print("RES ICON \(f)"); open("http://localhost:8000/q/?scan=1")
+    _ = prompt("\(k)_ask", "허용 안 함"); sleep(7); film("\(k)a_one", 2, 900000)
+    for r in 0..<4 { at(f.midX, f.midY).tap(); usleep(1800000); film("\(k)b_open\(r)", 2, 700000); at(195, 330).tap(); usleep(1800000); film("\(k)c_close\(r)", 2, 300000) }
+    at(f.midX, f.midY).tap(); sleep(2); shot("\(k)d_pop"); at(343.6, 797.6).tap(); sleep(3); shot("\(k)e_menu")
+    for _ in 0..<3 { sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))); sleep(1) }
+    shot("\(k)f_bottom"); at(46, 768).tap(); sleep(2); shot("\(k)g_list")
+    let d = s.buttons["허용"].firstMatch; if d.waitForExistence(timeout: 4) { at(d.frame.midX, d.frame.midY).press(forDuration: 0.9); print("RES SET") } else { print("RES NOSET") }; sleep(3); shot("\(k)h_set")
+    for l in ["닫기", "완료", "Close"] { let c = s.buttons[l].firstMatch; if c.exists && c.isHittable { c.tap(); break } }
+    usleep(1200000); shot("\(k)i_closed"); sleep(4); shot("\(k)j_after"); at(195, 420).tap(); sleep(6); shot("\(k)k_tap"); pg("\(k)_end") }
+  func testKApp() { app("kb") }
+  func testKAppTop() { tabs("상단"); app("kt") }
+  // 까만 화면: 다른 앱에서 같은 주소를 다시 열기
+  func testLSame() { start("https://think-factory.kr/contact/"); let u = RK + "?d=1&same=1"; for r in 0..<6 { s.open(URL(string: u)!); sleep(5); shot("same\(r)"); XCUIDevice.shared.press(.home); sleep(2) } }
 }
